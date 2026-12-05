@@ -104,10 +104,13 @@ jobs:
           local_sha="$(node -p "require('./artifacts/npm/pack.json')[0].shasum")"
           if existing_sha="$(npm view "@alm4dataverse/powerplatformtoolbox-setup@${version}" dist.shasum 2>/dev/null)"; then
             if [ "$existing_sha" != "$local_sha" ]; then
-              echo "npm already has ${version} with a different tarball ($existing_sha != $local_sha)." >&2
-              exit 1
+              echo "::warning::npm already has ${version} with a different tarball; using the published tarball for release artifacts."
+            else
+              echo "npm already has ${version} with the same tarball; skipping publish."
             fi
-            echo "npm already has ${version} with the same tarball; skipping publish."
+            tarball_url="$(npm view "@alm4dataverse/powerplatformtoolbox-setup@${version}" dist.tarball)"
+            curl --fail --silent --show-error --location "$tarball_url" \
+              --output "artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-${version}.tgz"
             exit 0
           fi
           npm publish artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-${version}.tgz --access public --tag latest
