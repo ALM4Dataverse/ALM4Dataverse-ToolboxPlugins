@@ -68,7 +68,7 @@ folder targets continue to work.
 ## Requirements
 
 - Power Platform ToolBox **Desktop 1.2.8 or later** (Windows or Linux; macOS is not supported).
-- **.NET 8 runtime** or later. ToolBox looks for it in the standard install locations.
+- **.NET 10 runtime** or later. ToolBox looks for it in the standard install locations.
 - No Dataverse connection is required to launch the tool; setup runs independently.
 - **Git:**
   - Windows + GitHub: install Git. Setup downloads the GitHub CLI if it is missing.
@@ -133,7 +133,7 @@ retrying.
 | Symptom | What to check |
 | --- | --- |
 | Worker package not found | `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` must be published on nuget.org at the version in `pptb.config.json` |
-| .NET runtime missing | Install the .NET 8 runtime or later in a standard location |
+| .NET runtime missing | Install the .NET 10 runtime or later in a standard location |
 | Setup cannot reach GitHub | Check proxy and firewall access to `api.github.com` and `github.com` |
 | Wizard links do nothing | The installed setup release predates the launcher bridge; use a setup release that includes it |
 | Repository list says launcher operations are unsupported | The resolved setup release predates remote targets and launcher operations; publish/use a newer ALM4Dataverse release or use a local folder target |

@@ -35,7 +35,7 @@ criteria and reference snippets.
 
 ## Build and test
 
-Requirements: Node.js 22 or later, npm 11 or later, and the .NET 8 SDK for the worker.
+Requirements: Node.js 22 or later, npm 11 or later, and the .NET 10 SDK for the worker.
 
 ```bash
 npm install

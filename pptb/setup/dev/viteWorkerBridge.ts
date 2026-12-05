@@ -31,7 +31,7 @@ interface WorkerSession {
 
 const workerDll =
     process.env["ALM4D_WORKER_DLL"] ??
-    fileURLToPath(new URL("../worker/Alm4Dataverse.SetupWorker/bin/Release/net8.0/Alm4Dataverse.SetupWorker.dll", import.meta.url));
+    fileURLToPath(new URL("../worker/Alm4Dataverse.SetupWorker/bin/Release/net10.0/Alm4Dataverse.SetupWorker.dll", import.meta.url));
 const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const workingDirectory = path.resolve(process.env["ALM4D_WORKING_DIR"] ?? path.join(repositoryRoot, ".alm4dataverse-dev"));
 const setupScriptDirectory = process.env["ALM4D_LOCAL_SETUP_DIRECTORY"];

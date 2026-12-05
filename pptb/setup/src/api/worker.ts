@@ -26,7 +26,7 @@ export function describeWorkerError(error: unknown): string {
         return "The ALM4Dataverse setup worker package failed validation. Check the worker package and pptb.config.json.";
     }
     if (message.includes("runtime") || message.includes("dotnet")) {
-        return "The .NET runtime required by the setup worker was not found. Install the .NET 8 runtime (or later) and try again.";
+        return "The .NET runtime required by the setup worker was not found. Install the .NET 10 runtime (or later) and try again.";
     }
     if (message.includes("consent") || message.includes("denied")) {
         return "Native worker consent was declined. Allow the ALM4Dataverse setup worker to run, then try again.";
