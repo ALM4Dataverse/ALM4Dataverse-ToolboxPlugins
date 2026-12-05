@@ -1,4 +1,4 @@
-# Alm4Dataverse.SetupWorker
+# Alm4Dataverse.PowerPlatformToolBox.SetupWorker
 
 Native .NET worker for the **ALM4Dataverse Setup** Power Platform ToolBox tool.
 
@@ -55,7 +55,8 @@ dotnet build -c Release
 dotnet pack -c Release -o ../../../../local-nuget-feed -p:RestoreLockedMode=true
 ```
 
-The package is `Alm4Dataverse.SetupWorker` and the command is `alm4d-setup-worker`.
+The package is `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` and the command is
+`alm4d-setup-worker`.
 
 ## Security
 

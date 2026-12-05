@@ -127,7 +127,7 @@ retrying.
 
 | Symptom | What to check |
 | --- | --- |
-| Worker package not found | `Alm4Dataverse.SetupWorker` must be published on nuget.org at the version in `pptb.config.json` |
+| Worker package not found | `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` must be published on nuget.org at the version in `pptb.config.json` |
 | .NET runtime missing | Install the .NET 8 runtime or later in a standard location |
 | Setup cannot reach GitHub | Check proxy and firewall access to `api.github.com` and `github.com` |
 | Wizard links do nothing | The installed setup release predates the launcher bridge; use a setup release that includes it |

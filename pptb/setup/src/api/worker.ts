@@ -20,7 +20,7 @@ export function describeWorkerError(error: unknown): string {
     const message = raw.toLowerCase();
 
     if (message.includes("package_not_found")) {
-        return "The ALM4Dataverse setup worker package was not found. Publish Alm4Dataverse.SetupWorker or update the version in pptb.config.json.";
+        return "The ALM4Dataverse setup worker package was not found. Publish Alm4Dataverse.PowerPlatformToolBox.SetupWorker or update the version in pptb.config.json.";
     }
     if (message.includes("package_invalid")) {
         return "The ALM4Dataverse setup worker package failed validation. Check the worker package and pptb.config.json.";

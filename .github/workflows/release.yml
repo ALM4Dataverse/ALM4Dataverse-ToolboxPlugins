@@ -85,13 +85,13 @@ jobs:
       - name: Wait for the worker package to become available
         run: |
           version="$(node -p "require('./pptb/setup/pptb.config.json').workers.setup.packageVersion")"
-          url="https://api.nuget.org/v3-flatcontainer/alm4dataverse.setupworker/${version}/alm4dataverse.setupworker.${version}.nupkg"
+          url="https://api.nuget.org/v3-flatcontainer/alm4dataverse.powerplatformtoolbox.setupworker/${version}/alm4dataverse.powerplatformtoolbox.setupworker.${version}.nupkg"
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error --head "$url" >/dev/null; then
-              echo "Alm4Dataverse.SetupWorker ${version} is available on nuget.org."
+              echo "Alm4Dataverse.PowerPlatformToolBox.SetupWorker ${version} is available on nuget.org."
               exit 0
             fi
-            echo "Waiting for Alm4Dataverse.SetupWorker ${version} (attempt ${attempt}/30)..."
+            echo "Waiting for Alm4Dataverse.PowerPlatformToolBox.SetupWorker ${version} (attempt ${attempt}/30)..."
             sleep 10
           done
           echo "The worker package did not become available in time." >&2

@@ -17,8 +17,12 @@ if (!/^\d+\.\d+\.\d+$/.test(packageJson.version ?? "")) {
 }
 
 const projectVersion = /<Version>([^<]+)<\/Version>/.exec(project)?.[1];
+const projectPackageId = /<PackageId>([^<]+)<\/PackageId>/.exec(project)?.[1];
+const projectCommand = /<ToolCommandName>([^<]+)<\/ToolCommandName>/.exec(project)?.[1];
 const lockVersion = packageLock.packages?.["pptb/setup"]?.version;
 const workerVersion = pptbConfig.workers?.setup?.packageVersion;
+const workerPackageId = pptbConfig.workers?.setup?.packageId;
+const workerCommand = pptbConfig.workers?.setup?.command;
 
 const versions = {
     "pptb/setup/package.json": packageJson.version,
@@ -33,6 +37,15 @@ if (invalid.length > 0) {
     for (const [file, version] of Object.entries(versions)) {
         console.error(`  ${file}: ${version ?? "missing"}`);
     }
+    process.exit(1);
+}
+
+if (!workerPackageId || workerPackageId !== projectPackageId) {
+    console.error(`Worker package mismatch: pptb.config.json has "${workerPackageId ?? "missing"}", project has "${projectPackageId ?? "missing"}".`);
+    process.exit(1);
+}
+if (!workerCommand || workerCommand !== projectCommand) {
+    console.error(`Worker command mismatch: pptb.config.json has "${workerCommand ?? "missing"}", project has "${projectCommand ?? "missing"}".`);
     process.exit(1);
 }
 
