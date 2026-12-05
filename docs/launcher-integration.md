@@ -309,8 +309,9 @@ Notes:
   `type` and the URL scheme.
 - Do not remove the existing `target="_blank"` markup; the click interceptor handles it in embedded
   mode and leaves normal browser behavior alone.
-- `copy` is optional. The tool already sets `allow="clipboard-write"` on the iframe and the wizard
-  has a selection fallback.
+- `copy` is sent for the wizard's device-code copy button. The launcher copies the text with its
+  own clipboard API; the wizard also keeps an `allow="clipboard-write"` iframe permission and a
+  selection fallback for older launchers.
 - The theme listener is optional but makes the embedded wizard follow ToolBox's light/dark theme.
 
 ### 5. Update documentation and tests
