@@ -75,7 +75,8 @@ export function SetupView({ controller }: SetupViewProps) {
 
     const connected = lastHeartbeat !== null && Date.now() - lastHeartbeat < HEARTBEAT_FRESH_MS;
     const repository = state.handshake?.applicationRepository ?? wizardState?.repository ?? null;
-    const version = state.handshake?.setupVersion ?? state.setup?.setupVersion ?? state.release?.version ?? "unknown";
+    const rawVersion = state.handshake?.setupVersion ?? state.setup?.setupVersion ?? state.release?.version ?? "unknown";
+    const version = rawVersion.replace(/^v/i, "");
     const signin = state.operation === "signin";
     const providerLabel = state.provider === "github" ? "GitHub Actions" : "Azure DevOps";
     const ProviderIcon = state.provider === "github" ? GitHubIcon : AzureDevOpsIcon;
