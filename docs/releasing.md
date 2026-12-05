@@ -65,9 +65,13 @@ publishing** and add a GitHub Actions publisher:
 - **Environment name:** `release`
 - **Allowed actions:** `npm publish` (enable `npm dist-tag` only if releases need to move tags)
 
-Finish the first trusted-publishing release within two days of creating the connection, or npm
-expires it. The release workflow upgrades npm to 11.5.1 or later before publishing, as required by
-npm trusted publishing.
+The manual publication does not validate the trusted connection. A release that finds the same
+version already on npm skips publishing, which also does not validate it. Add the npm trusted
+publisher when you are ready to publish the next version, and finish that first trusted publication
+within two days or npm expires the connection.
+
+The release workflow upgrades npm to 11.5.1 or later before publishing, as required by npm trusted
+publishing.
 
 ## Package contents
 
