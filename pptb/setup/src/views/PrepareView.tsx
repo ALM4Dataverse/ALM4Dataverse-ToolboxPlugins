@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getPlatformOs, isMacOs } from "../api/platform";
 import { getPrerequisites } from "../api/requirements";
 import { ProviderChoice } from "../components/ProviderChoice";
-import { AlertIcon, CheckIcon, DownloadIcon, FolderIcon, PlayIcon, ShieldIcon, TerminalIcon } from "../components/Icons";
+import { AlertIcon, CheckIcon, DownloadIcon, FolderIcon, PlayIcon, RefreshIcon, ShieldIcon, TerminalIcon } from "../components/Icons";
 import type { SetupController } from "../state/useSetupController";
 
 export interface PrepareViewProps {
@@ -16,24 +16,74 @@ export function PrepareView({ controller }: PrepareViewProps) {
     const platform = getPlatformOs();
     const platformLabel = platform === "windows" ? "Windows" : platform === "macos" ? "macOS" : "Linux";
     const prerequisites = getPrerequisites(state.provider, platform);
+    const [availability, setAvailability] = useState<Record<string, boolean | null> | null>(null);
+    const [checkNonce, setCheckNonce] = useState(0);
     const canStart = Boolean(state.workingDirectory) && controller.host.isDesktop && !macOs && !state.isStarting;
+
+    useEffect(() => {
+        let cancelled = false;
+        const commands = Array.from(
+            new Set(prerequisites.flatMap((item) => (item.command && !item.automatic ? [item.command] : []))),
+        );
+        if (commands.length === 0) {
+            setAvailability({});
+            return;
+        }
+        setAvailability(null);
+        void (async () => {
+            const entries: Array<readonly [string, boolean | null]> = [];
+            for (const command of commands) {
+                entries.push([command, await controller.host.checkCommand(command)] as const);
+            }
+            if (!cancelled) {
+                setAvailability(Object.fromEntries(entries));
+            }
+        })().catch(() => {
+            if (!cancelled) {
+                setAvailability({});
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [controller.host, platform, state.provider, checkNonce]);
+
+    const hasMissingPrerequisite = prerequisites.some(
+        (item) => item.command && !item.automatic && availability?.[item.command] === false,
+    );
 
     return (
         <section className="view prepare-view" aria-label="ALM4Dataverse setup">
-            <div className="card prereq-card">
-                <div className="side-card-heading">
-                    <h2>Before you start</h2>
-                    <span className="pill">{platformLabel}</span>
+            {hasMissingPrerequisite ? (
+                <div className="card prereq-card">
+                    <div className="side-card-heading">
+                        <h2>Before you start</h2>
+                        <div className="prereq-heading-meta">
+                            <span className="pill">{platformLabel}</span>
+                            <button type="button" className="link-button" onClick={() => setCheckNonce((value) => value + 1)}>
+                                <RefreshIcon size={12} /> Check again
+                            </button>
+                        </div>
+                    </div>
+                    <ul className="requirements">
+                        {prerequisites.map((item) => {
+                            const available = item.command ? availability?.[item.command] : null;
+                            const status = item.automatic ? "Automatic" : available === false ? "Missing" : available === true ? "Found" : null;
+                            const tone = item.automatic ? "automatic" : available === false ? "missing" : available === true ? "found" : "";
+                            const StatusIcon = item.automatic ? DownloadIcon : available === false ? AlertIcon : CheckIcon;
+                            return (
+                                <li key={item.label} className={tone}>
+                                    <StatusIcon size={14} />
+                                    <span className="requirement-copy">
+                                        <strong>{item.label}</strong> {item.detail}
+                                    </span>
+                                    {status ? <span className={`requirement-status ${tone}`}>{status}</span> : null}
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
-                <ul className="requirements">
-                    {prerequisites.map((item) => (
-                        <li key={item.text} className={item.automatic ? "automatic" : undefined}>
-                            {item.automatic ? <DownloadIcon size={14} /> : <CheckIcon size={14} />}
-                            <span>{item.text}</span>
-                        </li>
-                    ))}
-                </ul>
-            </div>
+            ) : null}
 
             <div className="prepare-grid">
                 <div className="card main-card">
