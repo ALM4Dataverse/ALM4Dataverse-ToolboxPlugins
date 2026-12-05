@@ -1,6 +1,6 @@
 {
     "name": "@alm4dataverse/setup",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "type": "module",
     "displayName": "ALM4Dataverse Setup",
     "description": "Plan, launch, and follow ALM4Dataverse setup with the guided wizard embedded in Power Platform ToolBox.",
@@ -24,9 +24,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/tree/main/pptb/setup",
+        "repository": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/pptb/setup",
         "website": "https://github.com/ALM4Dataverse/ALM4Dataverse",
-        "readmeUrl": "https://raw.githubusercontent.com/alm4dataverse/alm4dataverse-toolboxplugins/main/pptb/setup/README.md"
+        "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/pptb/setup/README.md"
     },
     "features": {
         "minAPI": "1.2.7",
@@ -42,11 +42,11 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins.git",
+        "url": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins.git",
         "directory": "pptb/setup"
     },
     "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.0.0"
     },
     "scripts": {
         "dev": "vite",
@@ -56,8 +56,11 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "lint": "tsc --noEmit",
+        "validate": "node scripts/validate-package.mjs",
+        "verify-package": "node scripts/verify-package.mjs",
         "pack:worker": "dotnet pack worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj --configuration Release --output ../../local-nuget-feed -p:RestoreLockedMode=true",
-        "finalize-package": "npm run build && node scripts/finalize-package.mjs"
+        "finalize-package": "npm run build && node scripts/finalize-package.mjs && node scripts/verify-package.mjs",
+        "validate:offline": "node scripts/validate-package.mjs --offline"
     },
     "dependencies": {
         "react": "^19.3.1",
@@ -80,6 +83,7 @@
         "dist",
         "pptb.config.json",
         "README.md",
+        "CHANGELOG.md",
         "npm-shrinkwrap.json"
     ]
 }

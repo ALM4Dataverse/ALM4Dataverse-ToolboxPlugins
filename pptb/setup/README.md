@@ -11,6 +11,17 @@ ToolBox tab, then keeps the result and the first-export checklist in one place.
 > **Host:** Power Platform ToolBox Desktop. The VS Code extension cannot start the native setup
 > worker or embed the loopback wizard.
 
+![ALM4Dataverse Setup launcher](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
+
+## Install
+
+Install **ALM4Dataverse Setup** from the Power Platform ToolBox marketplace. Until the marketplace
+listing is available, install the published package from **Debug > Install from npm** using
+`@alm4dataverse/setup`.
+
+The setup worker and downloaded setup script run only after ToolBox shows its native-worker
+consent prompt. No Dataverse connection is required in ToolBox.
+
 ## What it does
 
 1. Resolves the latest ALM4Dataverse release and its published SHA-256 digest.
@@ -134,9 +145,11 @@ same time.
 ```bash
 # From the repository root
 npm install
-npm run build --workspace @alm4dataverse/setup
-npm test --workspace @alm4dataverse/setup
+npm run check
 ```
+
+The changelog is at [CHANGELOG.md](./CHANGELOG.md). Release steps, required npm and NuGet secrets,
+and marketplace submission are documented in [Releasing](../../docs/releasing.md).
 
 The .NET worker:
 
@@ -183,8 +196,8 @@ To test in ToolBox Desktop:
 - `src/` — React UI, handshake validation, worker client, wizard bridge and Dataverse reference.
 - `worker/Alm4Dataverse.SetupWorker/` — .NET worker that resolves, verifies and hosts the setup
   script with the PowerShell SDK.
-- [`contracts/`](https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/tree/main/contracts) — handshake and web-message schemas.
-- [`docs/launcher-integration.md`](https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/blob/main/docs/launcher-integration.md) — the upstream setup changes this tool expects.
+- [`contracts/`](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/contracts) — handshake and web-message schemas.
+- [`docs/launcher-integration.md`](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/docs/launcher-integration.md) — the upstream setup changes this tool expects.
 
 ## Credits
 

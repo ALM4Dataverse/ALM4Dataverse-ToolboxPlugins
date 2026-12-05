@@ -8,7 +8,7 @@ live in the same repository.
 
 | Tool | Host | Status | Purpose |
 | --- | --- | --- | --- |
-| [ALM4Dataverse Setup](./pptb/setup/README.md) | Power Platform ToolBox Desktop | Preview | Start ALM4Dataverse setup and work through the real guided wizard inside ToolBox |
+| [ALM4Dataverse Setup](./pptb/setup/README.md) | Power Platform ToolBox Desktop | 1.0.0 | Start ALM4Dataverse setup and work through the real guided wizard inside ToolBox |
 
 ## Repository layout
 
@@ -35,13 +35,15 @@ criteria and reference snippets.
 
 ## Build and test
 
-Requirements: Node.js 20 or later, npm 10 or later, and the .NET 8 SDK for the worker.
+Requirements: Node.js 22 or later, npm 11 or later, and the .NET 8 SDK for the worker.
 
 ```bash
 npm install
-npm run build
-npm test
+npm run check
 ```
+
+`npm run check` type-checks, tests, builds and verifies the package, then runs the Power Platform
+ToolBox validator in offline mode. CI also runs `npm audit --audit-level=high`.
 
 The worker:
 
@@ -49,6 +51,16 @@ The worker:
 dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
 npm run --workspace @alm4dataverse/setup pack:worker
 ```
+
+## Release
+
+The versioned tool is published to npm and its native worker to nuget.org. Tag pushes run the
+release workflow, which validates matching versions, publishes the worker first, waits for NuGet to
+index it, then publishes the tool with provenance and attaches both artifacts to the GitHub release.
+
+See [Releasing](./docs/releasing.md) for the required npm/NuGet tokens, versioning commands and
+marketplace submission steps. Changes are recorded in the
+[tool changelog](./pptb/setup/CHANGELOG.md).
 
 The upstream contract changes are developed in the `external/ALM4Dataverse` submodule on
 `feature/toolbox-launcher-contract`. To run the tool UI against that checked-out setup script
@@ -65,12 +77,16 @@ overrides and details.
 
 ## Status
 
-- The Power Platform ToolBox tool is a scaffold with a working worker, UI, tests and packaging.
+- The Power Platform ToolBox tool is at 1.0.0 with a tested worker, UI, CI and tag-based release.
 - The launcher contract is defined here and implemented in the `external/ALM4Dataverse` submodule;
   see [Launcher integration](./docs/launcher-integration.md).
 - The worker supports a development-only local setup source for testing. Production runs still
   resolve, download and verify a release.
 - The XrmToolBox companion is planned. It can reuse the same handshake and message contract.
+
+## Security
+
+Report suspected vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 

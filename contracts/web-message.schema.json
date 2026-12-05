@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/contracts/web-message.schema.json",
+    "$id": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/contracts/web-message.schema.json",
     "title": "ALM4Dataverse setup web messages",
     "description": "postMessage contract between the embedded ALM4Dataverse setup wizard and its launcher. The wizard only uses these messages when window.parent !== window.",
     "oneOf": [

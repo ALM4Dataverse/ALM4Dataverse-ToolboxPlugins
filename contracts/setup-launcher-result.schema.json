@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/contracts/setup-launcher-result.schema.json",
+    "$id": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/contracts/setup-launcher-result.schema.json",
     "title": "ALM4Dataverse launcher operation result",
     "description": "Written by setup for -LauncherMode SignIn or ListRepositories. It reports authentication state and the repositories visible to the signed-in account. It never contains access tokens.",
     "type": "object",

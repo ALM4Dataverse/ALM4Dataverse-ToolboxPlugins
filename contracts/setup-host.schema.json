@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/contracts/setup-host.schema.json",
+    "$id": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/contracts/setup-host.schema.json",
     "title": "ALM4Dataverse setup host handshake",
     "description": "Written by the ALM4Dataverse setup host into <workingDirectory>/.alm4dataverse/setup-host.json while the browser setup is running. Launchers poll this file to attach to the wizard without copying a tokenized URL. The sibling setup-host.heartbeat file is touched while the host is alive; use it to distinguish an idle prompt from a dead host.",
     "type": "object",

@@ -830,22 +830,44 @@ public sealed partial class SetupLauncher : IDisposable
     {
         PowerShell? shell;
         Runspace? runspace;
+        Task? completion;
         lock (_gate)
         {
             shell = _shell;
             runspace = _runspace;
+            completion = _completion?.Task;
         }
-        if (shell is not null)
+        if (shell is null)
+        {
+            return;
+        }
+
+        // Dispose runs when the worker pipe closes. Ask the HTTP host to stop before
+        // touching PowerShell, otherwise a wait inside the pipeline can block shutdown.
+        try
+        {
+            RequestShutdownAsync().GetAwaiter().GetResult();
+        }
+        catch
+        {
+            // Best effort.
+        }
+
+        if (completion is not null)
         {
             try
             {
-                shell.Stop();
+                completion.Wait(TimeSpan.FromSeconds(3));
             }
             catch
             {
-                // The runspace may already have completed.
+                // Best effort.
             }
         }
-        DisposeHost(shell, runspace);
+
+        if (completion is null || completion.IsCompleted)
+        {
+            DisposeHost(shell, runspace);
+        }
     }
 }

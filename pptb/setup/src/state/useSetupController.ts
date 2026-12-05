@@ -60,6 +60,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const [state, dispatch] = useReducer(setupReducer, initialState);
 
     const stateRef = useRef(state);
+    stateRef.current = state;
     const operationRef = useRef<"setup" | "signin">("setup");
     const mountedRef = useRef(true);
     const workerRef = useRef<SetupWorker | null>(null);
@@ -68,10 +69,6 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const activeWorkingDirectoryRef = useRef("");
     const repositoryLoadKeyRef = useRef<string | null>(null);
     const repositoryRequestRef = useRef(0);
-
-    useEffect(() => {
-        stateRef.current = state;
-    }, [state]);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -302,21 +299,19 @@ export function useSetupController(hostOverride?: Host): SetupController {
             await releaseGuard();
             const result = status.launcherResult;
             const message = result?.error ?? status.lastError ?? handshake?.error ?? null;
+            try {
+                await worker.dispose();
+            } catch {
+                // Best effort.
+            }
+            workerRef.current = null;
             if (result?.signedIn) {
                 if (mountedRef.current) {
                     dispatch({ type: "signInFinished", account: result.account });
                 }
-                try {
-                    await worker.dispose();
-                } catch {
-                    // Best effort.
-                }
-                workerRef.current = null;
                 await loadRepositoriesInternal(stateRef.current.provider, validateTenantIdQuietly(stateRef.current.tenantId));
-            } else {
-                if (mountedRef.current) {
-                    dispatch({ type: "error", message: message ?? "Sign-in did not complete. Try again." });
-                }
+            } else if (mountedRef.current) {
+                dispatch({ type: "error", message: message ?? "Sign-in did not complete. Try again." });
             }
             return;
         }
@@ -454,18 +449,22 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     return;
                 }
                 dispatch({ type: "started", setup, target });
-
-                if (targetKind === "folder") {
-                    await saveUsedTarget(folderTarget(provider, setup.workingDirectory));
-                    await host.setSetting("lastPlan", {
-                        ...planFromState(current),
-                        provider,
-                        workingDirectory: setup.workingDirectory,
-                    });
-                } else if (repository) {
-                    await saveUsedTarget(repositoryTarget(provider, repository));
-                }
                 startPolling();
+
+                try {
+                    if (targetKind === "folder") {
+                        await saveUsedTarget(folderTarget(provider, setup.workingDirectory));
+                        await host.setSetting("lastPlan", {
+                            ...planFromState(current),
+                            provider,
+                            workingDirectory: setup.workingDirectory,
+                        });
+                    } else if (repository) {
+                        await saveUsedTarget(repositoryTarget(provider, repository));
+                    }
+                } catch {
+                    // Persistence is a convenience; setup is already running.
+                }
             } catch (error) {
                 await releaseGuard();
                 if (mountedRef.current) {
@@ -557,15 +556,18 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const stop = useCallback(async (): Promise<void> => {
         dispatch({ type: "stopping" });
         stopPolling();
+        const worker = workerRef.current;
         try {
-            await workerRef.current?.stop();
-        } catch {
-            // The host may already have stopped the worker.
-        }
-        try {
-            await workerRef.current?.dispose();
-        } catch {
-            // Best effort.
+            await worker?.stop();
+            await worker?.dispose();
+        } catch (error) {
+            if (mountedRef.current) {
+                dispatch({
+                    type: "error",
+                    message: `Setup could not be stopped: ${describeWorkerError(error)} Check the setup log and retry.`,
+                });
+            }
+            return;
         }
         workerRef.current = null;
         operationRef.current = "setup";

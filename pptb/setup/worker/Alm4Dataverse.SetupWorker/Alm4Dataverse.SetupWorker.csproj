@@ -7,14 +7,14 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>alm4d-setup-worker</ToolCommandName>
         <PackageId>Alm4Dataverse.SetupWorker</PackageId>
-        <Version>0.1.0</Version>
+        <Version>1.0.0</Version>
         <Authors>ALM4Dataverse</Authors>
         <Description>Launches the ALM4Dataverse setup script for the Power Platform ToolBox ALM4Dataverse Setup tool.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageProjectUrl>https://github.com/alm4dataverse/alm4dataverse-toolboxplugins</PackageProjectUrl>
+        <PackageProjectUrl>https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins</PackageProjectUrl>
         <PackageTags>alm4dataverse;dataverse;power-platform-toolbox;setup</PackageTags>
-        <RepositoryUrl>https://github.com/alm4dataverse/alm4dataverse-toolboxplugins</RepositoryUrl>
+        <RepositoryUrl>https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>

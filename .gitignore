@@ -9,6 +9,8 @@ bin/
 obj/
 *.user
 *.nupkg
+*.tgz
+artifacts/
 local-nuget-feed/
 
 # Local ALM4Dataverse launcher handshake (contains a short-lived local token)

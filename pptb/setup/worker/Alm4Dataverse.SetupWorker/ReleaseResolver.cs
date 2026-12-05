@@ -43,7 +43,8 @@ public sealed partial class ReleaseResolver
         {
             Timeout = TimeSpan.FromSeconds(45),
         };
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Alm4Dataverse-Setup-Worker", "0.1.0"));
+        var workerVersion = typeof(ReleaseResolver).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Alm4Dataverse-Setup-Worker", workerVersion));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         return client;
