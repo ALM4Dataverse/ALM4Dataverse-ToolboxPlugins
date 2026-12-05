@@ -17,17 +17,25 @@ the tool.
    provenance.
 2. Create or join the `@alm4dataverse` npm organization and confirm the account can publish
    `@alm4dataverse/setup`.
-3. Create a nuget.org account with permission to publish `Alm4Dataverse.SetupWorker`.
-4. Add repository Actions secrets:
-   - `NPM_TOKEN` — an npm automation token with publish access to `@alm4dataverse`.
-   - `NUGET_API_KEY` — a nuget.org API key scoped to push new versions of
-     `Alm4Dataverse.SetupWorker`.
-5. Create a `release` environment in **Settings > Environments**. Add required reviewers if the
+3. Configure NuGet trusted publishing on nuget.org. Create a policy with:
+   - **Repository Owner:** `ALM4Dataverse`
+   - **Repository:** `ALM4Dataverse-ToolboxPlugins`
+   - **Workflow File:** `release.yml`
+   - **Environment:** `release`
+   - **Package scope:** `Alm4Dataverse.SetupWorker`
+4. Add a repository Actions variable named `NUGET_USER` containing your nuget.org profile name
+   (not an email address). The workflow exchanges the GitHub OIDC token for a temporary NuGet API key
+   using that policy.
+5. Add a repository Actions secret named `NPM_TOKEN` — an npm automation token with publish access
+   to `@alm4dataverse`.
+6. Create a `release` environment in **Settings > Environments**. Add required reviewers if the
    release needs manual approval.
-6. Submit the tool at <https://www.powerplatformtoolbox.com/submit-tool> after the first npm
+7. Submit the tool at <https://www.powerplatformtoolbox.com/submit-tool> after the first npm
    publication. The marketplace submission is separate from the GitHub release workflow.
 
-Never commit either token. The workflow reads them only from Actions secrets.
+Never commit the npm token. The workflow only reads it from Actions secrets. NuGet publishing does
+not use a stored API key: `.github/workflows/release.yml` obtains a short-lived key from
+`NuGet/login@v1` immediately before pushing the worker.
 
 ## Pick a version
 
