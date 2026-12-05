@@ -26,7 +26,6 @@ jobs:
     environment: release
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +35,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
           registry-url: https://registry.npmjs.org
+
+      - name: Use an npm version with trusted publishing
+        run: npm install --global npm@^11.5.1
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -59,9 +60,9 @@ jobs:
 
       - name: Finalize and pack the npm package
         run: |
-          npm run finalize-package --workspace @alm4dataverse/setup
+          npm run finalize-package --workspace @alm4dataverse/powerplatformtoolbox-setup
           mkdir -p artifacts/npm
-          npm pack --workspace @alm4dataverse/setup --pack-destination artifacts/npm --json > artifacts/npm/pack.json
+          npm pack --workspace @alm4dataverse/powerplatformtoolbox-setup --pack-destination artifacts/npm --json > artifacts/npm/pack.json
 
       - name: Restore, build and pack the worker
         run: |
@@ -101,7 +102,7 @@ jobs:
         run: |
           version="$(node -p "require('./pptb/setup/package.json').version")"
           local_sha="$(node -p "require('./artifacts/npm/pack.json')[0].shasum")"
-          if existing_sha="$(npm view "@alm4dataverse/setup@${version}" dist.shasum 2>/dev/null)"; then
+          if existing_sha="$(npm view "@alm4dataverse/powerplatformtoolbox-setup@${version}" dist.shasum 2>/dev/null)"; then
             if [ "$existing_sha" != "$local_sha" ]; then
               echo "npm already has ${version} with a different tarball ($existing_sha != $local_sha)." >&2
               exit 1
@@ -109,7 +110,7 @@ jobs:
             echo "npm already has ${version} with the same tarball; skipping publish."
             exit 0
           fi
-          npm publish artifacts/npm/alm4dataverse-setup-${version}.tgz --access public --tag latest --provenance
+          npm publish artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-${version}.tgz --access public --tag latest
 
       - name: Attach release artifacts
         run: |

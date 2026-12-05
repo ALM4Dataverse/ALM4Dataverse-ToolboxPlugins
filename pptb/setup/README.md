@@ -17,7 +17,7 @@ ToolBox tab, then keeps the result and the first-export checklist in one place.
 
 Install **ALM4Dataverse Setup** from the Power Platform ToolBox marketplace. Until the marketplace
 listing is available, install the published package from **Debug > Install from npm** using
-`@alm4dataverse/setup`.
+`@alm4dataverse/powerplatformtoolbox-setup`.
 
 The setup worker and downloaded setup script run only after ToolBox shows its native-worker
 consent prompt. No Dataverse connection is required in ToolBox.
@@ -155,7 +155,7 @@ The .NET worker:
 
 ```bash
 dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
-npm run --workspace @alm4dataverse/setup pack:worker
+npm run --workspace @alm4dataverse/powerplatformtoolbox-setup pack:worker
 ```
 
 To run the UI without ToolBox Desktop, use the development host. It starts the real .NET worker and
@@ -185,7 +185,7 @@ ToolBox deliberately passes a small, fixed environment to native workers.
 To test in ToolBox Desktop:
 
 1. Enable **Settings > Show Debug Menu**.
-2. Build the tool (`npm run build --workspace @alm4dataverse/setup`).
+2. Build the tool (`npm run build --workspace @alm4dataverse/powerplatformtoolbox-setup`).
 3. Use **Debug > Load Local Tool** and select `pptb/setup`.
 4. Publish the worker to nuget.org, or use a ToolBox developer build with
    `PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the `local-nuget-feed` folder produced by

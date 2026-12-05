@@ -3,8 +3,8 @@
 The tool is published in two places, in this order:
 
 1. `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` on nuget.org.
-2. The `@alm4dataverse/setup` tool package on npm. Power Platform ToolBox syncs accepted tools from
-   npm into the marketplace.
+2. The `@alm4dataverse/powerplatformtoolbox-setup` tool package on npm. Power Platform ToolBox
+   syncs accepted tools from npm into the marketplace.
 
 The `Release` GitHub Actions workflow performs both steps from a `v<version>` tag. It publishes the
 worker first and waits until the exact package version is available on nuget.org before publishing
@@ -12,11 +12,10 @@ the tool.
 
 ## One-time setup
 
-1. Make the repository public. The package metadata and marketplace README use public
-   `github.com` and `raw.githubusercontent.com` URLs, and the release workflow asks npm for trusted
-   provenance.
+1. Make the repository public. The package metadata, marketplace README and provenance checks use
+   public `github.com` and `raw.githubusercontent.com` URLs.
 2. Create or join the `@alm4dataverse` npm organization and confirm the account can publish
-   `@alm4dataverse/setup`.
+   `@alm4dataverse/powerplatformtoolbox-setup`.
 3. Configure NuGet trusted publishing on nuget.org. Create a policy with:
    - **Repository Owner:** `ALM4Dataverse`
    - **Repository:** `ALM4Dataverse-ToolboxPlugins`
@@ -26,16 +25,59 @@ the tool.
 4. Add a repository Actions variable named `NUGET_USER` containing your nuget.org profile name
    (not an email address). The workflow exchanges the GitHub OIDC token for a temporary NuGet API key
    using that policy.
-5. Add a repository Actions secret named `NPM_TOKEN` — an npm automation token with publish access
-   to `@alm4dataverse`.
-6. Create a `release` environment in **Settings > Environments**. Add required reviewers if the
+5. Create a `release` environment in **Settings > Environments**. Add required reviewers if the
    release needs manual approval.
+6. Publish npm `1.0.0` manually once, then add its trusted publisher. npm does not allow a trusted
+   publisher to create the package before its first publication.
 7. Submit the tool at <https://www.powerplatformtoolbox.com/submit-tool> after the first npm
    publication. The marketplace submission is separate from the GitHub release workflow.
 
-Never commit the npm token. The workflow only reads it from Actions secrets. NuGet publishing does
-not use a stored API key: `.github/workflows/release.yml` obtains a short-lived key from
-`NuGet/login@v1` immediately before pushing the worker.
+NuGet publishing does not use a stored API key: `.github/workflows/release.yml` obtains a short-lived
+key from `NuGet/login@v1` immediately before pushing the worker. npm publishing also uses OIDC, with
+no `NPM_TOKEN`; npm automatically attaches provenance for public repositories.
+
+## First npm publication
+
+Run these commands from the merged `main` branch while logged in to an npm account that owns the
+`@alm4dataverse` organization:
+
+```bash
+npm login
+npm ci
+npm run check
+npm run validate
+npm run finalize-package --workspace @alm4dataverse/powerplatformtoolbox-setup
+mkdir -p artifacts/npm
+npm pack --workspace @alm4dataverse/powerplatformtoolbox-setup --pack-destination artifacts/npm
+npm publish artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-1.0.0.tgz --access public --tag latest
+npm view @alm4dataverse/powerplatformtoolbox-setup@1.0.0
+```
+
+The manual publish has no provenance because it does not run in GitHub Actions. It exists only to
+create the package and validate its contents.
+
+Then open **npmjs.com > Packages > @alm4dataverse/powerplatformtoolbox-setup > Settings > Trusted
+publishing** and add a GitHub Actions publisher:
+
+- **Organization or user:** `ALM4Dataverse`
+- **Repository:** `ALM4Dataverse-ToolboxPlugins`
+- **Workflow filename:** `release.yml`
+- **Environment name:** `release`
+- **Allowed actions:** `npm publish` (enable `npm dist-tag` only if releases need to move tags)
+
+Finish the first trusted-publishing release within two days of creating the connection, or npm
+expires it. The release workflow upgrades npm to 11.5.1 or later before publishing, as required by
+npm trusted publishing.
+
+## Package contents
+
+The npm tarball contains:
+
+- `dist/index.html`, compiled JavaScript and CSS, the bundled SVG icon and logo;
+- `dist/**/*.map` source maps;
+- `package.json` and `pptb.config.json`;
+- `README.md`, `CHANGELOG.md` and `LICENSE`;
+- `npm-shrinkwrap.json` for the runtime tool dependencies.
 
 ## Pick a version
 
@@ -71,7 +113,7 @@ The `Release` workflow:
 2. Runs the tool tests, worker build, PPTB validator, package verification and npm audit.
 3. Publishes `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` to nuget.org.
 4. Waits for that NuGet version to resolve.
-5. Builds the standalone npm package and publishes it with provenance.
+5. Builds the standalone npm package and publishes it with OIDC trusted publishing.
 6. Creates or updates the GitHub release with the npm and NuGet artifacts.
 
 To retry a partially completed release without moving the tag, run the **Release** workflow

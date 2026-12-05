@@ -49,7 +49,7 @@ The worker:
 
 ```bash
 dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
-npm run --workspace @alm4dataverse/setup pack:worker
+npm run --workspace @alm4dataverse/powerplatformtoolbox-setup pack:worker
 ```
 
 ## Release
@@ -67,7 +67,7 @@ The upstream contract changes are developed in the `external/ALM4Dataverse` subm
 without installing ToolBox Desktop:
 
 ```bash
-npm run dev:mock --workspace @alm4dataverse/setup
+npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup
 ```
 
 The development host runs the real worker and the submodule's `setup-github.ps1` or
