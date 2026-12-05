@@ -19,14 +19,20 @@ export function PrepareView({ controller }: PrepareViewProps) {
     const canStart = Boolean(state.workingDirectory) && controller.host.isDesktop && !macOs && !state.isStarting;
 
     return (
-        <section className="view prepare-view" aria-labelledby="prepare-title">
-            <div className="hero">
-                <div className="eyebrow">Guided setup</div>
-                <h1 id="prepare-title">Set up ALM for Dataverse in one guided run</h1>
-                <p>
-                    Pick a pipeline platform and a working folder. This tool downloads the verified ALM4Dataverse setup
-                    script, hosts it with the bundled PowerShell SDK and embeds the real setup wizard here.
-                </p>
+        <section className="view prepare-view" aria-label="ALM4Dataverse setup">
+            <div className="card prereq-card">
+                <div className="side-card-heading">
+                    <h2>Before you start</h2>
+                    <span className="pill">{platformLabel}</span>
+                </div>
+                <ul className="requirements">
+                    {prerequisites.map((item) => (
+                        <li key={item.text} className={item.automatic ? "automatic" : undefined}>
+                            {item.automatic ? <DownloadIcon size={14} /> : <CheckIcon size={14} />}
+                            <span>{item.text}</span>
+                        </li>
+                    ))}
+                </ul>
             </div>
 
             <div className="prepare-grid">
@@ -146,18 +152,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
 
                 <aside className="side-column">
                     <div className="card side-card">
-                        <div className="side-card-heading">
-                            <h2>Before you start</h2>
-                            <span className="pill">{platformLabel}</span>
-                        </div>
-                        <ul className="requirements">
-                            {prerequisites.map((item) => (
-                                <li key={item.text} className={item.automatic ? "automatic" : undefined}>
-                                    {item.automatic ? <DownloadIcon size={14} /> : <CheckIcon size={14} />}
-                                    <span>{item.text}</span>
-                                </li>
-                            ))}
-                        </ul>
                         <div className="notice warning">
                             <AlertIcon />
                             <div>
