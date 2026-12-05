@@ -77,7 +77,7 @@ publishing.
 
 The npm tarball contains:
 
-- `dist/index.html`, compiled JavaScript and CSS, the bundled SVG icon and logo;
+- `dist/index.html`, a single IIFE JavaScript bundle, CSS, the bundled SVG icon and logo;
 - `dist/**/*.map` source maps;
 - `package.json` and `pptb.config.json`;
 - `README.md`, `CHANGELOG.md` and `LICENSE`;
@@ -140,3 +140,24 @@ Publish and test the npm package first. Then submit the package name and up to t
 <https://www.powerplatformtoolbox.com/submit-tool>. After acceptance, use **My Tools > Get
 Verified** to request the separate human review. Do not publish an update while verification is
 queued; an update cancels the request.
+
+## Review readiness
+
+The [Marketplace Policy](https://docs.powerplatformtoolbox.com/policies/marketplace), [AI-Assisted
+Development Policy](https://docs.powerplatformtoolbox.com/policies/ai-assisted-development) and
+[reviewer checklist](https://docs.powerplatformtoolbox.com/tool-development/maturity-model#reviewer-checklist)
+are the source of truth. Before submitting a new package version:
+
+1. Run `npm run check`, `npm run validate`, and `npm audit --audit-level=high` from the repository
+   root. `verify-package` also enforces the PPTB build shape: no ES module script, no `crossorigin`,
+   and the entry bundle inside the document body.
+2. Confirm `README.md` includes a real screenshot, install and usage instructions, a
+   `## What this tool changes` section, the exact CSP exception rationale, and the AI assistance
+   disclosure.
+3. Confirm `package.json` has a descriptive `displayName`, a tool-oriented icon, a complete
+   `contributors` list with a reachable maintainer, `configurations.repository` and
+   `configurations.readmeUrl`, an approved license, and `features.minAPI` matching the APIs and
+   workers actually used.
+4. Test the published version in ToolBox Desktop in both light and dark themes, including a local
+   folder target, a remote repository target, sign-in, and an error path.
+5. Remove unnecessary CSP exceptions and confirm no critical or high npm vulnerabilities remain.

@@ -1,4 +1,4 @@
-# ALM4Dataverse Setup
+# ALM4Dataverse ALM Setup Tool
 
 Plan, launch, and follow [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) setup
 without leaving Power Platform ToolBox.
@@ -15,8 +15,8 @@ ToolBox tab, then keeps the result and the first-export checklist in one place.
 
 ## Install
 
-Install **ALM4Dataverse Setup** from the Power Platform ToolBox marketplace. Until the marketplace
-listing is available, install the published package from **Debug > Install from npm** using
+Install **ALM4Dataverse ALM Setup Tool** from the Power Platform ToolBox marketplace. If the marketplace
+listing is not visible yet, install the published package from **Debug > Install from npm** using
 `@alm4dataverse/powerplatformtoolbox-setup`.
 
 The setup worker and downloaded setup script run only after ToolBox shows its native-worker
@@ -67,7 +67,7 @@ folder targets continue to work.
 
 ## Requirements
 
-- Power Platform ToolBox **Desktop** (Windows or Linux; macOS is not supported).
+- Power Platform ToolBox **Desktop 1.2.8 or later** (Windows or Linux; macOS is not supported).
 - **.NET 8 runtime** or later. ToolBox looks for it in the standard install locations.
 - No Dataverse connection is required to launch the tool; setup runs independently.
 - **Git:**
@@ -119,6 +119,11 @@ retrying.
 - **Loopback only.** The wizard is served on `http://127.0.0.1:<port>` with a short-lived token. The
   tool's only content-security-policy exception is `frame-src http://127.0.0.1:*`, required because
   setup chooses a free port. No remote origin is framed.
+- **Network access.** The .NET worker calls `api.github.com` to resolve the release and `github.com`
+  release assets to download the setup script. ToolBox uses `nuget.org` to install the declared
+  worker. The embedded setup then uses the provider, Microsoft sign-in and Dataverse endpoints you
+  configure inside the wizard. Those native-worker calls are not browser fetches, so they are not
+  CSP exceptions; the only browser exception remains loopback framing.
 - **No secret storage.** The tool never stores the loopback token or setup secrets. The worker log
   redacts `token=...` values.
 - **No telemetry.** Environment details, solution names and user names stay in the tool.
@@ -139,6 +144,12 @@ The tool writes a redacted setup log to `<working folder>/.alm4dataverse/setup-w
 For a remote repository target, `<working folder>` is the tool-managed workspace under the current
 user's local application data. Do not run two setups against the same folder or repository at the
 same time.
+
+## Support
+
+Report bugs and feature requests in the
+[tool repository issues](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/issues).
+Security reports should follow the [security policy](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/SECURITY.md).
 
 ## Development
 
@@ -199,6 +210,11 @@ To test in ToolBox Desktop:
   script with the PowerShell SDK.
 - [`contracts/`](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/contracts) — handshake and web-message schemas.
 - [`docs/launcher-integration.md`](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/docs/launcher-integration.md) — the upstream setup changes this tool expects.
+
+## AI Assistance
+
+Parts of this tool were generated with GitHub Copilot and reviewed, tested, and maintained by the
+contributors listed in `package.json`.
 
 ## Credits
 

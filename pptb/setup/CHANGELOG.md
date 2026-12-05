@@ -3,6 +3,14 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.1
+
+- Update the marketplace display name and add a named maintainer contact.
+- Raise the minimum ToolBox API to 1.2.8 for native workers and colour icon support.
+- Bundle the UI as a single IIFE script and verify the published HTML shape before release.
+- Document the AI assistance disclosure, network endpoints and support route.
+- Refresh the marketplace review-readiness guidance.
+
 ## 1.0.0
 
 - Publish the ALM4Dataverse Setup tool for Power Platform ToolBox Desktop.

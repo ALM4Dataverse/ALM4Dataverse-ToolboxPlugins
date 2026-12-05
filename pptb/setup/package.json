@@ -1,8 +1,8 @@
 {
     "name": "@alm4dataverse/powerplatformtoolbox-setup",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "module",
-    "displayName": "ALM4Dataverse Setup",
+    "displayName": "ALM4Dataverse ALM Setup Tool",
     "description": "Plan, launch, and follow ALM4Dataverse setup with the guided wizard embedded in Power Platform ToolBox.",
     "main": "index.html",
     "icon": "icon/alm4dataverse.svg",
@@ -19,6 +19,10 @@
     "license": "MIT",
     "contributors": [
         {
+            "name": "Rob Wood",
+            "url": "https://github.com/rnwood"
+        },
+        {
             "name": "ALM4Dataverse",
             "url": "https://github.com/ALM4Dataverse"
         }
@@ -29,7 +33,7 @@
         "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/pptb/setup/README.md"
     },
     "features": {
-        "minAPI": "1.2.7",
+        "minAPI": "1.2.8",
         "connections": 0
     },
     "cspExceptions": {
@@ -39,6 +43,10 @@
                 "exceptionReason": "Embeds the ALM4Dataverse setup wizard running on this computer's loopback interface. The wildcard port is required because setup chooses a free port. No data leaves the machine."
             }
         ]
+    },
+    "homepage": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/pptb/setup",
+    "bugs": {
+        "url": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/issues"
     },
     "repository": {
         "type": "git",
