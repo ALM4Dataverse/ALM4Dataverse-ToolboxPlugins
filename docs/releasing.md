@@ -31,7 +31,8 @@ Never commit either token. The workflow reads them only from Actions secrets.
 
 ## Pick a version
 
-Use semantic versioning. Marketplace verification requires `1.0.0` or later.
+Use stable semantic versions. Marketplace verification requires `1.0.0` or later. Prerelease versions
+are rejected because the marketplace reads npm's `latest` tag.
 
 ```bash
 npm run release:prepare -- 1.1.0
@@ -65,9 +66,11 @@ The `Release` workflow:
 5. Builds the standalone npm package and publishes it with provenance.
 6. Creates or updates the GitHub release with the npm and NuGet artifacts.
 
-To retry a release without moving the tag, run the **Release** workflow manually and enter the
-existing tag. NuGet publishing uses `--skip-duplicate`, and the npm step fails if that version is
-already published. Do not reuse a version for different contents.
+To retry a partially completed release without moving the tag, run the **Release** workflow
+manually and enter the existing tag. NuGet publishing uses `--skip-duplicate`. The npm step compares
+the packed tarball with the published SHA-1: it skips an identical publication and fails if the
+version already exists with different contents. GitHub release artifacts are uploaded with
+`--clobber`, so the artifact step can be retried independently.
 
 ## Verify before announcing
 
