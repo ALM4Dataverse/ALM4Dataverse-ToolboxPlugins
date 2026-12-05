@@ -9,7 +9,7 @@ export interface SetupProgress {
 export interface SetupWorker {
     resolveRelease(provider: Provider): Promise<ReleaseInfo>;
     start(request: SetupStartRequest): Promise<SetupStartResult>;
-    listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string, pathEntries?: string[]): Promise<LauncherOperationResult>;
+    listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string): Promise<LauncherOperationResult>;
     status(): Promise<SetupStatus>;
     stop(): Promise<void>;
     dispose(): Promise<void>;
@@ -67,21 +67,13 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
         async start(request: SetupStartRequest): Promise<SetupStartResult> {
             return session.request<SetupStartResult>("setup/start", request);
         },
-        async listRepositories(
-            provider: Provider,
-            tenantId?: string,
-            setupScriptPath?: string,
-            pathEntries?: string[],
-        ): Promise<LauncherOperationResult> {
-            const params: Record<string, unknown> = { provider };
+        async listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string): Promise<LauncherOperationResult> {
+            const params: Record<string, string> = { provider };
             if (tenantId) {
                 params["tenantId"] = tenantId;
             }
             if (setupScriptPath) {
                 params["setupScriptPath"] = setupScriptPath;
-            }
-            if (pathEntries?.length) {
-                params["pathEntries"] = pathEntries;
             }
             return session.request<LauncherOperationResult>("repositories/list", params);
         },

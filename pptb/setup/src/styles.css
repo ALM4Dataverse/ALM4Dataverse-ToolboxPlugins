@@ -523,8 +523,8 @@ button:disabled {
     font-weight: 600;
 }
 
-.advanced-grid input,
-.advanced-grid textarea {
+.advanced-grid input {
+    height: 32px;
     padding: 4px 10px;
     border: 1px solid var(--border-strong);
     border-bottom: 2px solid var(--muted);
@@ -535,31 +535,14 @@ button:disabled {
     font-weight: 400;
 }
 
-.advanced-grid input {
-    height: 32px;
-}
-
-.advanced-grid textarea {
-    min-height: 70px;
-    resize: vertical;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    line-height: 1.4;
-}
-
-.advanced-grid input:hover,
-.advanced-grid textarea:hover {
+.advanced-grid input:hover {
     border-bottom-color: var(--text-secondary);
 }
 
-.advanced-grid input:focus,
-.advanced-grid textarea:focus {
+.advanced-grid input:focus {
     border-color: var(--border-strong);
     border-bottom: 2px solid var(--accent);
     outline: none;
-}
-
-.advanced-grid .advanced-wide {
-    grid-column: 1 / -1;
 }
 
 .advanced-grid small {

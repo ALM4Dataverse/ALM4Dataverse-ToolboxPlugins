@@ -49,7 +49,6 @@ public sealed class WorkerMethods : IDisposable
         string? organization = null,
         string? project = null,
         string? repositoryName = null,
-        string[]? pathEntries = null,
         CancellationToken cancellationToken = default)
     {
         var normalizedProvider = NormalizeProvider(provider);
@@ -66,8 +65,7 @@ public sealed class WorkerMethods : IDisposable
             repositoryFullName,
             organization,
             project,
-            repositoryName,
-            pathEntries);
+            repositoryName);
         var normalizedWorkingDirectory = ResolveWorkingDirectory(request);
 
         var (release, scriptPath) = await ResolveScriptAsync(
@@ -102,7 +100,6 @@ public sealed class WorkerMethods : IDisposable
         string? tenantId = null,
         string? releaseTag = null,
         string? setupScriptPath = null,
-        string[]? pathEntries = null,
         CancellationToken cancellationToken = default)
     {
         var normalizedProvider = NormalizeProvider(provider);
@@ -125,7 +122,6 @@ public sealed class WorkerMethods : IDisposable
                 workspace,
                 tenantId,
                 resultPath,
-                pathEntries,
                 cancellationToken).ConfigureAwait(false);
 
             if (!File.Exists(resultPath))
@@ -317,10 +313,9 @@ public sealed class WorkerMethods : IDisposable
         string workingDirectory,
         string? tenantId,
         string resultPath,
-        IReadOnlyList<string>? pathEntries,
         CancellationToken cancellationToken)
     {
-        SetupLauncher.ApplyProcessEnvironment(workingDirectory, pathEntries);
+        SetupLauncher.ApplyProcessEnvironment(workingDirectory);
         using var runspace = RunspaceFactory.CreateRunspace(InitialSessionState.CreateDefault());
         runspace.Open();
         runspace.SessionStateProxy.Path.SetLocation(workingDirectory);

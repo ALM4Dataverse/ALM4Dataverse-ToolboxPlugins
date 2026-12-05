@@ -6,46 +6,16 @@ namespace Alm4Dataverse.SetupWorker;
 internal static partial class WorkerPathResolver
 {
     private const string Marker = "__ALM4D_PATH__";
-    private const int MaxOverrideEntries = 32;
 
     private static readonly Lazy<string> BasePath = new(ResolveBasePath, LazyThreadSafetyMode.ExecutionAndPublication);
 
     [GeneratedRegex(@"\x1B\[[0-9;]*m", RegexOptions.CultureInvariant)]
     private static partial Regex AnsiEscape();
 
-    public static string Resolve(string? home, IReadOnlyList<string>? overrides)
+    public static string Resolve(string? home)
     {
         var entries = new List<string>();
         var seen = new HashSet<string>(PathComparer);
-
-        if (overrides is not null)
-        {
-            if (overrides.Count > MaxOverrideEntries)
-            {
-                throw new SetupWorkerException($"At most {MaxOverrideEntries} additional tool folders are supported.");
-            }
-
-            foreach (var raw in overrides)
-            {
-                if (string.IsNullOrWhiteSpace(raw))
-                {
-                    continue;
-                }
-
-                var expanded = Expand(raw.Trim().Trim('"'), home);
-                if (!Path.IsPathFullyQualified(expanded))
-                {
-                    throw new SetupWorkerException($"The additional tool folder '{raw}' must be an absolute path.");
-                }
-                if (!Directory.Exists(expanded))
-                {
-                    throw new SetupWorkerException($"The additional tool folder '{expanded}' does not exist.");
-                }
-
-                AddEntry(entries, seen, Path.TrimEndingDirectorySeparator(expanded));
-            }
-        }
-
         AddPathString(entries, seen, BasePath.Value);
         return string.Join(Path.PathSeparator, entries);
     }
@@ -392,28 +362,6 @@ internal static partial class WorkerPathResolver
         {
             entries.Add(expanded);
         }
-    }
-
-    private static string Expand(string value, string? home)
-    {
-        if (!string.IsNullOrWhiteSpace(home))
-        {
-            if (string.Equals(value, "~", StringComparison.Ordinal))
-            {
-                value = home;
-            }
-            else if (value.StartsWith("~/", StringComparison.Ordinal) ||
-                     value.StartsWith("~\\", StringComparison.Ordinal))
-            {
-                value = Path.Combine(home, value[2..]);
-            }
-
-            value = value
-                .Replace("${HOME}", home, StringComparison.Ordinal)
-                .Replace("$HOME", home, StringComparison.Ordinal);
-        }
-
-        return Environment.ExpandEnvironmentVariables(value);
     }
 
     private sealed record UnixUser(string Home, string Shell);

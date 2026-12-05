@@ -6,8 +6,6 @@ All notable public changes are recorded here. The project follows
 ## 1.0.2
 
 - Resolve tool folders from the Windows user/machine environment and the Unix login shell instead of relying only on a hardcoded list.
-- Add **Additional tool folders** to Advanced options for custom Git, GitHub CLI or Azure CLI installations.
-- Preserve the additional tool folders across setup runs and reset.
 
 ## 1.0.1
 

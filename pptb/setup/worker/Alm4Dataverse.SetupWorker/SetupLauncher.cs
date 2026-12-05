@@ -19,7 +19,6 @@ public sealed record SetupStartRequest(
     [property: JsonProperty("organization")] string? Organization = null,
     [property: JsonProperty("project")] string? Project = null,
     [property: JsonProperty("repositoryName")] string? RepositoryName = null,
-    [property: JsonProperty("pathEntries")] string[]? PathEntries = null,
     [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null);
 
 public sealed record SetupStartResponse(
@@ -147,7 +146,7 @@ public sealed partial class SetupLauncher : IDisposable
         Runspace? runspace = null;
         try
         {
-            ApplyProcessEnvironment(workingDirectory, request.PathEntries);
+            ApplyProcessEnvironment(workingDirectory);
 
             runspace = RunspaceFactory.CreateRunspace(InitialSessionState.CreateDefault());
             runspace.Open();
@@ -647,7 +646,7 @@ public sealed partial class SetupLauncher : IDisposable
         }
     }
 
-    internal static void ApplyProcessEnvironment(string workingDirectory, IReadOnlyList<string>? pathEntries = null)
+    internal static void ApplyProcessEnvironment(string workingDirectory)
     {
         var home = WorkerPathResolver.GetUserHome();
         if (!string.IsNullOrWhiteSpace(home))
@@ -656,7 +655,7 @@ public sealed partial class SetupLauncher : IDisposable
             Environment.SetEnvironmentVariable("USERPROFILE", home);
         }
 
-        Environment.SetEnvironmentVariable("PATH", WorkerPathResolver.Resolve(home, pathEntries));
+        Environment.SetEnvironmentVariable("PATH", WorkerPathResolver.Resolve(home));
         Environment.CurrentDirectory = workingDirectory;
     }
 

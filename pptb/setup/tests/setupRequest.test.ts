@@ -86,21 +86,6 @@ describe("buildSetupRequest", () => {
         expect(request.organization).toBeUndefined();
     });
 
-    it("passes additional tool folders to the setup worker", () => {
-        const request = buildSetupRequest({
-            provider: "github",
-            targetKind: "repository",
-            workingDirectory: "",
-            repository: githubRepository,
-            tenantId: "",
-            ref: "",
-            port: null,
-            pathEntries: ["/opt/custom-tools", "/usr/local/bin"],
-        });
-
-        expect(request.pathEntries).toEqual(["/opt/custom-tools", "/usr/local/bin"]);
-    });
-
     it("requires a target", () => {
         expect(() =>
             buildSetupRequest({
