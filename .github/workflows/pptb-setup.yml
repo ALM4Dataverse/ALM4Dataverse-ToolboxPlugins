@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "pptb/setup/**"
+      - "contracts/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pptb-setup.yml"
+  pull_request:
+    paths:
+      - "pptb/setup/**"
+      - "contracts/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/pptb-setup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tool:
+    name: Build, test and validate the tool
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npm run verify-package
+      - run: npm run validate:offline
+      - run: npm audit --audit-level=high
+
+  worker:
+    name: Build and pack the setup worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: >
+          dotnet restore
+          pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj
+          --locked-mode
+
+      - name: Build
+        run: >
+          dotnet build
+          pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj
+          --configuration Release
+          --no-restore
+
+      - name: Pack
+        run: >
+          dotnet pack
+          pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj
+          --configuration Release
+          --no-build
+          --output artifacts/nuget
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-worker
+          path: artifacts/nuget/*.nupkg
+          if-no-files-found: error

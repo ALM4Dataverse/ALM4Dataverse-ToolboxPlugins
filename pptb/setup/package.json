@@ -1,0 +1,89 @@
+{
+    "name": "@alm4dataverse/setup",
+    "version": "1.0.0",
+    "type": "module",
+    "displayName": "ALM4Dataverse Setup",
+    "description": "Plan, launch, and follow ALM4Dataverse setup with the guided wizard embedded in Power Platform ToolBox.",
+    "main": "index.html",
+    "icon": "icon/alm4dataverse.svg",
+    "author": "ALM4Dataverse",
+    "keywords": [
+        "powerplatform",
+        "dataverse",
+        "toolbox",
+        "pptb",
+        "alm",
+        "alm4dataverse",
+        "setup"
+    ],
+    "license": "MIT",
+    "contributors": [
+        {
+            "name": "ALM4Dataverse",
+            "url": "https://github.com/ALM4Dataverse"
+        }
+    ],
+    "configurations": {
+        "repository": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/pptb/setup",
+        "website": "https://github.com/ALM4Dataverse/ALM4Dataverse",
+        "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/pptb/setup/README.md"
+    },
+    "features": {
+        "minAPI": "1.2.7",
+        "connections": 0
+    },
+    "cspExceptions": {
+        "frame-src": [
+            {
+                "domain": "http://127.0.0.1:*",
+                "exceptionReason": "Embeds the ALM4Dataverse setup wizard running on this computer's loopback interface. The wildcard port is required because setup chooses a free port. No data leaves the machine."
+            }
+        ]
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins.git",
+        "directory": "pptb/setup"
+    },
+    "engines": {
+        "node": ">=22.0.0"
+    },
+    "scripts": {
+        "dev": "vite",
+        "dev:mock": "VITE_PPTB_MOCK=1 vite",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint": "tsc --noEmit",
+        "validate": "node scripts/validate-package.mjs",
+        "verify-package": "node scripts/verify-package.mjs",
+        "pack:worker": "dotnet pack worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj --configuration Release --output ../../local-nuget-feed -p:RestoreLockedMode=true",
+        "finalize-package": "npm run build && node scripts/finalize-package.mjs && node scripts/verify-package.mjs",
+        "validate:offline": "node scripts/validate-package.mjs --offline"
+    },
+    "dependencies": {
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1"
+    },
+    "devDependencies": {
+        "@pptb/types": "^1.2.8",
+        "@testing-library/jest-dom": "^6.9.1",
+        "@testing-library/react": "^16.3.0",
+        "@types/node": "^26.6.11",
+        "@types/react": "^19.2.0",
+        "@types/react-dom": "^19.2.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "jsdom": "^28.1.0",
+        "typescript": "^5.9.3",
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2"
+    },
+    "files": [
+        "dist",
+        "pptb.config.json",
+        "README.md",
+        "CHANGELOG.md",
+        "npm-shrinkwrap.json"
+    ]
+}

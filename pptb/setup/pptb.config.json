@@ -1,0 +1,21 @@
+{
+    "workers": {
+        "setup": {
+            "kind": "dotnet-tool",
+            "packageId": "Alm4Dataverse.SetupWorker",
+            "packageVersion": "1.0.0",
+            "command": "alm4d-setup-worker",
+            "dotnet": {
+                "targetFramework": "net8.0",
+                "minimumRuntimeVersion": "8.0.0",
+                "rollForward": "Major"
+            },
+            "platforms": [
+                "windows-x64",
+                "windows-arm64",
+                "linux-x64",
+                "linux-arm64"
+            ]
+        }
+    }
+}

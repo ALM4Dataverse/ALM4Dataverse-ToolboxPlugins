@@ -1,0 +1,204 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/contracts/web-message.schema.json",
+    "title": "ALM4Dataverse setup web messages",
+    "description": "postMessage contract between the embedded ALM4Dataverse setup wizard and its launcher. The wizard only uses these messages when window.parent !== window.",
+    "oneOf": [
+        {
+            "$ref": "#/$defs/openUrl"
+        },
+        {
+            "$ref": "#/$defs/copyText"
+        },
+        {
+            "$ref": "#/$defs/state"
+        },
+        {
+            "$ref": "#/$defs/finished"
+        },
+        {
+            "$ref": "#/$defs/heartbeat"
+        },
+        {
+            "$ref": "#/$defs/theme"
+        }
+    ],
+    "$defs": {
+        "envelope": {
+            "type": "object",
+            "required": ["source", "version", "type"],
+            "properties": {
+                "source": {
+                    "const": "alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "openUrl": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/envelope"
+                }
+            ],
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "version", "type", "url"],
+            "properties": {
+                "source": {
+                    "const": "alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "const": "open-url"
+                },
+                "url": {
+                    "type": "string",
+                    "pattern": "^https?://",
+                    "description": "Only http and https URLs are allowed. The launcher opens the URL externally."
+                }
+            }
+        },
+        "copyText": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "version", "type", "text"],
+            "properties": {
+                "source": {
+                    "const": "alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "const": "copy"
+                },
+                "text": {
+                    "type": "string",
+                    "maxLength": 200000
+                }
+            }
+        },
+        "state": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "version", "type", "state"],
+            "properties": {
+                "source": {
+                    "const": "alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "const": "state"
+                },
+                "state": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "finished": {
+                            "type": "boolean"
+                        },
+                        "provider": {
+                            "enum": ["github", "azdo"]
+                        },
+                        "section": {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        "title": {
+                            "type": "string",
+                            "maxLength": 200
+                        },
+                        "repository": {
+                            "type": "string",
+                            "maxLength": 300
+                        }
+                    }
+                }
+            }
+        },
+        "finished": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "version", "type", "result"],
+            "properties": {
+                "source": {
+                    "const": "alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "const": "finished"
+                },
+                "result": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "repositoryUrl": {
+                            "type": ["string", "null"],
+                            "format": "uri"
+                        },
+                        "provider": {
+                            "enum": ["github", "azdo", null]
+                        },
+                        "applied": {
+                            "type": ["boolean", "null"]
+                        },
+                        "summary": {
+                            "type": ["string", "null"]
+                        }
+                    }
+                }
+            }
+        },
+        "heartbeat": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "version", "type", "at"],
+            "properties": {
+                "source": {
+                    "const": "alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "const": "heartbeat"
+                },
+                "at": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        },
+        "theme": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "version", "type", "theme"],
+            "description": "Sent by the launcher to the wizard.",
+            "properties": {
+                "source": {
+                    "const": "pptb-alm4dataverse-setup"
+                },
+                "version": {
+                    "const": 1
+                },
+                "type": {
+                    "const": "theme"
+                },
+                "theme": {
+                    "enum": ["light", "dark"]
+                }
+            }
+        }
+    }
+}

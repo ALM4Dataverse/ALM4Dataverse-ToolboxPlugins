@@ -1,0 +1,82 @@
+import type { SetupController } from "../state/useSetupController";
+import { CheckIcon, ShieldIcon } from "../components/Icons";
+
+const STAGES = [
+    { id: "worker", label: "Start the setup worker" },
+    { id: "release", label: "Resolve the latest verified release" },
+    { id: "download", label: "Download the setup script" },
+    { id: "verify", label: "Verify the script checksum" },
+    { id: "start", label: "Start the setup host" },
+    { id: "ready", label: "Wait for the local wizard" },
+];
+
+export interface StartingViewProps {
+    controller: SetupController;
+}
+
+export function StartingView({ controller }: StartingViewProps) {
+    const { state } = controller;
+    const signin = state.operation === "signin";
+    const local = state.release?.tag === "local";
+    const stages = local
+        ? [
+              { id: "worker", label: "Start the setup worker" },
+              { id: "local", label: "Use the local setup script" },
+              { id: "start", label: "Start the setup host" },
+              { id: "ready", label: "Wait for the local wizard" },
+          ]
+        : STAGES;
+    const currentIndex = stages.findIndex((stage) => stage.id === state.progressStage);
+    const activeIndex = currentIndex === -1 ? 0 : currentIndex;
+
+    return (
+        <section className="view starting-view" aria-labelledby="starting-title">
+            <div className="starting-card">
+                <div className="starting-header">
+                    <span className="spinner large" aria-hidden />
+                    <div>
+                        <div className="eyebrow">{signin ? "Connecting" : "Starting setup"}</div>
+                        <h1 id="starting-title">{state.progressMessage || (signin ? "Preparing the sign-in page…" : "Preparing the setup worker…")}</h1>
+                        <p className="muted">
+                            {signin
+                                ? "The verified setup host will open here so you can connect the provider. Keep this tool open while you sign in."
+                                : "The first run may take a minute while the worker is downloaded and the setup script is verified."}
+                        </p>
+                    </div>
+                </div>
+
+                <ol className="stage-list">
+                    {stages.map((stage, index) => {
+                        const done = index < activeIndex;
+                        const active = index === activeIndex;
+                        return (
+                            <li key={stage.id} className={done ? "done" : active ? "active" : "pending"}>
+                                <span className="stage-marker">{done ? <CheckIcon size={13} /> : index + 1}</span>
+                                <span>{stage.label}</span>
+                                {active ? <span className="stage-active-label">In progress</span> : null}
+                            </li>
+                        );
+                    })}
+                </ol>
+
+                {state.release ? (
+                    <div className="release-card">
+                        <div>
+                            <span className="eyebrow">{local ? "Local setup source" : "Verified release"}</span>
+                            <strong>ALM4Dataverse {state.release.version}</strong>
+                            <span className="muted small">{state.release.assetName}</span>
+                        </div>
+                        <div className="hash">
+                            <ShieldIcon size={14} />
+                            <code title={state.release.sha256}>
+                                {local ? "Development source" : `SHA-256 ${state.release.sha256.slice(0, 16)}…`}
+                            </code>
+                        </div>
+                    </div>
+                ) : null}
+
+                <p className="muted tiny">Keep this tool open. Setup runs in the setup worker owned by this tool.</p>
+            </div>
+        </section>
+    );
+}

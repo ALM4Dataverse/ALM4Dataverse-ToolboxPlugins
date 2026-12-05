@@ -1,0 +1,196 @@
+import type { HandshakeReadResult } from "./handshake";
+import { readHandshake } from "./handshake";
+import type { PrerequisiteCommand } from "./requirements";
+import { commandIsAvailable } from "./requirements";
+import type { Theme } from "../types";
+
+export interface HostConnection {
+    id: string;
+    name: string;
+    url: string;
+    environment: string;
+}
+
+export interface HostNotification {
+    title: string;
+    body: string;
+    type?: "info" | "success" | "warning" | "error";
+    duration?: number;
+}
+
+export interface HostWorkerSession {
+    ready: Promise<void>;
+    request<T = unknown>(method: string, params?: unknown): Promise<T>;
+    notify(method: string, params?: unknown): Promise<void>;
+    stop(): Promise<void>;
+    dispose(): Promise<void>;
+}
+
+export interface HostWorkerOptions {
+    notifications?: Record<string, (params: unknown) => void>;
+}
+
+export interface Host {
+    kind: "desktop" | "vscode" | "browser";
+    isAvailable: boolean;
+    isDesktop: boolean;
+    getTheme(): Promise<Theme>;
+    chooseFolder(defaultPath?: string): Promise<string | null>;
+    copyText(text: string): Promise<void>;
+    openExternal(url: string): Promise<void>;
+    notify(options: HostNotification): Promise<void>;
+    guardClose(): Promise<void>;
+    releaseClose(): Promise<void>;
+    readHandshake(workingDirectory: string): Promise<HandshakeReadResult>;
+    checkCommand(command: PrerequisiteCommand): Promise<boolean | null>;
+    getConnections(): Promise<HostConnection[]>;
+    connectWorker(options: HostWorkerOptions): Promise<HostWorkerSession>;
+    getSetting<T>(key: string): Promise<T | undefined>;
+    setSetting(key: string, value: unknown): Promise<void>;
+}
+
+function detectKind(): "desktop" | "vscode" | "browser" {
+    const hasVsCodeApi = typeof (window as unknown as { acquireVsCodeApi?: unknown }).acquireVsCodeApi === "function";
+    if (hasVsCodeApi || window.location.protocol === "vscode-webview:") {
+        return "vscode";
+    }
+    if (typeof window.toolboxAPI !== "undefined") {
+        return "desktop";
+    }
+    return "browser";
+}
+
+function requireApi(): ToolBoxAPI.API {
+    if (typeof window.toolboxAPI === "undefined") {
+        throw new Error("Power Platform ToolBox is not available in this window.");
+    }
+    return window.toolboxAPI;
+}
+
+export function createHost(): Host {
+    const kind = detectKind();
+    const isAvailable = typeof window.toolboxAPI !== "undefined";
+
+    return {
+        kind,
+        isAvailable,
+        isDesktop: kind === "desktop",
+        async getTheme(): Promise<Theme> {
+            if (!isAvailable) {
+                return "light";
+            }
+            try {
+                return await requireApi().utils.getCurrentTheme();
+            } catch {
+                return "light";
+            }
+        },
+        async chooseFolder(defaultPath?: string): Promise<string | null> {
+            const options: ToolBoxAPI.SelectPathOptions = {
+                type: "folder",
+                title: "Select the folder where ALM4Dataverse setup should run",
+                buttonLabel: "Use this folder",
+            };
+            if (defaultPath) {
+                options.defaultPath = defaultPath;
+            }
+            return requireApi().fileSystem.selectPath(options);
+        },
+        async copyText(text: string): Promise<void> {
+            await requireApi().utils.copyToClipboard(text);
+        },
+        async openExternal(url: string): Promise<void> {
+            const parsed = new URL(url);
+            if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+                throw new Error("Only http and https links can be opened.");
+            }
+            try {
+                await requireApi().utils.openInConnectionBrowser(url);
+            } catch {
+                window.open(url, "_blank", "noopener,noreferrer");
+            }
+        },
+        async notify(options: HostNotification): Promise<void> {
+            if (!isAvailable) {
+                return;
+            }
+            await requireApi().utils.showNotification(options);
+        },
+        async guardClose(): Promise<void> {
+            if (!isAvailable) {
+                return;
+            }
+            await requireApi().preventClose();
+        },
+        async releaseClose(): Promise<void> {
+            if (!isAvailable) {
+                return;
+            }
+            await requireApi().releasePreventClose();
+        },
+        async readHandshake(workingDirectory: string): Promise<HandshakeReadResult> {
+            return readHandshake(requireApi().fileSystem, workingDirectory);
+        },
+        async checkCommand(command: PrerequisiteCommand): Promise<boolean | null> {
+            if (!isAvailable) {
+                return null;
+            }
+            let terminalId: string | null = null;
+            try {
+                const api = requireApi();
+                if (!api.terminal || typeof api.terminal.create !== "function") {
+                    return null;
+                }
+                const terminal = await api.terminal.create({ name: "ALM4Dataverse prerequisite check", visible: false });
+                terminalId = terminal.id;
+                const result = await api.terminal.execute(terminal.id, `${command} --version`);
+                return commandIsAvailable(command, `${result.output ?? ""}\n${result.error ?? ""}`);
+            } catch {
+                return null;
+            } finally {
+                if (terminalId) {
+                    try {
+                        await requireApi().terminal.close(terminalId);
+                    } catch {
+                        // The check result is already known; closing is best effort.
+                    }
+                }
+            }
+        },
+        async getConnections(): Promise<HostConnection[]> {
+            if (!isAvailable) {
+                return [];
+            }
+            const connections = await requireApi().connections.getConnections();
+            return connections
+                .filter((connection): connection is ToolBoxAPI.Connection => connection !== null)
+                .map((connection) => ({
+                    id: connection.id,
+                    name: connection.name,
+                    url: connection.url,
+                    environment: connection.environment,
+                }));
+        },
+        async connectWorker(options: HostWorkerOptions): Promise<HostWorkerSession> {
+            const session = await requireApi().workers.connect("setup", options);
+            return session;
+        },
+        async getSetting<T>(key: string): Promise<T | undefined> {
+            if (!isAvailable) {
+                return undefined;
+            }
+            try {
+                const value = await requireApi().settings.get(key);
+                return value as T | undefined;
+            } catch {
+                return undefined;
+            }
+        },
+        async setSetting(key: string, value: unknown): Promise<void> {
+            if (!isAvailable) {
+                return;
+            }
+            await requireApi().settings.set(key, value);
+        },
+    };
+}

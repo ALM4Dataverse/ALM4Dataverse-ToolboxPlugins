@@ -1,0 +1,532 @@
+import { useEffect, useState } from "react";
+import { getPlatformOs, isMacOs } from "../api/platform";
+import { getPrerequisites } from "../api/requirements";
+import { ProviderChoice } from "../components/ProviderChoice";
+import {
+    AlertIcon,
+    AzureDevOpsIcon,
+    CheckIcon,
+    DownloadIcon,
+    FolderIcon,
+    GitHubIcon,
+    GlobeIcon,
+    PlayIcon,
+    RefreshIcon,
+    SearchIcon,
+    ShieldIcon,
+    StarIcon,
+    TerminalIcon,
+    TrashIcon,
+} from "../components/Icons";
+import type { Provider, SavedTarget, TargetKind } from "../types";
+import type { SetupController } from "../state/useSetupController";
+import { providerLabel, repositoryDetail, repositoryLabel, savedTargetDescription } from "../state/targets";
+
+export interface PrepareViewProps {
+    controller: SetupController;
+}
+
+export function PrepareView({ controller }: PrepareViewProps) {
+    const { state } = controller;
+    const [advancedOpen, setAdvancedOpen] = useState(Boolean(state.tenantId || state.ref || state.port));
+    const [repositorySearch, setRepositorySearch] = useState("");
+    const [manualError, setManualError] = useState<string | null>(null);
+    const [manualFullName, setManualFullName] = useState("");
+    const [manualOrganization, setManualOrganization] = useState("");
+    const [manualProject, setManualProject] = useState("");
+    const [manualRepositoryName, setManualRepositoryName] = useState("");
+    const macOs = isMacOs();
+    const platform = getPlatformOs();
+    const platformLabel = platform === "windows" ? "Windows" : platform === "macos" ? "macOS" : "Linux";
+    const prerequisites = getPrerequisites(state.provider, platform);
+    const [availability, setAvailability] = useState<Record<string, boolean | null> | null>(null);
+    const [checkNonce, setCheckNonce] = useState(0);
+
+    const isRepositoryTarget = state.targetKind === "repository";
+    const repositories = state.repositoryList?.repositories ?? [];
+    const filteredRepositories = repositories.filter((repository) => {
+        const query = repositorySearch.trim().toLowerCase();
+        if (!query) {
+            return true;
+        }
+        return [repository.name, repository.repository, repository.organization, repository.project]
+            .filter(Boolean)
+            .some((value) => value!.toLowerCase().includes(query));
+    });
+    const selectedRepository = state.selectedRepository;
+    const signedIn = state.repositoryList?.signedIn === true;
+    const account = state.repositoryList?.account ?? state.signInAccount;
+    const canStart =
+        controller.host.isDesktop &&
+        !macOs &&
+        !state.isStarting &&
+        (state.targetKind === "folder" ? Boolean(state.workingDirectory) : Boolean(selectedRepository));
+
+    useEffect(() => {
+        let cancelled = false;
+        const commands = Array.from(
+            new Set(prerequisites.flatMap((item) => (item.command && !item.automatic ? [item.command] : []))),
+        );
+        if (commands.length === 0) {
+            setAvailability({});
+            return;
+        }
+        setAvailability(null);
+        void (async () => {
+            const entries: Array<readonly [string, boolean | null]> = [];
+            for (const command of commands) {
+                entries.push([command, await controller.host.checkCommand(command)] as const);
+            }
+            if (!cancelled) {
+                setAvailability(Object.fromEntries(entries));
+            }
+        })().catch(() => {
+            if (!cancelled) {
+                setAvailability({});
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [controller.host, platform, state.provider, checkNonce]);
+
+    useEffect(() => {
+        if (isRepositoryTarget) {
+            void controller.loadRepositories();
+        }
+    }, [controller.loadRepositories, isRepositoryTarget, state.provider]);
+
+    useEffect(() => {
+        setRepositorySearch("");
+        setManualError(null);
+    }, [state.provider]);
+
+    const hasMissingPrerequisite = prerequisites.some(
+        (item) => item.command && !item.automatic && availability?.[item.command] === false,
+    );
+
+    const launch = (target: SavedTarget) => {
+        void controller.launchTarget(target);
+    };
+
+    const chooseManualRepository = (provider: Provider) => {
+        setManualError(null);
+        if (provider === "github") {
+            const fullName = manualFullName.trim();
+            if (!/^[^/\s]+\/[^/\s]+$/.test(fullName)) {
+                setManualError("Enter the repository as owner/repository.");
+                return;
+            }
+            const [owner = "", repository = ""] = fullName.split("/", 2);
+            controller.setRepository({
+                id: fullName,
+                name: fullName,
+                organization: null,
+                project: null,
+                repository: repository || owner,
+                defaultBranch: null,
+            });
+            return;
+        }
+
+        const organization = manualOrganization.trim();
+        const project = manualProject.trim();
+        const repository = manualRepositoryName.trim();
+        if (!organization || !project || !repository) {
+            setManualError("Enter the Azure DevOps organization, project and repository.");
+            return;
+        }
+        controller.setRepository({
+            id: `${organization}/${project}/${repository}`,
+            name: `${organization} / ${project} / ${repository}`,
+            organization,
+            project,
+            repository,
+            defaultBranch: null,
+        });
+    };
+
+    const targetKindButton = (kind: TargetKind, label: string, Icon: typeof FolderIcon) => (
+        <button
+            type="button"
+            role="tab"
+            aria-selected={state.targetKind === kind}
+            className={`target-tab${state.targetKind === kind ? " selected" : ""}`}
+            onClick={() => controller.setTargetKind(kind)}
+        >
+            <Icon size={15} />
+            {label}
+        </button>
+    );
+
+    return (
+        <section className="view prepare-view" aria-label="ALM4Dataverse setup">
+            {hasMissingPrerequisite ? (
+                <div className="card prereq-card">
+                    <div className="side-card-heading">
+                        <h2>Before you start</h2>
+                        <div className="prereq-heading-meta">
+                            <span className="pill">{platformLabel}</span>
+                            <button type="button" className="link-button" onClick={() => setCheckNonce((value) => value + 1)}>
+                                <RefreshIcon size={12} /> Check again
+                            </button>
+                        </div>
+                    </div>
+                    <ul className="requirements">
+                        {prerequisites.map((item) => {
+                            const available = item.command ? availability?.[item.command] : null;
+                            const status = item.automatic ? "Automatic" : available === false ? "Missing" : available === true ? "Found" : null;
+                            const tone = item.automatic ? "automatic" : available === false ? "missing" : available === true ? "found" : "";
+                            const StatusIcon = item.automatic ? DownloadIcon : available === false ? AlertIcon : CheckIcon;
+                            return (
+                                <li key={item.label} className={tone}>
+                                    <StatusIcon size={14} />
+                                    <span className="requirement-copy">
+                                        <strong>{item.label}</strong> {item.detail}
+                                    </span>
+                                    {status ? <span className={`requirement-status ${tone}`}>{status}</span> : null}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            ) : null}
+
+            <div className="notice warning setup-safety">
+                <AlertIcon />
+                <div>
+                    <strong>What setup can change</strong>
+                    <p>
+                        The embedded wizard can create repositories, app registrations, secrets, environments and commits,
+                        and can add application users to Dataverse. Nothing is applied until you review and confirm inside
+                        the wizard.
+                    </p>
+                </div>
+            </div>
+
+            {state.savedTargets.length > 0 ? (
+                <section className="saved-section" aria-labelledby="saved-title">
+                    <div className="section-heading">
+                        <div>
+                            <h2 id="saved-title">Saved setups</h2>
+                            <p className="muted">Open a setup to launch it immediately with its saved provider and target.</p>
+                        </div>
+                    </div>
+                    <div className="saved-grid">
+                        {state.savedTargets.map((target) => {
+                            const ProviderIcon = target.provider === "github" ? GitHubIcon : AzureDevOpsIcon;
+                            return (
+                                <article key={target.id} className="saved-card">
+                                    <button type="button" className="saved-card-main" disabled={state.isStarting} onClick={() => launch(target)}>
+                                        <span className={`saved-provider-icon ${target.provider}`}>
+                                            <ProviderIcon size={18} />
+                                        </span>
+                                        <span className="saved-copy">
+                                            <span className="saved-title">{target.label}</span>
+                                            <span className="saved-target">{savedTargetDescription(target)}</span>
+                                        </span>
+                                        <span className={`saved-kind ${target.kind}`}>
+                                            {target.kind === "folder" ? <FolderIcon size={12} /> : <GlobeIcon size={12} />}
+                                            {target.kind === "folder" ? "Folder" : providerLabel(target.provider)}
+                                        </span>
+                                    </button>
+                                    <div className="saved-actions">
+                                        <button
+                                            type="button"
+                                            className={`icon-button small${target.favorite ? " favorite" : ""}`}
+                                            title={target.favorite ? "Remove from favorites" : "Add to favorites"}
+                                            aria-label={target.favorite ? "Remove from favorites" : "Add to favorites"}
+                                            onClick={() => void controller.toggleFavorite(target.id)}
+                                        >
+                                            <StarIcon size={15} filled={target.favorite} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="icon-button small"
+                                            title="Remove saved setup"
+                                            aria-label="Remove saved setup"
+                                            onClick={() => void controller.removeTarget(target.id)}
+                                        >
+                                            <TrashIcon size={14} />
+                                        </button>
+                                        <button type="button" className="button primary small-button" disabled={state.isStarting} onClick={() => launch(target)}>
+                                            <PlayIcon size={13} /> Start
+                                        </button>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                </section>
+            ) : null}
+
+            <section className="card new-setup-card" aria-labelledby="new-setup-title">
+                <div className="section-heading">
+                    <div>
+                        <h2 id="new-setup-title">Start a new setup</h2>
+                        <p className="muted">Choose a local folder or an existing remote repository.</p>
+                    </div>
+                </div>
+
+                <div className="form-section">
+                    <div className="field-label">Pipeline platform</div>
+                    <ProviderChoice compact value={state.provider} disabled={state.isStarting} onChange={controller.setProvider} />
+                </div>
+
+                <div className="form-section">
+                    <div className="field-label">Setup target</div>
+                    <div className="target-tabs" role="tablist" aria-label="Setup target type">
+                        {targetKindButton("folder", "Local folder", FolderIcon)}
+                        {targetKindButton("repository", "Remote repository", GlobeIcon)}
+                    </div>
+
+                    {state.targetKind === "folder" ? (
+                        <div className="target-panel">
+                            <button
+                                type="button"
+                                className={`folder-picker${state.workingDirectory ? " has-path" : ""}`}
+                                onClick={() => void controller.chooseFolder()}
+                            >
+                                <span className="folder-icon">
+                                    <FolderIcon size={20} />
+                                </span>
+                                <span className="folder-copy">
+                                    {state.workingDirectory ? (
+                                        <>
+                                            <span className="folder-label">Working folder</span>
+                                            <code className="folder-path">{state.workingDirectory}</code>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span className="folder-label">Select a folder</span>
+                                            <span className="muted small">Use an empty folder for a new application, or a clone.</span>
+                                        </>
+                                    )}
+                                </span>
+                                <span className="button subtle">{state.workingDirectory ? "Change" : "Browse"}</span>
+                            </button>
+                            <p className="target-hint">
+                                Setup writes its configuration here. Once you start it, this folder appears in Saved setups.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="target-panel repository-panel">
+                            <div className="repository-account">
+                                <div className="repository-account-copy">
+                                    <span className={`provider-icon small ${state.provider}`}>
+                                        {state.provider === "github" ? <GitHubIcon size={15} /> : <AzureDevOpsIcon size={15} />}
+                                    </span>
+                                    <div>
+                                        <strong>{signedIn ? `Connected${account ? ` as ${account}` : ""}` : "Not connected"}</strong>
+                                        <span className="muted small">
+                                            {signedIn
+                                                ? `${repositories.length} repositor${repositories.length === 1 ? "y" : "ies"} available.`
+                                                : `Sign in to ${providerLabel(state.provider)} to browse existing repositories.`}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="repository-account-actions">
+                                    {signedIn ? (
+                                        <button type="button" className="button subtle" disabled={state.repositoryListLoading} onClick={() => void controller.loadRepositories()}>
+                                            <RefreshIcon size={14} /> Refresh
+                                        </button>
+                                    ) : (
+                                        <button type="button" className="button primary" disabled={state.repositoryListLoading || state.isStarting} onClick={() => void controller.signIn()}>
+                                            Sign in
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {state.repositoryListLoading ? (
+                                <div className="repository-loading">
+                                    <span className="spinner" aria-hidden />
+                                    <span>Checking sign-in and loading repositories…</span>
+                                </div>
+                            ) : signedIn ? (
+                                <>
+                                    {state.repositoryListError ? (
+                                        <div className="notice warning compact-inline">
+                                            <AlertIcon size={14} />
+                                            <span>{state.repositoryListError}</span>
+                                        </div>
+                                    ) : null}
+                                    <div className="repository-browser">
+                                        <label className="search-field">
+                                            <SearchIcon size={15} />
+                                            <input
+                                                value={repositorySearch}
+                                                onChange={(event) => setRepositorySearch(event.target.value)}
+                                                placeholder="Search repositories"
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                            />
+                                        </label>
+                                        <div className="repository-list" role="listbox" aria-label="Repositories">
+                                            {filteredRepositories.length === 0 ? (
+                                                <div className="repository-empty">No repositories match.</div>
+                                            ) : (
+                                                filteredRepositories.map((repository) => {
+                                                    const selected = selectedRepository?.id === repository.id;
+                                                    return (
+                                                        <button
+                                                            key={repository.id}
+                                                            type="button"
+                                                            role="option"
+                                                            aria-selected={selected}
+                                                            className={`repository-row${selected ? " selected" : ""}`}
+                                                            onClick={() => controller.setRepository(repository)}
+                                                        >
+                                                            <span className="repository-row-icon">
+                                                                {state.provider === "github" ? <GitHubIcon size={16} /> : <AzureDevOpsIcon size={16} />}
+                                                            </span>
+                                                            <span className="repository-row-copy">
+                                                                <strong>{repositoryLabel(repository)}</strong>
+                                                                <span>{repositoryDetail(repository)}</span>
+                                                            </span>
+                                                            {repository.defaultBranch ? <code className="repository-branch">{repository.defaultBranch}</code> : null}
+                                                            {selected ? <CheckIcon size={15} /> : null}
+                                                        </button>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            ) : state.repositoryListError ? (
+                                <div className="notice danger compact-inline">
+                                    <AlertIcon size={14} />
+                                    <div>
+                                        <span>{state.repositoryListError}</span>
+                                        <button type="button" className="link-button" onClick={() => void controller.loadRepositories()}>
+                                            Try again
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="repository-empty signed-out">
+                                    <GlobeIcon size={18} />
+                                    <div>
+                                        <strong>Sign in to browse repositories</strong>
+                                        <span className="muted small">Or enter a repository address below without signing in.</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {selectedRepository ? (
+                                <div className="selected-repository">
+                                    <CheckIcon size={14} />
+                                    <span>
+                                        <strong>{repositoryLabel(selectedRepository)}</strong>
+                                        <span className="muted"> {repositoryDetail(selectedRepository)}</span>
+                                    </span>
+                                </div>
+                            ) : null}
+
+                            <details className="manual-repo" open={!signedIn && !state.repositoryListLoading}>
+                                <summary>Enter a repository manually</summary>
+                                {state.provider === "github" ? (
+                                    <div className="manual-repo-row">
+                                        <input
+                                            value={manualFullName}
+                                            onChange={(event) => setManualFullName(event.target.value)}
+                                            placeholder="owner/repository"
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                        />
+                                        <button type="button" className="button subtle" onClick={() => chooseManualRepository("github")}>
+                                            Use repository
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="manual-repo-grid">
+                                        <input value={manualOrganization} onChange={(event) => setManualOrganization(event.target.value)} placeholder="Organization" autoComplete="off" spellCheck={false} />
+                                        <input value={manualProject} onChange={(event) => setManualProject(event.target.value)} placeholder="Project" autoComplete="off" spellCheck={false} />
+                                        <input value={manualRepositoryName} onChange={(event) => setManualRepositoryName(event.target.value)} placeholder="Repository" autoComplete="off" spellCheck={false} />
+                                        <button type="button" className="button subtle" onClick={() => chooseManualRepository("azdo")}>
+                                            Use repository
+                                        </button>
+                                    </div>
+                                )}
+                                {manualError ? <p className="field-error">{manualError}</p> : null}
+                            </details>
+                        </div>
+                    )}
+                </div>
+
+                <details className="advanced" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
+                    <summary>
+                        <TerminalIcon size={16} />
+                        Advanced options
+                    </summary>
+                    <div className="advanced-grid">
+                        <label>
+                            <span>Tenant ID or domain</span>
+                            <input
+                                value={state.tenantId}
+                                onChange={(event) => controller.setTenantId(event.target.value)}
+                                placeholder="contoso.onmicrosoft.com"
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                            <small className="muted">Optional. Restricts the Microsoft sign-in to one tenant.</small>
+                        </label>
+                        <label>
+                            <span>ALM4Dataverse shared ref</span>
+                            <input
+                                value={state.ref}
+                                onChange={(event) => controller.setRef(event.target.value)}
+                                placeholder="Use the release default"
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                            <small className="muted">Optional branch, tag or commit for the shared automation.</small>
+                        </label>
+                        <label>
+                            <span>Loopback port</span>
+                            <input
+                                type="number"
+                                min={1024}
+                                max={65535}
+                                value={state.port ?? ""}
+                                onChange={(event) => controller.setPort(event.target.value ? Number(event.target.value) : null)}
+                                placeholder="Automatic"
+                            />
+                            <small className="muted">Optional fixed port for the local setup host.</small>
+                        </label>
+                    </div>
+                </details>
+
+                <div className="start-row">
+                    <div className="start-hint">
+                        {macOs ? (
+                            <span className="muted">
+                                <AlertIcon size={14} /> This tool supports Windows and Linux. macOS is not supported.
+                            </span>
+                        ) : !controller.host.isDesktop ? (
+                            <span className="muted">
+                                <AlertIcon size={14} /> This tool requires Power Platform ToolBox Desktop.
+                            </span>
+                        ) : isRepositoryTarget && !selectedRepository ? (
+                            <span className="muted">Choose or enter a repository to continue.</span>
+                        ) : !isRepositoryTarget && !state.workingDirectory ? (
+                            <span className="muted">Choose a working folder to continue.</span>
+                        ) : isRepositoryTarget ? (
+                            <span className="muted">
+                                <ShieldIcon size={14} /> Setup clones the remote repository into a temporary workspace; no local checkout is required.
+                            </span>
+                        ) : (
+                            <span className="muted">
+                                <ShieldIcon size={14} /> The script is downloaded from the ALM4Dataverse release and verified before it runs.
+                            </span>
+                        )}
+                    </div>
+                    <button type="button" className="button primary large" disabled={!canStart} onClick={() => void controller.start()}>
+                        <PlayIcon size={16} />
+                        Start setup
+                    </button>
+                </div>
+            </section>
+        </section>
+    );
+}
