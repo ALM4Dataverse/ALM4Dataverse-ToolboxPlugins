@@ -24,6 +24,7 @@ export interface SetupState {
     tenantId: string;
     ref: string;
     port: number | null;
+    toolPathEntries: string[];
     release: ReleaseInfo | null;
     progressStage: string;
     progressMessage: string;
@@ -52,6 +53,7 @@ export type SetupAction =
     | { type: "tenantId"; tenantId: string }
     | { type: "ref"; ref: string }
     | { type: "port"; port: number | null }
+    | { type: "toolPathEntries"; entries: string[] }
     | { type: "restorePlan"; plan: LastPlan }
     | { type: "startRequest"; operation: "setup" | "signin" }
     | { type: "progress"; stage: string; message: string }
@@ -80,6 +82,7 @@ export const initialState: SetupState = {
     tenantId: "",
     ref: "",
     port: null,
+    toolPathEntries: [],
     release: null,
     progressStage: "",
     progressMessage: "",
@@ -171,6 +174,11 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
             return { ...state, ref: action.ref };
         case "port":
             return { ...state, port: action.port };
+        case "toolPathEntries":
+            return {
+                ...state,
+                toolPathEntries: action.entries.map((entry) => entry.trim()).filter(Boolean),
+            };
         case "restorePlan":
             return {
                 ...state,
@@ -248,6 +256,7 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 signInAccount: state.signInAccount,
                 tenantId: state.tenantId,
                 ref: state.ref,
+                toolPathEntries: state.toolPathEntries,
             };
         default:
             return state;

@@ -10,6 +10,7 @@ export interface SetupDraft {
     ref: string;
     port: number | null;
     setupScriptPath?: string;
+    pathEntries?: string[];
 }
 
 export function buildSetupRequest(draft: SetupDraft): SetupStartRequest {
@@ -44,6 +45,9 @@ export function buildSetupRequest(draft: SetupDraft): SetupStartRequest {
     }
     if (draft.setupScriptPath) {
         request.setupScriptPath = draft.setupScriptPath;
+    }
+    if (draft.pathEntries?.length) {
+        request.pathEntries = [...draft.pathEntries];
     }
 
     if (targetKind === "repository" && repository) {

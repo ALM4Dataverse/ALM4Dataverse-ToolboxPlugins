@@ -28,7 +28,10 @@ export interface PrepareViewProps {
 
 export function PrepareView({ controller }: PrepareViewProps) {
     const { state } = controller;
-    const [advancedOpen, setAdvancedOpen] = useState(Boolean(state.tenantId || state.ref || state.port));
+    const [advancedOpen, setAdvancedOpen] = useState(
+        Boolean(state.tenantId || state.ref || state.port || state.toolPathEntries.length),
+    );
+    const [pathEntriesText, setPathEntriesText] = useState(state.toolPathEntries.join("\n"));
     const [repositorySearch, setRepositorySearch] = useState("");
     const [manualError, setManualError] = useState<string | null>(null);
     const [manualFullName, setManualFullName] = useState("");
@@ -89,6 +92,10 @@ export function PrepareView({ controller }: PrepareViewProps) {
             cancelled = true;
         };
     }, [controller.host, platform, state.provider, checkNonce]);
+
+    useEffect(() => {
+        setPathEntriesText(state.toolPathEntries.join("\n"));
+    }, [state.toolPathEntries]);
 
     useEffect(() => {
         if (isRepositoryTarget) {
@@ -493,6 +500,21 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 placeholder="Automatic"
                             />
                             <small className="muted">Optional fixed port for the local setup host.</small>
+                        </label>
+                        <label className="advanced-wide">
+                            <span>Additional tool folders</span>
+                            <textarea
+                                value={pathEntriesText}
+                                onChange={(event) => setPathEntriesText(event.target.value)}
+                                onBlur={() => controller.setToolPathEntries(pathEntriesText.split(/\r?\n/))}
+                                placeholder={platform === "windows" ? "C:\\Program Files\\Git\\cmd" : "/opt/homebrew/bin"}
+                                rows={3}
+                                spellCheck={false}
+                            />
+                            <small className="muted">
+                                One absolute folder per line. These are searched before auto-detected locations, for custom Git,
+                                GitHub CLI or Azure CLI installs.
+                            </small>
                         </label>
                     </div>
                 </details>

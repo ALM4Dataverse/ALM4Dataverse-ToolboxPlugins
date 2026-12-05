@@ -68,6 +68,8 @@ export interface SetupStartRequest {
     organization?: string;
     project?: string;
     repositoryName?: string;
+    /** Additional tool folders searched before auto-detected locations. */
+    pathEntries?: string[];
 }
 
 export interface SetupStartResult {

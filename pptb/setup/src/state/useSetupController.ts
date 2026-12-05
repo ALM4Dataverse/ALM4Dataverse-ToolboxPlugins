@@ -38,6 +38,7 @@ export interface SetupController {
     setTenantId(value: string): void;
     setRef(value: string): void;
     setPort(value: number | null): void;
+    setToolPathEntries(entries: string[]): void;
     loadRepositories(): Promise<void>;
     signIn(): Promise<void>;
     start(target?: SavedTarget): Promise<void>;
@@ -69,6 +70,8 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const activeWorkingDirectoryRef = useRef("");
     const repositoryLoadKeyRef = useRef<string | null>(null);
     const repositoryRequestRef = useRef(0);
+    const toolPathEntriesRef = useRef<string[]>(initialState.toolPathEntries);
+    const toolSettingsReadyRef = useRef<Promise<void> | null>(null);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -132,6 +135,31 @@ export function useSetupController(hostOverride?: Host): SetupController {
         };
     }, [host]);
 
+    const ensureSettingsLoaded = useCallback(async (): Promise<void> => {
+        if (!toolSettingsReadyRef.current) {
+            toolSettingsReadyRef.current = (async () => {
+                let stored: unknown;
+                try {
+                    stored = await host.getSetting<unknown>("toolPathEntries");
+                } catch {
+                    // Settings are optional; setup can still use the auto-detected paths.
+                }
+                const entries = Array.isArray(stored)
+                    ? stored.filter((entry): entry is string => typeof entry === "string")
+                    : [];
+                toolPathEntriesRef.current = entries;
+                if (mountedRef.current) {
+                    dispatch({ type: "toolPathEntries", entries });
+                }
+            })();
+        }
+        await toolSettingsReadyRef.current;
+    }, [host]);
+
+    useEffect(() => {
+        void ensureSettingsLoaded();
+    }, [ensureSettingsLoaded]);
+
     const persistTargets = useCallback(
         async (targets: SavedTarget[]): Promise<void> => {
             dispatch({ type: "savedTargets", targets });
@@ -140,6 +168,16 @@ export function useSetupController(hostOverride?: Host): SetupController {
             } catch {
                 // A target list is a convenience; setup must still run when settings are unavailable.
             }
+        },
+        [host],
+    );
+
+    const setToolPathEntries = useCallback(
+        (entries: string[]): void => {
+            const normalized = entries.map((entry) => entry.trim()).filter(Boolean);
+            toolPathEntriesRef.current = normalized;
+            dispatch({ type: "toolPathEntries", entries: normalized });
+            void host.setSetting("toolPathEntries", normalized);
         },
         [host],
     );
@@ -202,9 +240,15 @@ export function useSetupController(hostOverride?: Host): SetupController {
             dispatch({ type: "repositoryListStart" });
             let worker: SetupWorker | null = null;
             try {
+                await ensureSettingsLoaded();
                 const setupScriptPath = await localScriptFor(provider);
                 worker = await createSetupWorker(host, () => undefined);
-                const result: LauncherOperationResult = await worker.listRepositories(provider, tenantId || undefined, setupScriptPath);
+                const result: LauncherOperationResult = await worker.listRepositories(
+                    provider,
+                    tenantId || undefined,
+                    setupScriptPath,
+                    toolPathEntriesRef.current,
+                );
                 if (mountedRef.current && repositoryRequestRef.current === requestId) {
                     dispatch({ type: "repositoryList", result });
                 }
@@ -226,7 +270,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host, localScriptFor],
+        [ensureSettingsLoaded, host, localScriptFor],
     );
 
     const loadRepositories = useCallback(async (): Promise<void> => {
@@ -380,6 +424,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 return;
             }
 
+            await ensureSettingsLoaded();
             const current = stateRef.current;
             const provider = targetOverride?.provider ?? current.provider;
             const targetKind = targetOverride?.kind ?? current.targetKind;
@@ -398,6 +443,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     tenantId: current.tenantId,
                     ref: current.ref,
                     port: current.port,
+                    pathEntries: toolPathEntriesRef.current,
                 };
                 if (setupScriptPath) {
                     draft.setupScriptPath = setupScriptPath;
@@ -472,7 +518,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host, localScriptFor, releaseGuard, saveUsedTarget, startPolling],
+        [ensureSettingsLoaded, host, localScriptFor, releaseGuard, saveUsedTarget, startPolling],
     );
 
     const signIn = useCallback(async (): Promise<void> => {
@@ -480,6 +526,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
             return;
         }
+        await ensureSettingsLoaded();
         const current = stateRef.current;
         const provider = current.provider;
         const setupScriptPath = await localScriptFor(provider);
@@ -496,6 +543,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
             workingDirectory: "",
             launcherMode: "signin",
         };
+        if (toolPathEntriesRef.current.length) {
+            request.pathEntries = toolPathEntriesRef.current;
+        }
         if (tenantId) {
             request.tenantId = tenantId;
         }
@@ -551,7 +601,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 dispatch({ type: "error", message: describeWorkerError(error) });
             }
         }
-    }, [host, localScriptFor, releaseGuard, startPolling]);
+    }, [ensureSettingsLoaded, host, localScriptFor, releaseGuard, startPolling]);
 
     const stop = useCallback(async (): Promise<void> => {
         dispatch({ type: "stopping" });
@@ -701,6 +751,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         setTenantId: (tenantId) => dispatch({ type: "tenantId", tenantId }),
         setRef: (ref) => dispatch({ type: "ref", ref }),
         setPort: (port) => dispatch({ type: "port", port }),
+        setToolPathEntries,
         loadRepositories,
         signIn,
         start,

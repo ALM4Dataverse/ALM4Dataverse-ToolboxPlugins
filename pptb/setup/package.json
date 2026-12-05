@@ -1,6 +1,6 @@
 {
     "name": "@alm4dataverse/powerplatformtoolbox-setup",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "module",
     "displayName": "ALM4Dataverse ALM Setup Tool",
     "description": "Plan, launch, and follow ALM4Dataverse setup with the guided wizard embedded in Power Platform ToolBox.",

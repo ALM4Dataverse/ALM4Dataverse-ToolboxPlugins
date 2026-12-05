@@ -73,10 +73,11 @@ folder targets continue to work.
 - **Git:**
   - Windows + GitHub: install Git. Setup downloads the GitHub CLI if it is missing.
   - Windows + Azure DevOps: setup downloads Git if it is missing.
-  - Linux: install Git, and install the GitHub CLI (`gh`) for GitHub setup, and make sure they are
-    on `PATH`.
-  ToolBox sanitizes the worker environment; the worker restores a standard `PATH` and `HOME`
-  before hosting setup.
+  - Linux: install Git, and install the GitHub CLI (`gh`) for GitHub setup. They must be on the
+    login-shell `PATH`, or in a folder added under **Advanced options > Additional tool folders**.
+  ToolBox sanitizes the worker environment; the worker restores `PATH` and `HOME` from the OS user
+  profile, the login shell and the platform's standard tool locations before hosting setup. Add
+  custom folders in **Advanced options > Additional tool folders** if a tool lives elsewhere.
 - Setup downloads its PowerShell modules automatically on first run.
 - The worker bundles the PowerShell SDK. A separate PowerShell 7 installation is **not** required.
 - Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
@@ -192,7 +193,9 @@ Packaged ToolBox builds only install workers from nuget.org. To use the local wo
 developing, run a ToolBox developer build from source with `PPTB_DEVELOPER_BUILD=1` and
 `PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the feed. Power Platform ToolBox must be a developer build
 for that feed to be accepted. The worker restores `PATH`/`HOME` before hosting setup because
-ToolBox deliberately passes a small, fixed environment to native workers.
+ToolBox deliberately passes a small, fixed environment to native workers. It reads the Windows
+user/machine `PATH`, queries the Unix login shell, and then applies any folders configured under
+**Advanced options > Additional tool folders**.
 
 To test in ToolBox Desktop:
 
