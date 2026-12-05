@@ -1,5 +1,5 @@
 import type { WizardTarget } from "../api/wizardUrl";
-import type { Handshake, Phase, Provider, ReleaseInfo, SetupResult, SetupStartResult, SetupStatus, Theme } from "../types";
+import type { Handshake, LauncherOperationResult, Phase, Provider, ReleaseInfo, RepositorySummary, SavedTarget, SetupResult, SetupStartResult, SetupStatus, TargetKind, Theme } from "../types";
 
 export interface LastPlan {
     provider: Provider;
@@ -12,7 +12,15 @@ export interface SetupState {
     phase: Phase;
     theme: Theme;
     provider: Provider;
+    targetKind: TargetKind;
     workingDirectory: string;
+    selectedRepository: RepositorySummary | null;
+    repositoryList: LauncherOperationResult | null;
+    repositoryListLoading: boolean;
+    repositoryListError: string | null;
+    savedTargets: SavedTarget[];
+    signInAccount: string | null;
+    operation: "setup" | "signin";
     tenantId: string;
     ref: string;
     port: number | null;
@@ -33,12 +41,19 @@ export interface SetupState {
 export type SetupAction =
     | { type: "theme"; theme: Theme }
     | { type: "provider"; provider: Provider }
+    | { type: "targetKind"; targetKind: TargetKind }
     | { type: "workingDirectory"; workingDirectory: string }
+    | { type: "repositorySelection"; repository: RepositorySummary | null }
+    | { type: "repositoryListStart" }
+    | { type: "repositoryList"; result: LauncherOperationResult }
+    | { type: "repositoryListError"; message: string }
+    | { type: "savedTargets"; targets: SavedTarget[] }
+    | { type: "signInFinished"; account: string | null }
     | { type: "tenantId"; tenantId: string }
     | { type: "ref"; ref: string }
     | { type: "port"; port: number | null }
     | { type: "restorePlan"; plan: LastPlan }
-    | { type: "startRequest" }
+    | { type: "startRequest"; operation: "setup" | "signin" }
     | { type: "progress"; stage: string; message: string }
     | { type: "release"; release: ReleaseInfo }
     | { type: "started"; setup: SetupStartResult; target: WizardTarget }
@@ -53,7 +68,15 @@ export const initialState: SetupState = {
     phase: "prepare",
     theme: "light",
     provider: "github",
+    targetKind: "repository",
     workingDirectory: "",
+    selectedRepository: null,
+    repositoryList: null,
+    repositoryListLoading: false,
+    repositoryListError: null,
+    savedTargets: [],
+    signInAccount: null,
+    operation: "setup",
     tenantId: "",
     ref: "",
     port: null,
@@ -98,9 +121,50 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
         case "theme":
             return { ...state, theme: action.theme };
         case "provider":
-            return { ...state, provider: action.provider };
+            return {
+                ...state,
+                provider: action.provider,
+                selectedRepository: null,
+                repositoryList: null,
+                repositoryListError: null,
+            };
+        case "targetKind":
+            return { ...state, targetKind: action.targetKind, selectedRepository: null };
         case "workingDirectory":
             return { ...state, workingDirectory: action.workingDirectory };
+        case "repositorySelection":
+            return { ...state, selectedRepository: action.repository };
+        case "repositoryListStart":
+            return { ...state, repositoryListLoading: true, repositoryListError: null };
+        case "repositoryList":
+            return {
+                ...state,
+                repositoryList: action.result,
+                repositoryListLoading: false,
+                repositoryListError: action.result.error,
+                selectedRepository:
+                    state.selectedRepository && action.result.repositories.some((repository) => repository.id === state.selectedRepository?.id)
+                        ? state.selectedRepository
+                        : null,
+            };
+        case "repositoryListError":
+            return { ...state, repositoryListLoading: false, repositoryListError: action.message };
+        case "savedTargets":
+            return { ...state, savedTargets: action.targets };
+        case "signInFinished":
+            return {
+                ...state,
+                phase: "prepare",
+                operation: "setup",
+                isStarting: false,
+                signInAccount: action.account,
+                setup: null,
+                wizardTarget: null,
+                handshake: null,
+                handshakeError: null,
+                status: null,
+                error: null,
+            };
         case "tenantId":
             return { ...state, tenantId: action.tenantId };
         case "ref":
@@ -119,6 +183,7 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
             return {
                 ...state,
                 phase: "starting",
+                operation: action.operation,
                 isStarting: true,
                 error: null,
                 release: null,
@@ -174,7 +239,13 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 ...initialState,
                 theme: state.theme,
                 provider: state.provider,
+                targetKind: state.targetKind,
                 workingDirectory: state.workingDirectory,
+                selectedRepository: state.selectedRepository,
+                repositoryList: state.repositoryList,
+                repositoryListError: state.repositoryListError,
+                savedTargets: state.savedTargets,
+                signInAccount: state.signInAccount,
                 tenantId: state.tenantId,
                 ref: state.ref,
             };

@@ -13,7 +13,13 @@ public sealed record SetupStartRequest(
     [property: JsonProperty("ref")] string? Ref = null,
     [property: JsonProperty("port")] int? Port = null,
     [property: JsonProperty("releaseTag")] string? ReleaseTag = null,
-    [property: JsonProperty("setupScriptPath")] string? SetupScriptPath = null);
+    [property: JsonProperty("setupScriptPath")] string? SetupScriptPath = null,
+    [property: JsonProperty("launcherMode")] string? LauncherMode = null,
+    [property: JsonProperty("repositoryFullName")] string? RepositoryFullName = null,
+    [property: JsonProperty("organization")] string? Organization = null,
+    [property: JsonProperty("project")] string? Project = null,
+    [property: JsonProperty("repositoryName")] string? RepositoryName = null,
+    [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null);
 
 public sealed record SetupStartResponse(
     [property: JsonProperty("pid")] int Pid,
@@ -43,6 +49,9 @@ public sealed partial class SetupLauncher : IDisposable
     private int? _exitCode;
     private string? _lastError;
     private string? _logPath;
+    private string? _launcherMode;
+    private string? _launcherResultPath;
+    private JObject? _launcherResult;
     private TaskCompletionSource<string>? _urlSource;
 
     [GeneratedRegex(@"\x1B\[[0-9;]*m", RegexOptions.CultureInvariant)]
@@ -57,6 +66,9 @@ public sealed partial class SetupLauncher : IDisposable
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$", RegexOptions.CultureInvariant)]
     private static partial Regex RefPattern();
 
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}/[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant)]
+    private static partial Regex RepositoryFullNamePattern();
+
     [GeneratedRegex(@"token=[^&\s]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex TokenPattern();
 
@@ -67,6 +79,7 @@ public sealed partial class SetupLauncher : IDisposable
         {
             throw new SetupWorkerException("The setup provider must be github or azdo.");
         }
+        ValidateProviderTarget(provider, request.RepositoryFullName, request.Organization, request.Project, request.RepositoryName);
 
         var workingDirectory = Path.GetFullPath(request.WorkingDirectory?.Trim() ?? "");
         if (!Directory.Exists(workingDirectory))
@@ -77,15 +90,23 @@ public sealed partial class SetupLauncher : IDisposable
         var tenantId = ValidateTenant(request.TenantId);
         var setupRef = ValidateRef(request.Ref);
         var port = ValidatePort(request.Port);
+        var launcherMode = NormalizeLauncherMode(request.LauncherMode);
 
         var stateDirectory = Path.Combine(workingDirectory, ".alm4dataverse");
         Directory.CreateDirectory(stateDirectory);
         var handshakePath = Path.Combine(stateDirectory, "setup-host.json");
+        var launcherResultPath = string.IsNullOrWhiteSpace(request.LauncherResultPath)
+            ? Path.Combine(stateDirectory, "setup-launcher-result.json")
+            : Path.GetFullPath(request.LauncherResultPath);
         try
         {
             if (File.Exists(handshakePath))
             {
                 File.Delete(handshakePath);
+            }
+            if (File.Exists(launcherResultPath))
+            {
+                File.Delete(launcherResultPath);
             }
         }
         catch (Exception error)
@@ -116,6 +137,9 @@ public sealed partial class SetupLauncher : IDisposable
             _lastError = null;
             _lastLines.Clear();
             _logPath = Path.Combine(stateDirectory, "setup-worker.log");
+            _launcherMode = launcherMode;
+            _launcherResultPath = launcherResultPath;
+            _launcherResult = null;
         }
 
         PowerShell? shell = null;
@@ -149,6 +173,30 @@ public sealed partial class SetupLauncher : IDisposable
             if (setupRef is not null)
             {
                 shell.AddParameter("ALM4DataverseRef", setupRef);
+            }
+            if (!string.Equals(launcherMode, "Full", StringComparison.Ordinal))
+            {
+                shell.AddParameter("LauncherMode", launcherMode);
+                shell.AddParameter("LauncherResultPath", launcherResultPath);
+            }
+
+            var repositoryFullName = ValidateRepositoryFullName(request.RepositoryFullName);
+            if (repositoryFullName is not null)
+            {
+                shell.AddParameter("RepositoryFullName", repositoryFullName);
+            }
+            var organization = ValidateRepositoryPart(request.Organization, "organization");
+            var project = ValidateRepositoryPart(request.Project, "project");
+            var repositoryName = ValidateRepositoryPart(request.RepositoryName, "repository");
+            if (organization is not null || project is not null || repositoryName is not null)
+            {
+                if (organization is null || project is null || repositoryName is null)
+                {
+                    throw new SetupWorkerException("Azure DevOps repository targets require organization, project and repository names.");
+                }
+                shell.AddParameter("OrganizationName", organization);
+                shell.AddParameter("ProjectName", project);
+                shell.AddParameter("RepositoryName", repositoryName);
             }
 
             lock (_gate)
@@ -227,6 +275,8 @@ public sealed partial class SetupLauncher : IDisposable
         string? scriptPath;
         string? lastError;
         string? workingDirectory;
+        string? launcherMode;
+        JObject? launcherResult;
         lock (_gate)
         {
             running = _running;
@@ -237,6 +287,19 @@ public sealed partial class SetupLauncher : IDisposable
             scriptPath = _scriptPath;
             lastError = _lastError;
             workingDirectory = _workingDirectory;
+            launcherMode = _launcherMode;
+            launcherResult = _launcherResult;
+        }
+        if (launcherResult is null && !string.IsNullOrWhiteSpace(workingDirectory))
+        {
+            launcherResult = ReadLauncherResult();
+            if (launcherResult is not null)
+            {
+                lock (_gate)
+                {
+                    _launcherResult ??= launcherResult;
+                }
+            }
         }
 
         JObject? handshake = null;
@@ -267,6 +330,8 @@ public sealed partial class SetupLauncher : IDisposable
             setupVersion,
             provider,
             scriptPath,
+            launcherMode,
+            launcherResult,
             lastError = handshakeError ?? lastError,
             handshake,
         };
@@ -413,6 +478,29 @@ public sealed partial class SetupLauncher : IDisposable
         }
     }
 
+    private JObject? ReadLauncherResult()
+    {
+        string? path;
+        lock (_gate)
+        {
+            path = _launcherResultPath;
+        }
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            return null;
+        }
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return JObject.Parse(reader.ReadToEnd());
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     private void CompleteInvocation(PowerShell shell, IAsyncResult result, TaskCompletionSource completion, TaskCompletionSource<string> urlSource)
     {
         int? exitCode;
@@ -440,6 +528,7 @@ public sealed partial class SetupLauncher : IDisposable
             exitCode = 1;
         }
 
+        var launcherResult = ReadLauncherResult();
         bool hasUrl;
         lock (_gate)
         {
@@ -455,6 +544,7 @@ public sealed partial class SetupLauncher : IDisposable
             }
             _exitCode = exitCode;
             _running = false;
+            _launcherResult = launcherResult ?? _launcherResult;
             hasUrl = _url is not null;
         }
 
@@ -556,7 +646,7 @@ public sealed partial class SetupLauncher : IDisposable
         }
     }
 
-    private static void ApplyProcessEnvironment(string workingDirectory)
+    internal static void ApplyProcessEnvironment(string workingDirectory)
     {
         Environment.SetEnvironmentVariable("PATH", BuildChildPath());
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -611,6 +701,84 @@ public sealed partial class SetupLauncher : IDisposable
             }
         }
         return string.Join(Path.PathSeparator, entries);
+    }
+
+    private static string NormalizeLauncherMode(string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || string.Equals(trimmed, "full", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Full";
+        }
+        if (string.Equals(trimmed, "signin", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, "sign-in", StringComparison.OrdinalIgnoreCase))
+        {
+            return "SignIn";
+        }
+        if (string.Equals(trimmed, "listrepositories", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, "list-repositories", StringComparison.OrdinalIgnoreCase))
+        {
+            return "ListRepositories";
+        }
+        throw new SetupWorkerException("The launcher mode must be full, signin or listrepositories.");
+    }
+
+    private static void ValidateProviderTarget(string provider, string? repositoryFullName, string? organization, string? project, string? repositoryName)
+    {
+        var hasGitHubTarget = !string.IsNullOrWhiteSpace(repositoryFullName);
+        var hasAzDoParts = !string.IsNullOrWhiteSpace(organization) ||
+                           !string.IsNullOrWhiteSpace(project) ||
+                           !string.IsNullOrWhiteSpace(repositoryName);
+
+        if (hasGitHubTarget && hasAzDoParts)
+        {
+            throw new SetupWorkerException("A setup target cannot mix GitHub and Azure DevOps repository arguments.");
+        }
+        if (provider == "github" && hasAzDoParts)
+        {
+            throw new SetupWorkerException("GitHub setup requires repositoryFullName, not Azure DevOps organization fields.");
+        }
+        if (provider == "azdo" && hasGitHubTarget)
+        {
+            throw new SetupWorkerException("Azure DevOps setup requires organization, project and repositoryName, not repositoryFullName.");
+        }
+        if (provider == "azdo" && hasAzDoParts &&
+            (string.IsNullOrWhiteSpace(organization) || string.IsNullOrWhiteSpace(project) || string.IsNullOrWhiteSpace(repositoryName)))
+        {
+            throw new SetupWorkerException("Azure DevOps repository targets require organization, project and repository names.");
+        }
+    }
+
+    private static string? ValidateRepositoryFullName(string? value)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+        if (!RepositoryFullNamePattern().IsMatch(trimmed))
+        {
+            throw new SetupWorkerException("The GitHub repository must use owner/repository format.");
+        }
+        return trimmed;
+    }
+
+    private static string? ValidateRepositoryPart(string? value, string label)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+        if (trimmed.Length > 200 ||
+            trimmed.Any(char.IsControl) ||
+            trimmed.Contains('/') ||
+            trimmed.Contains('\\') ||
+            trimmed.Contains("..", StringComparison.Ordinal))
+        {
+            throw new SetupWorkerException($"The Azure DevOps {label} name is not valid.");
+        }
+        return trimmed;
     }
 
     private static string? ValidateTenant(string? value)

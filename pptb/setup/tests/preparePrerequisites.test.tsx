@@ -16,11 +16,18 @@ function createController(checkCommand: Host["checkCommand"]): SetupController {
         state: { ...initialState, workingDirectory: "/tmp/alm4d-test" },
         host,
         setProvider: vi.fn(),
+        setTargetKind: vi.fn(),
+        setRepository: vi.fn(),
         chooseFolder: vi.fn(),
         setTenantId: vi.fn(),
         setRef: vi.fn(),
         setPort: vi.fn(),
+        loadRepositories: vi.fn(),
+        signIn: vi.fn(),
         start: vi.fn(),
+        launchTarget: vi.fn(),
+        toggleFavorite: vi.fn(),
+        removeTarget: vi.fn(),
     } as unknown as SetupController;
 }
 

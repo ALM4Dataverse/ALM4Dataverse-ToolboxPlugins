@@ -2,6 +2,42 @@ export type Provider = "github" | "azdo";
 
 export type Phase = "prepare" | "starting" | "setup" | "done" | "error";
 
+export type TargetKind = "folder" | "repository";
+
+export type LauncherMode = "full" | "signin";
+
+export interface RepositorySummary {
+    id: string;
+    name: string;
+    organization: string | null;
+    project: string | null;
+    repository: string;
+    defaultBranch: string | null;
+    webUrl?: string | null;
+}
+
+export interface LauncherOperationResult {
+    schemaVersion: number;
+    product: string;
+    operation: "SignIn" | "ListRepositories";
+    provider: Provider;
+    signedIn: boolean;
+    account: string | null;
+    repositories: RepositorySummary[];
+    error: string | null;
+}
+
+export interface SavedTarget {
+    id: string;
+    kind: TargetKind;
+    provider: Provider;
+    label: string;
+    workingDirectory?: string;
+    repository?: RepositorySummary;
+    favorite: boolean;
+    lastUsedAt: string;
+}
+
 export type BrowserAccess = "Local" | "CloudShell" | "DevContainer";
 
 export type Theme = "light" | "dark";
@@ -25,6 +61,13 @@ export interface SetupStartRequest {
     releaseTag?: string;
     /** Development-only local setup script; when set, the worker skips the release download. */
     setupScriptPath?: string;
+    launcherMode?: LauncherMode;
+    /** GitHub only. Supplying this with full setup targets an existing repository. */
+    repositoryFullName?: string;
+    /** Azure DevOps only. Supplying all three with full setup targets an existing repository. */
+    organization?: string;
+    project?: string;
+    repositoryName?: string;
 }
 
 export interface SetupStartResult {
@@ -71,6 +114,8 @@ export interface SetupStatus {
     setupVersion: string | null;
     provider: Provider | null;
     scriptPath: string | null;
+    launcherMode: "Full" | "SignIn" | "ListRepositories" | null;
+    launcherResult: LauncherOperationResult | null;
     lastError: string | null;
     handshake: Handshake | null;
 }

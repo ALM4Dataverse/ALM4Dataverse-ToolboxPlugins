@@ -7,8 +7,18 @@ import type { Host } from "../api/pptb";
 import { parseWizardUrl } from "../api/wizardUrl";
 import { createSetupWorker, describeWorkerError } from "../api/worker";
 import type { SetupWorker } from "../api/worker";
-import { validatePort, validateRef, validateTenantId } from "../commands/setupCommand";
-import type { Handshake, Provider, SetupResult, SetupStartRequest, Theme } from "../types";
+import { buildSetupRequest } from "../commands/setupRequest";
+import type { SetupDraft } from "../commands/setupRequest";
+import { validateTenantId } from "../commands/setupCommand";
+import type { Handshake, LauncherOperationResult, Provider, RepositorySummary, SavedTarget, SetupResult, SetupStartRequest, SetupStartResult, TargetKind, Theme } from "../types";
+import {
+    folderTarget,
+    isSavedTargetArray,
+    removeSavedTarget as removeSavedTargetFromList,
+    repositoryTarget,
+    toggleSavedTargetFavorite,
+    upsertSavedTarget,
+} from "./targets";
 import {
     initialState,
     isLastPlan,
@@ -22,11 +32,18 @@ export interface SetupController {
     host: Host;
     setTheme(theme: Theme): void;
     setProvider(provider: Provider): void;
+    setTargetKind(kind: TargetKind): void;
+    setRepository(repository: RepositorySummary | null): void;
     chooseFolder(): Promise<void>;
     setTenantId(value: string): void;
     setRef(value: string): void;
     setPort(value: number | null): void;
-    start(): Promise<void>;
+    loadRepositories(): Promise<void>;
+    signIn(): Promise<void>;
+    start(target?: SavedTarget): Promise<void>;
+    launchTarget(target: SavedTarget): Promise<void>;
+    toggleFavorite(id: string): Promise<void>;
+    removeTarget(id: string): Promise<void>;
     stop(): Promise<void>;
     reset(): Promise<void>;
     refreshHandshake(): Promise<void>;
@@ -42,15 +59,19 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const host = hostOverride ?? defaultHost;
     const [state, dispatch] = useReducer(setupReducer, initialState);
 
+    const stateRef = useRef(state);
+    const operationRef = useRef<"setup" | "signin">("setup");
     const mountedRef = useRef(true);
     const workerRef = useRef<SetupWorker | null>(null);
     const pollRef = useRef<number | null>(null);
     const guardRef = useRef(false);
-    const workingDirectoryRef = useRef(state.workingDirectory);
+    const activeWorkingDirectoryRef = useRef("");
+    const repositoryLoadKeyRef = useRef<string | null>(null);
+    const repositoryRequestRef = useRef(0);
 
     useEffect(() => {
-        workingDirectoryRef.current = state.workingDirectory;
-    }, [state.workingDirectory]);
+        stateRef.current = state;
+    }, [state]);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -101,6 +122,39 @@ export function useSetupController(hostOverride?: Host): SetupController {
         };
     }, [host]);
 
+    useEffect(() => {
+        let cancelled = false;
+        void (async () => {
+            const targets = await host.getSetting<unknown>("savedTargets");
+            if (!cancelled && mountedRef.current && isSavedTargetArray(targets)) {
+                dispatch({ type: "savedTargets", targets });
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [host]);
+
+    const persistTargets = useCallback(
+        async (targets: SavedTarget[]): Promise<void> => {
+            dispatch({ type: "savedTargets", targets });
+            try {
+                await host.setSetting("savedTargets", targets);
+            } catch {
+                // A target list is a convenience; setup must still run when settings are unavailable.
+            }
+        },
+        [host],
+    );
+
+    const saveUsedTarget = useCallback(
+        async (target: SavedTarget): Promise<void> => {
+            const current = stateRef.current.savedTargets;
+            await persistTargets(upsertSavedTarget(current, { ...target, lastUsedAt: new Date().toISOString() }));
+        },
+        [persistTargets],
+    );
+
     const releaseGuard = useCallback(async (): Promise<void> => {
         if (!guardRef.current) {
             return;
@@ -132,6 +186,67 @@ export function useSetupController(hostOverride?: Host): SetupController {
         [releaseGuard, stopPolling],
     );
 
+    const localScriptFor = useCallback(
+        async (provider: Provider): Promise<string | undefined> => {
+            const localSetupScripts = await host.getSetting<Partial<Record<Provider, string>>>("localSetupScripts");
+            return localSetupScripts?.[provider] ?? (await host.getSetting<string>("localSetupScriptPath"));
+        },
+        [host],
+    );
+
+    const loadRepositoriesInternal = useCallback(
+        async (provider: Provider, tenantId: string): Promise<void> => {
+            const loadKey = `${provider}:${tenantId}`;
+            if (repositoryLoadKeyRef.current === loadKey) {
+                return;
+            }
+            repositoryLoadKeyRef.current = loadKey;
+            const requestId = ++repositoryRequestRef.current;
+            dispatch({ type: "repositoryListStart" });
+            let worker: SetupWorker | null = null;
+            try {
+                const setupScriptPath = await localScriptFor(provider);
+                worker = await createSetupWorker(host, () => undefined);
+                const result: LauncherOperationResult = await worker.listRepositories(provider, tenantId || undefined, setupScriptPath);
+                if (mountedRef.current && repositoryRequestRef.current === requestId) {
+                    dispatch({ type: "repositoryList", result });
+                }
+            } catch (error) {
+                if (mountedRef.current && repositoryRequestRef.current === requestId) {
+                    dispatch({
+                        type: "repositoryListError",
+                        message: describeWorkerError(error),
+                    });
+                }
+            } finally {
+                if (repositoryLoadKeyRef.current === loadKey) {
+                    repositoryLoadKeyRef.current = null;
+                }
+                try {
+                    await worker?.dispose();
+                } catch {
+                    // Best effort.
+                }
+            }
+        },
+        [host, localScriptFor],
+    );
+
+    const loadRepositories = useCallback(async (): Promise<void> => {
+        const current = stateRef.current;
+        if (current.targetKind !== "repository") {
+            return;
+        }
+        let tenantId = "";
+        try {
+            tenantId = validateTenantId(current.tenantId);
+        } catch (error) {
+            dispatch({ type: "repositoryListError", message: error instanceof Error ? error.message : "The tenant is invalid." });
+            return;
+        }
+        await loadRepositoriesInternal(current.provider, tenantId);
+    }, [loadRepositoriesInternal]);
+
     const poll = useCallback(async (): Promise<void> => {
         const worker = workerRef.current;
         if (!worker) {
@@ -150,7 +265,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
         dispatch({ type: "status", status });
 
-        let handshake: Handshake | null = null;
+        let handshake: ReturnType<typeof parseHandshake> | null = null;
         if (status.handshake) {
             try {
                 handshake = parseHandshake(status.handshake);
@@ -159,7 +274,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             }
         }
 
-        const workingDirectory = workingDirectoryRef.current;
+        const workingDirectory = activeWorkingDirectoryRef.current;
         if (workingDirectory) {
             try {
                 const read = await host.readHandshake(workingDirectory);
@@ -176,6 +291,34 @@ export function useSetupController(hostOverride?: Host): SetupController {
             }
         } else if (handshake) {
             dispatch({ type: "handshake", handshake, error: null });
+        }
+
+        if (operationRef.current === "signin") {
+            if (status.running) {
+                return;
+            }
+
+            stopPolling();
+            await releaseGuard();
+            const result = status.launcherResult;
+            const message = result?.error ?? status.lastError ?? handshake?.error ?? null;
+            if (result?.signedIn) {
+                if (mountedRef.current) {
+                    dispatch({ type: "signInFinished", account: result.account });
+                }
+                try {
+                    await worker.dispose();
+                } catch {
+                    // Best effort.
+                }
+                workerRef.current = null;
+                await loadRepositoriesInternal(stateRef.current.provider, validateTenantIdQuietly(stateRef.current.tenantId));
+            } else {
+                if (mountedRef.current) {
+                    dispatch({ type: "error", message: message ?? "Sign-in did not complete. Try again." });
+                }
+            }
+            return;
         }
 
         if (handshake && handshake.browserAccess !== "Local" && !handshake.finished && !handshake.cancelled) {
@@ -215,7 +358,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 });
             }
         }
-    }, [finish, host, releaseGuard, stopPolling]);
+    }, [finish, host, loadRepositoriesInternal, releaseGuard, stopPolling]);
 
     const startPolling = useCallback((): void => {
         if (pollRef.current !== null) {
@@ -227,64 +370,149 @@ export function useSetupController(hostOverride?: Host): SetupController {
         void poll();
     }, [poll]);
 
-    const start = useCallback(async (): Promise<void> => {
-        if (!host.isAvailable) {
-            dispatch({ type: "error", message: "Open this tool inside Power Platform ToolBox Desktop." });
-            return;
-        }
-        if (!host.isDesktop) {
+    const start = useCallback(
+        async (targetOverride?: SavedTarget): Promise<void> => {
+            if (!host.isAvailable) {
+                dispatch({ type: "error", message: "Open this tool inside Power Platform ToolBox Desktop." });
+                return;
+            }
+            if (!host.isDesktop) {
+                dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
+                return;
+            }
+            if (isMacOs()) {
+                dispatch({ type: "error", message: "This tool supports Windows and Linux. macOS is not supported." });
+                return;
+            }
+
+            const current = stateRef.current;
+            const provider = targetOverride?.provider ?? current.provider;
+            const targetKind = targetOverride?.kind ?? current.targetKind;
+            const workingDirectory =
+                targetKind === "folder" ? (targetOverride?.workingDirectory ?? current.workingDirectory) : "";
+            const repository = targetKind === "repository" ? (targetOverride?.repository ?? current.selectedRepository) : null;
+            const setupScriptPath = await localScriptFor(provider);
+
+            let request: SetupStartRequest;
+            try {
+                const draft: SetupDraft = {
+                    provider,
+                    targetKind,
+                    workingDirectory,
+                    repository,
+                    tenantId: current.tenantId,
+                    ref: current.ref,
+                    port: current.port,
+                };
+                if (setupScriptPath) {
+                    draft.setupScriptPath = setupScriptPath;
+                }
+                request = buildSetupRequest(draft);
+            } catch (error) {
+                dispatch({ type: "error", message: error instanceof Error ? error.message : "The setup options are invalid." });
+                return;
+            }
+
+            operationRef.current = "setup";
+            activeWorkingDirectoryRef.current = request.workingDirectory;
+            dispatch({ type: "startRequest", operation: "setup" });
+
+            try {
+                await host.guardClose();
+                guardRef.current = true;
+            } catch {
+                // Best effort; the host will still stop the worker if the tool closes.
+            }
+
+            try {
+                const worker = await createSetupWorker(host, (progress) => {
+                    if (mountedRef.current) {
+                        dispatch({ type: "progress", stage: progress.stage, message: progress.message });
+                    }
+                });
+                workerRef.current = worker;
+
+                const release = setupScriptPath
+                    ? {
+                          version: "local",
+                          tag: "local",
+                          provider,
+                          assetName: fileNameOf(setupScriptPath),
+                          assetUrl: "",
+                          sha256: "local-source",
+                          publishedAt: null,
+                      }
+                    : await worker.resolveRelease(provider);
+                if (mountedRef.current) {
+                    dispatch({ type: "release", release });
+                }
+
+                const setup: SetupStartResult = await worker.start(request);
+                const target = parseWizardUrl(setup.url);
+                activeWorkingDirectoryRef.current = setup.workingDirectory;
+                if (!mountedRef.current) {
+                    return;
+                }
+                dispatch({ type: "started", setup, target });
+
+                if (targetKind === "folder") {
+                    await saveUsedTarget(folderTarget(provider, setup.workingDirectory));
+                    await host.setSetting("lastPlan", {
+                        ...planFromState(current),
+                        provider,
+                        workingDirectory: setup.workingDirectory,
+                    });
+                } else if (repository) {
+                    await saveUsedTarget(repositoryTarget(provider, repository));
+                }
+                startPolling();
+            } catch (error) {
+                await releaseGuard();
+                if (mountedRef.current) {
+                    dispatch({ type: "error", message: describeWorkerError(error) });
+                }
+            }
+        },
+        [host, localScriptFor, releaseGuard, saveUsedTarget, startPolling],
+    );
+
+    const signIn = useCallback(async (): Promise<void> => {
+        if (!host.isAvailable || !host.isDesktop) {
             dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
             return;
         }
-        if (isMacOs()) {
-            dispatch({ type: "error", message: "This tool supports Windows and Linux. macOS is not supported." });
-            return;
-        }
-        if (!state.workingDirectory.trim()) {
-            dispatch({ type: "error", message: "Choose the folder where setup should run." });
-            return;
-        }
-
+        const current = stateRef.current;
+        const provider = current.provider;
+        const setupScriptPath = await localScriptFor(provider);
         let tenantId = "";
-        let ref = "";
-        let port: number | undefined;
         try {
-            tenantId = validateTenantId(state.tenantId);
-            ref = validateRef(state.ref);
-            port = validatePort(state.port);
+            tenantId = validateTenantId(current.tenantId);
         } catch (error) {
-            dispatch({ type: "error", message: error instanceof Error ? error.message : "The setup options are invalid." });
+            dispatch({ type: "error", message: error instanceof Error ? error.message : "The tenant is invalid." });
             return;
         }
 
-        workingDirectoryRef.current = state.workingDirectory;
-        const localSetupScripts = await host.getSetting<Partial<Record<Provider, string>>>("localSetupScripts");
-        const localSetupScript =
-            localSetupScripts?.[state.provider] ?? (await host.getSetting<string>("localSetupScriptPath"));
-        dispatch({ type: "startRequest" });
+        const request: SetupStartRequest = {
+            provider,
+            workingDirectory: "",
+            launcherMode: "signin",
+        };
+        if (tenantId) {
+            request.tenantId = tenantId;
+        }
+        if (setupScriptPath) {
+            request.setupScriptPath = setupScriptPath;
+        }
+
+        operationRef.current = "signin";
+        activeWorkingDirectoryRef.current = "";
+        dispatch({ type: "startRequest", operation: "signin" });
 
         try {
             await host.guardClose();
             guardRef.current = true;
         } catch {
-            // Best effort; the host will still stop the worker if the tool closes.
-        }
-
-        const request: SetupStartRequest = {
-            provider: state.provider,
-            workingDirectory: state.workingDirectory,
-        };
-        if (tenantId) {
-            request.tenantId = tenantId;
-        }
-        if (ref) {
-            request.ref = ref;
-        }
-        if (port !== undefined) {
-            request.port = port;
-        }
-        if (localSetupScript) {
-            request.setupScriptPath = localSetupScript;
+            // Best effort.
         }
 
         try {
@@ -295,28 +523,28 @@ export function useSetupController(hostOverride?: Host): SetupController {
             });
             workerRef.current = worker;
 
-            const release = localSetupScript
+            const release = setupScriptPath
                 ? {
                       version: "local",
                       tag: "local",
-                      provider: state.provider,
-                      assetName: fileNameOf(localSetupScript),
+                      provider,
+                      assetName: fileNameOf(setupScriptPath),
                       assetUrl: "",
                       sha256: "local-source",
                       publishedAt: null,
                   }
-                : await worker.resolveRelease(state.provider);
+                : await worker.resolveRelease(provider);
             if (mountedRef.current) {
                 dispatch({ type: "release", release });
             }
 
             const setup = await worker.start(request);
             const target = parseWizardUrl(setup.url);
+            activeWorkingDirectoryRef.current = setup.workingDirectory;
             if (!mountedRef.current) {
                 return;
             }
             dispatch({ type: "started", setup, target });
-            await host.setSetting("lastPlan", planFromState(state));
             startPolling();
         } catch (error) {
             await releaseGuard();
@@ -324,7 +552,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 dispatch({ type: "error", message: describeWorkerError(error) });
             }
         }
-    }, [host, releaseGuard, startPolling, state]);
+    }, [host, localScriptFor, releaseGuard, startPolling]);
 
     const stop = useCallback(async (): Promise<void> => {
         dispatch({ type: "stopping" });
@@ -340,6 +568,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             // Best effort.
         }
         workerRef.current = null;
+        operationRef.current = "setup";
         await releaseGuard();
         if (mountedRef.current) {
             dispatch({ type: "reset" });
@@ -354,6 +583,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             // Best effort.
         }
         workerRef.current = null;
+        operationRef.current = "setup";
         await releaseGuard();
         if (mountedRef.current) {
             dispatch({ type: "reset" });
@@ -361,11 +591,12 @@ export function useSetupController(hostOverride?: Host): SetupController {
     }, [releaseGuard, stopPolling]);
 
     const refreshHandshake = useCallback(async (): Promise<void> => {
-        if (!state.workingDirectory) {
+        const workingDirectory = activeWorkingDirectoryRef.current;
+        if (!workingDirectory) {
             return;
         }
         try {
-            const read = await host.readHandshake(state.workingDirectory);
+            const read = await host.readHandshake(workingDirectory);
             if (mountedRef.current) {
                 dispatch({ type: "handshake", handshake: read.handshake, error: read.error });
             }
@@ -378,18 +609,47 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 });
             }
         }
-    }, [host, state.workingDirectory]);
+    }, [host]);
 
     const chooseFolder = useCallback(async (): Promise<void> => {
         try {
-            const folder = await host.chooseFolder(state.workingDirectory || undefined);
+            const folder = await host.chooseFolder(stateRef.current.workingDirectory || undefined);
             if (folder && mountedRef.current) {
                 dispatch({ type: "workingDirectory", workingDirectory: folder });
             }
         } catch (error) {
             dispatch({ type: "error", message: error instanceof Error ? error.message : "The folder could not be selected." });
         }
-    }, [host, state.workingDirectory]);
+    }, [host]);
+
+    const toggleFavorite = useCallback(
+        async (id: string): Promise<void> => {
+            await persistTargets(toggleSavedTargetFavorite(stateRef.current.savedTargets, id));
+        },
+        [persistTargets],
+    );
+
+    const removeTarget = useCallback(
+        async (id: string): Promise<void> => {
+            await persistTargets(removeSavedTargetFromList(stateRef.current.savedTargets, id));
+        },
+        [persistTargets],
+    );
+
+    const launchTarget = useCallback(
+        async (target: SavedTarget): Promise<void> => {
+            dispatch({ type: "provider", provider: target.provider });
+            dispatch({ type: "targetKind", targetKind: target.kind });
+            if (target.kind === "repository" && target.repository) {
+                dispatch({ type: "repositorySelection", repository: target.repository });
+            }
+            if (target.workingDirectory) {
+                dispatch({ type: "workingDirectory", workingDirectory: target.workingDirectory });
+            }
+            await start(target);
+        },
+        [start],
+    );
 
     const copyText = useCallback(
         async (text: string): Promise<void> => {
@@ -423,9 +683,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const completeFromWizard = useCallback(
         async (result: SetupResult): Promise<void> => {
-            await finish(result, state.handshake);
+            await finish(result, stateRef.current.handshake);
         },
-        [finish, state.handshake],
+        [finish],
     );
 
     return {
@@ -433,11 +693,18 @@ export function useSetupController(hostOverride?: Host): SetupController {
         host,
         setTheme,
         setProvider: (provider) => dispatch({ type: "provider", provider }),
+        setTargetKind: (targetKind) => dispatch({ type: "targetKind", targetKind }),
+        setRepository: (repository) => dispatch({ type: "repositorySelection", repository }),
         chooseFolder,
         setTenantId: (tenantId) => dispatch({ type: "tenantId", tenantId }),
         setRef: (ref) => dispatch({ type: "ref", ref }),
         setPort: (port) => dispatch({ type: "port", port }),
+        loadRepositories,
+        signIn,
         start,
+        launchTarget,
+        toggleFavorite,
+        removeTarget,
         stop,
         reset,
         refreshHandshake,
@@ -445,4 +712,12 @@ export function useSetupController(hostOverride?: Host): SetupController {
         openExternal,
         completeFromWizard,
     };
+}
+
+function validateTenantIdQuietly(value: string): string {
+    try {
+        return validateTenantId(value);
+    } catch {
+        return "";
+    }
 }

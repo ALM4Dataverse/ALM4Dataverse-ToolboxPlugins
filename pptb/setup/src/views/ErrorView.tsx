@@ -11,7 +11,8 @@ export interface ErrorViewProps {
 export function ErrorView({ controller }: ErrorViewProps) {
     const { state } = controller;
     const [confirmStop, setConfirmStop] = useState(false);
-    const started = Boolean(state.setup);
+    const signin = state.operation === "signin";
+    const started = Boolean(state.setup) && !signin;
     const windows = getPlatformOs() === "windows";
     const gitRequirement = windows
         ? state.provider === "github"
@@ -59,18 +60,18 @@ export function ErrorView({ controller }: ErrorViewProps) {
                     <AlertIcon size={26} />
                 </span>
                 <div>
-                    <div className="eyebrow">{started ? "Setup stopped" : "Could not start"}</div>
-                    <h1 id="error-title">{started ? "Setup stopped before it finished" : "Setup could not start"}</h1>
+                    <div className="eyebrow">{signin ? "Connection failed" : started ? "Setup stopped" : "Could not start"}</div>
+                    <h1 id="error-title">{signin ? "Sign-in did not complete" : started ? "Setup stopped before it finished" : "Setup could not start"}</h1>
                     <p>{state.error ?? "An unexpected error occurred."}</p>
                 </div>
             </div>
 
-            <div className="error-grid">
+            <div className={signin ? "error-grid single" : "error-grid"}>
                 <div className="card">
                     <h2>What to check</h2>
                     <ul className="requirements">
                         <li>
-                            <TerminalIcon size={14} /> Manual fallback only: install PowerShell 7 and make sure <code>pwsh</code> is on PATH.
+                            <TerminalIcon size={14} /> The worker bundles PowerShell through the PowerShell SDK; a separate PowerShell 7 install is not required.
                         </li>
                         <li>Install the .NET 8 runtime (or later) required by the setup worker.</li>
                         <li>{gitRequirement}</li>
@@ -80,9 +81,9 @@ export function ErrorView({ controller }: ErrorViewProps) {
                     </ul>
 
                     <div className="error-actions">
-                        {!started ? (
+                        {!started || signin ? (
                             <button type="button" className="button primary" onClick={() => void controller.reset()}>
-                                Back to setup
+                                Back to setups
                             </button>
                         ) : null}
                         <button type="button" className="button subtle" onClick={() => void controller.copyText(diagnostics)}>
@@ -114,7 +115,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
                     ) : null}
                 </div>
 
-                <div className="card">
+                {signin ? null : <div className="card">
                     <h2>Manual fallback</h2>
                     <p className="muted">
                         If the worker cannot run, you can still start the same setup from PowerShell and complete it in your
@@ -134,7 +135,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
                         <PlayIcon size={12} /> The manual command does not include a token. Setup prints the wizard URL in the
                         terminal.
                     </p>
-                </div>
+                </div>}
             </div>
         </section>
     );

@@ -1,5 +1,5 @@
 import type { Host, HostWorkerSession } from "./pptb";
-import type { Provider, ReleaseInfo, SetupStartRequest, SetupStartResult, SetupStatus } from "../types";
+import type { LauncherOperationResult, Provider, ReleaseInfo, SetupStartRequest, SetupStartResult, SetupStatus } from "../types";
 
 export interface SetupProgress {
     stage: string;
@@ -9,6 +9,7 @@ export interface SetupProgress {
 export interface SetupWorker {
     resolveRelease(provider: Provider): Promise<ReleaseInfo>;
     start(request: SetupStartRequest): Promise<SetupStartResult>;
+    listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string): Promise<LauncherOperationResult>;
     status(): Promise<SetupStatus>;
     stop(): Promise<void>;
     dispose(): Promise<void>;
@@ -36,6 +37,9 @@ export function describeWorkerError(error: unknown): string {
     if (message.includes("timeout")) {
         return "Setup did not start in time. Check the setup log in the selected folder and try again.";
     }
+    if (message.includes("launchermode") || message.includes("launcherresultpath")) {
+        return "This ALM4Dataverse setup release does not support repository browsing. Use a newer setup release, or enter the repository manually.";
+    }
     return raw || "The ALM4Dataverse setup worker failed to start.";
 }
 
@@ -62,6 +66,16 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
         },
         async start(request: SetupStartRequest): Promise<SetupStartResult> {
             return session.request<SetupStartResult>("setup/start", request);
+        },
+        async listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string): Promise<LauncherOperationResult> {
+            const params: Record<string, string> = { provider };
+            if (tenantId) {
+                params["tenantId"] = tenantId;
+            }
+            if (setupScriptPath) {
+                params["setupScriptPath"] = setupScriptPath;
+            }
+            return session.request<LauncherOperationResult>("repositories/list", params);
         },
         async status(): Promise<SetupStatus> {
             return session.request<SetupStatus>("setup/status");

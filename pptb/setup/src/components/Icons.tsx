@@ -176,3 +176,37 @@ export function ChevronIcon(props: IconProps) {
         </svg>
     );
 }
+
+export function StarIcon({ filled = false, ...props }: IconProps & { filled?: boolean }) {
+    return (
+        <svg {...base(props)} fill={filled ? "currentColor" : "none"}>
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />
+        </svg>
+    );
+}
+
+export function GlobeIcon(props: IconProps) {
+    return (
+        <svg {...base(props)}>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
+    );
+}
+
+export function SearchIcon(props: IconProps) {
+    return (
+        <svg {...base(props)}>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+        </svg>
+    );
+}
+
+export function TrashIcon(props: IconProps) {
+    return (
+        <svg {...base(props)}>
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+        </svg>
+    );
+}

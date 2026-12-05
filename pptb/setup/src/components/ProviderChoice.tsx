@@ -4,6 +4,7 @@ import { AzureDevOpsIcon, GitHubIcon } from "./Icons";
 export interface ProviderChoiceProps {
     value: Provider;
     disabled?: boolean;
+    compact?: boolean;
     onChange(provider: Provider): void;
 }
 
@@ -27,9 +28,9 @@ const OPTIONS: Array<{
     },
 ];
 
-export function ProviderChoice({ value, disabled = false, onChange }: ProviderChoiceProps) {
+export function ProviderChoice({ value, disabled = false, compact = false, onChange }: ProviderChoiceProps) {
     return (
-        <div className="provider-grid" role="radiogroup" aria-label="Setup provider">
+        <div className={compact ? "provider-tabs" : "provider-grid"} role="radiogroup" aria-label="Setup provider">
             {OPTIONS.map((option) => {
                 const Icon = option.icon;
                 const selected = value === option.value;
@@ -39,18 +40,18 @@ export function ProviderChoice({ value, disabled = false, onChange }: ProviderCh
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        className={`provider-card${selected ? " selected" : ""}`}
+                        className={`provider-card${compact ? " compact" : ""}${selected ? " selected" : ""}`}
                         disabled={disabled}
                         onClick={() => onChange(option.value)}
                     >
                         <span className={`provider-icon ${option.value}`}>
-                            <Icon size={22} />
+                            <Icon size={compact ? 16 : 22} />
                         </span>
                         <span className="provider-copy">
                             <span className="provider-title">{option.title}</span>
-                            <span className="provider-description">{option.description}</span>
+                            {compact ? null : <span className="provider-description">{option.description}</span>}
                         </span>
-                        <span className="provider-check" aria-hidden />
+                        {compact ? null : <span className="provider-check" aria-hidden />}
                     </button>
                 );
             })}

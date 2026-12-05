@@ -14,18 +14,45 @@ ToolBox tab, then keeps the result and the first-export checklist in one place.
 ## What it does
 
 1. Resolves the latest ALM4Dataverse release and its published SHA-256 digest.
-2. Downloads `setup-github.ps1` or `setup-azdo.ps1` into your chosen working folder and verifies the
-   digest before running it.
+2. Downloads `setup-github.ps1` or `setup-azdo.ps1` into a working folder and verifies the digest
+   before running it.
 3. Hosts the setup script in-process with the bundled PowerShell SDK and `-NoBrowser`, optionally
-   passing your tenant, shared ref and loopback port.
+   passing your tenant, shared ref, loopback port and an existing remote repository.
 4. Captures the local wizard URL and embeds the wizard in the tool.
 5. Bridges external links, clipboard actions, state, completion and theme between the wizard and
    ToolBox.
 6. Shows the outcome, the repository and the next steps: variables/secrets, approvers, EXPORT,
    BUILD and the first TEST deployment.
+7. Remembers local folders and remote repositories you use, with their provider. Favourite them and
+   launch them again in one click.
 
 The embedded wizard is the real ALM4Dataverse wizard from the release you are running. The tool
 does not reimplement or reinterpret setup.
+
+## Saved targets and remote repositories
+
+The launch screen is target-first:
+
+- **Local folder** starts setup in a folder you choose. Use an empty folder for a new application or
+  a clone of an existing application repository.
+- **Remote repository** targets an existing GitHub or Azure DevOps repository. Setup clones it into
+  its own temporary working tree, so no local checkout is required.
+
+Saved targets are stored in this tool's ToolBox settings. They keep the provider, folder path or
+repository identity, and a favourite flag. Clicking **Start** on a saved target launches setup
+immediately with those options. A target is added to the list after the first successful start.
+
+Remote repository browsing needs the provider sign-in:
+
+- GitHub uses the GitHub CLI login and requests the `workflow` scope during sign-in.
+- Azure DevOps uses the cached Microsoft sign-in used by setup.
+
+**Sign in** starts setup in a browser-only sign-in mode; after it finishes, the tool returns to the
+target picker and reloads the repository list. A user who cannot sign in can still enter a repository
+manually. The setup release that the tool runs must support the launcher operations described in
+[`docs/launcher-integration.md`](../../docs/launcher-integration.md). With an older release, the
+repository browser reports that the setup version does not support launcher operations; local
+folder targets continue to work.
 
 ## Requirements
 
@@ -52,9 +79,10 @@ The tool itself:
 
 - Does not read Dataverse. The tool starts setup and embeds its wizard; all environment work happens
   inside the wizard.
-- Writes only inside the working folder you select: the verified setup script and
-  `.alm4dataverse/setup-worker.log`. Do not commit the setup script, the
-  `.alm4dataverse` folder or its handshake to source control.
+- Writes the verified setup script, `.alm4dataverse/setup-worker.log` and launcher state inside the
+  working folder. For a remote repository target, the tool creates a per-target workspace under the
+  current user's local application data instead of writing into a checkout. Do not commit the setup
+  script, the `.alm4dataverse` folder or its handshake to source control.
 - Sends no telemetry and no environment data to the publisher.
 
 The embedded setup wizard can make real changes when you apply them:
@@ -92,10 +120,14 @@ retrying.
 | .NET runtime missing | Install the .NET 8 runtime or later in a standard location |
 | Setup cannot reach GitHub | Check proxy and firewall access to `api.github.com` and `github.com` |
 | Wizard links do nothing | The installed setup release predates the launcher bridge; use a setup release that includes it |
+| Repository list says launcher operations are unsupported | The resolved setup release predates remote targets and launcher operations; publish/use a newer ALM4Dataverse release or use a local folder target |
+| Sign-in closes without an account | Complete the browser sign-in before closing the tab; GitHub sign-in also needs the `workflow` scope |
 | Setup stopped partway | Inspect the repository and provider resources before retrying; changes are not rolled back |
 
 The tool writes a redacted setup log to `<working folder>/.alm4dataverse/setup-worker.log`.
-Do not run two setups against the same folder or repository at the same time.
+For a remote repository target, `<working folder>` is the tool-managed workspace under the current
+user's local application data. Do not run two setups against the same folder or repository at the
+same time.
 
 ## Development
 

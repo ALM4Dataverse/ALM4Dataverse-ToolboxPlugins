@@ -76,6 +76,7 @@ export function SetupView({ controller }: SetupViewProps) {
     const connected = lastHeartbeat !== null && Date.now() - lastHeartbeat < HEARTBEAT_FRESH_MS;
     const repository = state.handshake?.applicationRepository ?? wizardState?.repository ?? null;
     const version = state.handshake?.setupVersion ?? state.setup?.setupVersion ?? state.release?.version ?? "unknown";
+    const signin = state.operation === "signin";
     const providerLabel = state.provider === "github" ? "GitHub Actions" : "Azure DevOps";
     const ProviderIcon = state.provider === "github" ? GitHubIcon : AzureDevOpsIcon;
 
@@ -95,7 +96,7 @@ export function SetupView({ controller }: SetupViewProps) {
                     <div className="brand">
                         <img className="brand-logo" src="./logo.png" alt="ALM4Dataverse" />
                         <span className="brand-text">
-                            <span>Setup</span>
+                            <span>{signin ? "Connect" : "Setup"}</span>
                         </span>
                     </div>
 
@@ -142,10 +143,11 @@ export function SetupView({ controller }: SetupViewProps) {
                     <div className="notice danger stop-banner">
                         <AlertIcon />
                         <div>
-                            <strong>Stop setup?</strong>
+                            <strong>{signin ? "Stop connecting?" : "Stop setup?"}</strong>
                             <p>
-                                Stopping now can leave resources partially created. ALM4Dataverse does not roll back changes
-                                from a stopped run. If possible, use the wizard's own Cancel action instead.
+                                {signin
+                                    ? "No setup changes are made during sign-in. You can safely stop and return to your setups."
+                                    : "Stopping now can leave resources partially created. ALM4Dataverse does not roll back changes from a stopped run. If possible, use the wizard's own Cancel action instead."}
                             </p>
                             <div className="notice-actions">
                                 <button type="button" className="button danger" onClick={() => void controller.stop()}>
@@ -176,13 +178,13 @@ export function SetupView({ controller }: SetupViewProps) {
                     {!loaded ? (
                         <div className="wizard-loading">
                             <span className="spinner large" aria-hidden />
-                            <span>Loading the setup wizard…</span>
+                            <span>{signin ? "Loading the sign-in page…" : "Loading the setup wizard…"}</span>
                         </div>
                     ) : null}
                 </div>
 
                 <div className="wizard-footer">
-                    <span>Setup is running in the setup worker. Keep this tool open while you work.</span>
+                    <span>{signin ? "Finish sign-in to return to your setups." : "Setup is running in the setup worker. Keep this tool open while you work."}</span>
                     <div className="footer-actions">
                         <span className={`connection-state${connected ? " connected" : ""}`}>
                             <span className="dot" aria-hidden />
@@ -190,7 +192,7 @@ export function SetupView({ controller }: SetupViewProps) {
                         </span>
                         {!confirmStop ? (
                             <button type="button" className="link-button danger" onClick={() => setConfirmStop(true)}>
-                                Stop setup
+                                {signin ? "Stop connecting" : "Stop setup"}
                             </button>
                         ) : null}
                     </div>

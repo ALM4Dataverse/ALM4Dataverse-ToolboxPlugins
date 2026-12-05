@@ -1,0 +1,78 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/contracts/setup-launcher-result.schema.json",
+    "title": "ALM4Dataverse launcher operation result",
+    "description": "Written by setup for -LauncherMode SignIn or ListRepositories. It reports authentication state and the repositories visible to the signed-in account. It never contains access tokens.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "product",
+        "operation",
+        "provider",
+        "signedIn",
+        "account",
+        "repositories",
+        "error"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "product": {
+            "const": "ALM4Dataverse"
+        },
+        "operation": {
+            "enum": ["SignIn", "ListRepositories"]
+        },
+        "provider": {
+            "enum": ["github", "azdo"]
+        },
+        "signedIn": {
+            "type": "boolean"
+        },
+        "account": {
+            "type": ["string", "null"]
+        },
+        "repositories": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name", "organization", "project", "repository", "defaultBranch"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "organization": {
+                        "type": ["string", "null"],
+                        "description": "Azure DevOps organization. Null for GitHub."
+                    },
+                    "project": {
+                        "type": ["string", "null"],
+                        "description": "Azure DevOps project. Null for GitHub."
+                    },
+                    "repository": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "defaultBranch": {
+                        "type": ["string", "null"]
+                    },
+                    "webUrl": {
+                        "type": ["string", "null"],
+                        "format": "uri"
+                    }
+                }
+            }
+        },
+        "error": {
+            "type": ["string", "null"]
+        }
+    }
+}

@@ -16,6 +16,7 @@ export interface StartingViewProps {
 
 export function StartingView({ controller }: StartingViewProps) {
     const { state } = controller;
+    const signin = state.operation === "signin";
     const local = state.release?.tag === "local";
     const stages = local
         ? [
@@ -34,10 +35,12 @@ export function StartingView({ controller }: StartingViewProps) {
                 <div className="starting-header">
                     <span className="spinner large" aria-hidden />
                     <div>
-                        <div className="eyebrow">Starting setup</div>
-                        <h1 id="starting-title">{state.progressMessage || "Preparing the setup worker…"}</h1>
+                        <div className="eyebrow">{signin ? "Connecting" : "Starting setup"}</div>
+                        <h1 id="starting-title">{state.progressMessage || (signin ? "Preparing the sign-in page…" : "Preparing the setup worker…")}</h1>
                         <p className="muted">
-                            The first run may take a minute while the worker is downloaded and the setup script is verified.
+                            {signin
+                                ? "The verified setup host will open here so you can connect the provider. Keep this tool open while you sign in."
+                                : "The first run may take a minute while the worker is downloaded and the setup script is verified."}
                         </p>
                     </div>
                 </div>

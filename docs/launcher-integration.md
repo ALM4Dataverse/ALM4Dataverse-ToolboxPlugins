@@ -8,6 +8,7 @@ same contract.
 The machine-readable definitions are in:
 
 - [`contracts/setup-host.schema.json`](../contracts/setup-host.schema.json)
+- [`contracts/setup-launcher-result.schema.json`](../contracts/setup-launcher-result.schema.json)
 - [`contracts/web-message.schema.json`](../contracts/web-message.schema.json)
 
 ## Why the contract exists
@@ -325,6 +326,42 @@ Notes:
 - No screenshot changes are expected: the bridge is invisible and the `-Port` parameter has no UI.
 - Mention the launcher contract in the release notes. This is additive; no breaking change and no
   upgrade-notes entry.
+
+## Saved targets, remote repositories and launcher operations
+
+The ToolBox tool keeps a small list of saved targets. A target is either a local folder or an
+existing remote repository, always with its provider. Saved targets are stored in the tool's own
+settings, not in the application repository, and can be favourited. Launching a saved target starts
+setup immediately with the saved provider and target.
+
+A remote target does not require a checkout. The worker creates a per-target workspace under the
+current user's local application data for the setup script, handshake and log. Setup clones the
+selected repository into its own temporary working tree.
+
+Two setup entrypoints are used to support repository selection:
+
+```text
+-LauncherMode ListRepositories -LauncherResultPath <file>  # no prompts; cached sign-in only
+-LauncherMode SignIn            -LauncherResultPath <file>  # browser sign-in; then exits
+```
+
+`ListRepositories` returns `signedIn`, the account and a repository catalog. GitHub entries contain
+`owner/repository`; Azure DevOps entries contain the organization, project and repository. The
+result file is separate from the browser handshake and never contains access tokens. The worker
+exposes it through `repositories/list`.
+
+For a full run, remote targets pass:
+
+```text
+# GitHub
+-RepositoryFullName owner/repository
+
+# Azure DevOps
+-OrganizationName org -ProjectName project -RepositoryName repository
+```
+
+These are the existing apply/commit parameters extended to guided setup. Supplying them with
+`-ApplyConfig`, `-Commit` or `-PreviewOnly` keeps the existing unattended behaviour.
 
 ## Acceptance criteria
 
