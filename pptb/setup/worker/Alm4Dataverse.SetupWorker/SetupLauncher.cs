@@ -648,59 +648,15 @@ public sealed partial class SetupLauncher : IDisposable
 
     internal static void ApplyProcessEnvironment(string workingDirectory)
     {
-        Environment.SetEnvironmentVariable("PATH", BuildChildPath());
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = WorkerPathResolver.GetUserHome();
         if (!string.IsNullOrWhiteSpace(home))
         {
             Environment.SetEnvironmentVariable("HOME", home);
             Environment.SetEnvironmentVariable("USERPROFILE", home);
         }
+
+        Environment.SetEnvironmentVariable("PATH", WorkerPathResolver.Resolve(home));
         Environment.CurrentDirectory = workingDirectory;
-    }
-
-    private static string BuildChildPath()
-    {
-        var entries = new List<string>();
-        void Add(string? value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return;
-            }
-            foreach (var entry in value.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (!entries.Contains(entry, StringComparer.Ordinal))
-                {
-                    entries.Add(entry);
-                }
-            }
-        }
-
-        Add(Environment.GetEnvironmentVariable("PATH"));
-        if (OperatingSystem.IsWindows())
-        {
-            Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0"));
-            Add(Environment.GetFolderPath(Environment.SpecialFolder.System));
-            Add(Environment.GetEnvironmentVariable("SystemRoot"));
-            Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Git", "cmd"));
-            Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GitHub CLI"));
-            Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Git", "cmd"));
-            Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "GitHub CLI"));
-        }
-        else
-        {
-            foreach (var entry in new[] { "/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin", "/opt/homebrew/bin", "/var/lib/snapd/snap/bin" })
-            {
-                Add(entry);
-            }
-            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!string.IsNullOrWhiteSpace(profile))
-            {
-                Add(Path.Combine(profile, ".local", "bin"));
-                Add(Path.Combine(profile, "bin"));
-            }
-        }
-        return string.Join(Path.PathSeparator, entries);
     }
 
     private static string NormalizeLauncherMode(string? value)

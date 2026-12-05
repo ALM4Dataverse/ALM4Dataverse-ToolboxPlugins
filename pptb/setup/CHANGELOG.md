@@ -3,6 +3,10 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.2
+
+- Resolve tool folders from the Windows user/machine environment and the Unix login shell instead of relying only on a hardcoded list.
+
 ## 1.0.1
 
 - Update the marketplace display name and add a named maintainer contact.
