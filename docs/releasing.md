@@ -2,7 +2,7 @@
 
 The tool is published in two places, in this order:
 
-1. `Alm4Dataverse.SetupWorker` on nuget.org.
+1. `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` on nuget.org.
 2. The `@alm4dataverse/setup` tool package on npm. Power Platform ToolBox syncs accepted tools from
    npm into the marketplace.
 
@@ -22,7 +22,7 @@ the tool.
    - **Repository:** `ALM4Dataverse-ToolboxPlugins`
    - **Workflow File:** `release.yml`
    - **Environment:** `release`
-   - **Package scope:** `Alm4Dataverse.SetupWorker`
+   - **Package scope:** `Alm4Dataverse.PowerPlatformToolBox.SetupWorker`
 4. Add a repository Actions variable named `NUGET_USER` containing your nuget.org profile name
    (not an email address). The workflow exchanges the GitHub OIDC token for a temporary NuGet API key
    using that policy.
@@ -69,7 +69,7 @@ The `Release` workflow:
 
 1. Checks that the tag, npm package, NuGet package and `pptb.config.json` versions match.
 2. Runs the tool tests, worker build, PPTB validator, package verification and npm audit.
-3. Publishes `Alm4Dataverse.SetupWorker` to nuget.org.
+3. Publishes `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` to nuget.org.
 4. Waits for that NuGet version to resolve.
 5. Builds the standalone npm package and publishes it with provenance.
 6. Creates or updates the GitHub release with the npm and NuGet artifacts.
