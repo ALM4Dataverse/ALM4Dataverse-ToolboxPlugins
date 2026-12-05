@@ -34,9 +34,13 @@ describe("getPrerequisites", () => {
         expect(items.some((item) => item.text.includes("GitHub CLI"))).toBe(false);
     });
 
-    it("always reports that setup downloads its PowerShell modules", () => {
-        const item = getPrerequisites("github", "windows").find((entry) => entry.text.includes("PowerShell modules"));
+    it("keeps the list focused on provider tooling", () => {
+        const items = getPrerequisites("github", "windows");
+        const text = items.map((item) => item.text).join(" ");
 
-        expect(item?.automatic).toBe(true);
+        expect(text).not.toContain("Power Platform ToolBox Desktop");
+        expect(text).not.toContain(".NET");
+        expect(text).not.toContain("Dataverse environment");
+        expect(text).not.toContain("PowerShell modules");
     });
 });

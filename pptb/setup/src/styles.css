@@ -627,11 +627,6 @@ button:disabled {
     color: var(--info);
 }
 
-.side-note {
-    margin-top: 14px;
-    color: var(--muted);
-}
-
 .notice {
     display: flex;
     align-items: flex-start;

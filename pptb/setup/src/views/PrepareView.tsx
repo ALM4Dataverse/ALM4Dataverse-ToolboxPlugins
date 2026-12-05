@@ -158,10 +158,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 </li>
                             ))}
                         </ul>
-                        <p className="muted tiny side-note">
-                            No Dataverse connection is required in ToolBox. The wizard signs in separately.
-                        </p>
-
                         <div className="notice warning">
                             <AlertIcon />
                             <div>
