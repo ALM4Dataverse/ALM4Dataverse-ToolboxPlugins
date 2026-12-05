@@ -25,7 +25,7 @@ normally without inheriting the host shell.
 
 ## Requirements
 
-- .NET 8 runtime or later.
+- .NET 10 runtime or later.
 - Git.
 - Network access to GitHub.
 

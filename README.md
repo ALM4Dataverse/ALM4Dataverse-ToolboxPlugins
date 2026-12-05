@@ -8,7 +8,7 @@ live in the same repository.
 
 | Tool | Host | Status | Purpose |
 | --- | --- | --- | --- |
-| [ALM4Dataverse Setup](./pptb/setup/README.md) | Power Platform ToolBox Desktop | 1.0.0 | Start ALM4Dataverse setup and work through the real guided wizard inside ToolBox |
+| [ALM4Dataverse Setup](./pptb/setup/README.md) | Power Platform ToolBox Desktop | 1.0.1 | Start ALM4Dataverse setup and work through the real guided wizard inside ToolBox |
 
 ## Repository layout
 
@@ -35,7 +35,7 @@ criteria and reference snippets.
 
 ## Build and test
 
-Requirements: Node.js 22 or later, npm 11 or later, and the .NET 8 SDK for the worker.
+Requirements: Node.js 22 or later, npm 11 or later, and the .NET 10 SDK for the worker.
 
 ```bash
 npm install
@@ -77,7 +77,7 @@ permissions. See the [tool README](./pptb/setup/README.md) for overrides and det
 
 ## Status
 
-- The Power Platform ToolBox tool is at 1.0.0 with a tested worker, UI, CI and tag-based release.
+- The Power Platform ToolBox tool is at 1.0.1 with a tested worker, UI, CI and tag-based release.
 - The launcher contract is defined here and implemented by ALM4Dataverse releases; see
   [Launcher integration](./docs/launcher-integration.md).
 - The worker supports a development-only local setup source for testing. Production runs still

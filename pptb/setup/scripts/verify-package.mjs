@@ -19,8 +19,29 @@ for (const path of required) {
 }
 
 const index = join(dist, packageJson.main ?? "index.html");
-if (existsSync(index) && !readFileSync(index, "utf8").includes('<div id="root">')) {
-    errors.push(`${index} does not contain the tool root element.`);
+if (existsSync(index)) {
+    const html = readFileSync(index, "utf8");
+    if (!html.includes('<div id="root">')) {
+        errors.push(`${index} does not contain the tool root element.`);
+    }
+    if (/<script\b[^>]*\btype=["']module["']/i.test(html)) {
+        errors.push(`${index} must not load an ES module script; PPTB requires an IIFE bundle.`);
+    }
+    if (/\bcrossorigin\b/i.test(html)) {
+        errors.push(`${index} must not use crossorigin attributes; PPTB loads the bundle from its own webview.`);
+    }
+    const bodyStart = html.search(/<body\b/i);
+    const bodyEnd = html.search(/<\/body>/i);
+    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["'][^"']+["'][^>]*><\/script>/gi)];
+    if (scripts.length === 0) {
+        errors.push(`${index} must load a built script bundle.`);
+    }
+    for (const script of scripts) {
+        if (bodyStart < 0 || bodyEnd < 0 || script.index === undefined || script.index < bodyStart || script.index > bodyEnd) {
+            errors.push(`${index} must place its script bundle inside the document body.`);
+            break;
+        }
+    }
 }
 
 if (errors.length > 0) {

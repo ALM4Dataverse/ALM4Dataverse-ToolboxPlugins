@@ -11,6 +11,9 @@ var formatter = new JsonMessageFormatter
 };
 
 using var handler = new HeaderDelimitedMessageHandler(Console.OpenStandardOutput(), Console.OpenStandardInput(), formatter);
+// stdout is reserved for JSON-RPC. PowerShell's default host writes directly to
+// the console stream, so redirect incidental console output away from the protocol.
+Console.SetOut(TextWriter.Null);
 using var rpc = new JsonRpc(handler);
 using var methods = new WorkerMethods(rpc);
 rpc.AddLocalRpcTarget(methods);
