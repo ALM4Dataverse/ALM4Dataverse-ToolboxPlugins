@@ -34,13 +34,13 @@ const workerDll =
     fileURLToPath(new URL("../worker/Alm4Dataverse.SetupWorker/bin/Release/net8.0/Alm4Dataverse.SetupWorker.dll", import.meta.url));
 const repositoryRoot = fileURLToPath(new URL("../../..", import.meta.url));
 const workingDirectory = path.resolve(process.env["ALM4D_WORKING_DIR"] ?? path.join(repositoryRoot, ".alm4dataverse-dev"));
-const setupScriptDirectory = path.resolve(
-    process.env["ALM4D_LOCAL_SETUP_DIRECTORY"] ?? path.join(repositoryRoot, "external/ALM4Dataverse"),
-);
-const setupScripts = {
-    github: path.join(setupScriptDirectory, "setup-github.ps1"),
-    azdo: path.join(setupScriptDirectory, "setup-azdo.ps1"),
-};
+const setupScriptDirectory = process.env["ALM4D_LOCAL_SETUP_DIRECTORY"];
+const setupScripts = setupScriptDirectory
+    ? {
+          github: path.resolve(setupScriptDirectory, "setup-github.ps1"),
+          azdo: path.resolve(setupScriptDirectory, "setup-azdo.ps1"),
+      }
+    : {};
 
 const sessions = new Map<string, WorkerSession>();
 
@@ -296,7 +296,11 @@ export function workerBridgePlugin(): Plugin {
                 }
             }
             server.config.logger.info(`[alm4d-dev] Working directory: ${workingDirectory}`);
-            server.config.logger.info(`[alm4d-dev] Local setup scripts: ${Object.values(setupScripts).join(", ")}`);
+            server.config.logger.info(
+                setupScriptDirectory
+                    ? `[alm4d-dev] Local setup scripts: ${Object.values(setupScripts).join(", ")}`
+                    : "[alm4d-dev] Using the latest ALM4Dataverse release (set ALM4D_LOCAL_SETUP_DIRECTORY to use local scripts).",
+            );
             server.middlewares.use((request, response, next) => {
                 const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
                 if (!pathname.startsWith("/__dev/")) {

@@ -62,24 +62,24 @@ See [Releasing](./docs/releasing.md) for the required npm/NuGet tokens, versioni
 marketplace submission steps. Changes are recorded in the
 [tool changelog](./pptb/setup/CHANGELOG.md).
 
-The upstream contract changes are developed in the `external/ALM4Dataverse` submodule on
-`feature/toolbox-launcher-contract`. To run the tool UI against that checked-out setup script
+The tool resolves and verifies the latest ALM4Dataverse release at runtime. To run the tool UI
 without installing ToolBox Desktop:
 
 ```bash
 npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup
 ```
 
-The development host runs the real worker and the submodule's `setup-github.ps1` or
-`setup-azdo.ps1`, and serves the tool at `http://127.0.0.1:5173`. It is not a substitute for testing
-ToolBox Desktop consent, packaging or permissions. See the [tool README](./pptb/setup/README.md) for
-overrides and details.
+The development host runs the real worker, which downloads and verifies the latest release's
+`setup-github.ps1` or `setup-azdo.ps1`, and serves the tool at `http://127.0.0.1:5173`. Set
+`ALM4D_LOCAL_SETUP_DIRECTORY` to a checked-out ALM4Dataverse repository to test local setup changes
+instead. The development host is not a substitute for testing ToolBox Desktop consent, packaging or
+permissions. See the [tool README](./pptb/setup/README.md) for overrides and details.
 
 ## Status
 
 - The Power Platform ToolBox tool is at 1.0.0 with a tested worker, UI, CI and tag-based release.
-- The launcher contract is defined here and implemented in the `external/ALM4Dataverse` submodule;
-  see [Launcher integration](./docs/launcher-integration.md).
+- The launcher contract is defined here and implemented by ALM4Dataverse releases; see
+  [Launcher integration](./docs/launcher-integration.md).
 - The worker supports a development-only local setup source for testing. Production runs still
   resolve, download and verify a release.
 - The XrmToolBox companion is planned. It can reuse the same handshake and message contract.

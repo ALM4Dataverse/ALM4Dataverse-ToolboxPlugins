@@ -158,8 +158,8 @@ dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWork
 npm run --workspace @alm4dataverse/powerplatformtoolbox-setup pack:worker
 ```
 
-To run the UI without ToolBox Desktop, use the development host. It starts the real .NET worker and
-the setup script from the checked-out `external/ALM4Dataverse` submodule:
+To run the UI without ToolBox Desktop, use the development host. It starts the real .NET worker,
+which resolves, downloads and verifies the latest ALM4Dataverse release:
 
 ```bash
 # Build the worker once
@@ -171,10 +171,11 @@ npm run dev:mock
 
 The development host opens at `http://127.0.0.1:5173`. It injects a minimal ToolBox API, runs the
 worker over a local bridge, and defaults the working folder to `.alm4dataverse-dev` at the repository
-root. Override the defaults with `ALM4D_WORKING_DIR`, `ALM4D_LOCAL_SETUP_DIRECTORY` or
-`ALM4D_WORKER_DLL`. Local setup sources are disabled unless the worker is started with
-`ALM4D_ALLOW_LOCAL_SETUP=1`, which the development host sets for you. This host is for development
-only; it does not test ToolBox permissions, consent or packaging.
+root. By default it uses the latest ALM4Dataverse release. Set `ALM4D_LOCAL_SETUP_DIRECTORY` to a
+local ALM4Dataverse checkout to use its `setup-github.ps1` and `setup-azdo.ps1` instead. Override
+the other defaults with `ALM4D_WORKING_DIR` or `ALM4D_WORKER_DLL`. Local setup sources are disabled
+unless the worker is started with `ALM4D_ALLOW_LOCAL_SETUP=1`, which the development host sets for
+you. This host is for development only; it does not test ToolBox permissions, consent or packaging.
 
 Packaged ToolBox builds only install workers from nuget.org. To use the local worker package while
 developing, run a ToolBox developer build from source with `PPTB_DEVELOPER_BUILD=1` and

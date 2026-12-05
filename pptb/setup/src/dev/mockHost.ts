@@ -2,7 +2,7 @@ export {};
 
 interface DevContext {
     workingDirectory: string;
-    setupScripts: { github: string; azdo: string };
+    setupScripts?: { github?: string; azdo?: string };
 }
 
 interface WorkerNotification {
@@ -49,8 +49,12 @@ function writeSettings(settings: Record<string, unknown>): void {
 }
 
 const settings = readSettings();
-if (context?.setupScripts) {
+if (context?.setupScripts && Object.keys(context.setupScripts).length > 0) {
     settings["localSetupScripts"] = context.setupScripts;
+} else {
+    delete settings["localSetupScripts"];
+    delete settings["localSetupScriptPath"];
+    writeSettings(settings);
 }
 
 const toolboxAPI = {
