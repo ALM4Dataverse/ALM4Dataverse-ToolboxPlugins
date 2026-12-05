@@ -1,0 +1,164 @@
+# ALM4Dataverse Setup
+
+Plan, launch, and follow [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) setup
+without leaving Power Platform ToolBox.
+
+ALM4Dataverse is a source-controlled application lifecycle framework for Microsoft Dataverse,
+GitHub Actions and Azure DevOps. Its setup script normally opens a local browser wizard. This tool
+hosts that script in a small .NET worker with the bundled PowerShell SDK, embeds the real wizard in a
+ToolBox tab, then keeps the result and the first-export checklist in one place.
+
+> **Host:** Power Platform ToolBox Desktop. The VS Code extension cannot start the native setup
+> worker or embed the loopback wizard.
+
+## What it does
+
+1. Resolves the latest ALM4Dataverse release and its published SHA-256 digest.
+2. Downloads `setup-github.ps1` or `setup-azdo.ps1` into your chosen working folder and verifies the
+   digest before running it.
+3. Hosts the setup script in-process with the bundled PowerShell SDK and `-NoBrowser`, optionally
+   passing your tenant, shared ref and loopback port.
+4. Captures the local wizard URL and embeds the wizard in the tool.
+5. Bridges external links, clipboard actions, state, completion and theme between the wizard and
+   ToolBox.
+6. Shows the outcome, the repository and the next steps: variables/secrets, approvers, EXPORT,
+   BUILD and the first TEST deployment.
+
+The embedded wizard is the real ALM4Dataverse wizard from the release you are running. The tool
+does not reimplement or reinterpret setup.
+
+## Requirements
+
+- Power Platform ToolBox **Desktop** (Windows or Linux; macOS is not supported).
+- **.NET 8 runtime** or later. ToolBox looks for it in the standard install locations.
+- No Dataverse connection is required to launch the tool; setup runs independently.
+- **Git:**
+  - Windows + GitHub: install Git. Setup downloads the GitHub CLI if it is missing.
+  - Windows + Azure DevOps: setup downloads Git if it is missing.
+  - Linux: install Git, and install the GitHub CLI (`gh`) for GitHub setup, and make sure they are
+    on `PATH`.
+  ToolBox sanitizes the worker environment; the worker restores a standard `PATH` and `HOME`
+  before hosting setup.
+- Setup downloads its PowerShell modules automatically on first run.
+- The worker bundles the PowerShell SDK. A separate PowerShell 7 installation is **not** required.
+- Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
+- Permissions to configure the target repository or project, Entra app registrations and
+  environments.
+- A development Dataverse environment and, ideally, a first non-production deployment environment.
+
+## What this tool changes
+
+The tool itself:
+
+- Does not read Dataverse. The tool starts setup and embeds its wizard; all environment work happens
+  inside the wizard.
+- Writes only inside the working folder you select: the verified setup script and
+  `.alm4dataverse/setup-worker.log`. Do not commit the setup script, the
+  `.alm4dataverse` folder or its handshake to source control.
+- Sends no telemetry and no environment data to the publisher.
+
+The embedded setup wizard can make real changes when you apply them:
+
+- create or configure GitHub/Azure DevOps repositories, branches, workflows or pipelines;
+- create Entra application registrations, federated credentials or client secrets;
+- create provider environments, variable groups, secrets and deployment checks;
+- commit generated files and open pull requests;
+- add an application user to Dataverse and assign the System Administrator role;
+- change `alm-config.psd1`, connections, environment values, process ownership and other settings.
+
+Nothing is applied silently. Review the wizard's preview and confirmations. ALM4Dataverse does not
+roll back a partially applied run; if setup fails or you stop it, inspect what was created before
+retrying.
+
+## Security and privacy
+
+- **Verified script.** The worker downloads the release asset and compares its SHA-256 with the
+  digest published by the GitHub API. A mismatch aborts before setup runs.
+- **Native worker consent.** The setup worker is native code and runs as you. ToolBox asks for
+  consent the first time. It runs only the pinned setup script with validated arguments; it does not
+  expose a general command runner.
+- **Loopback only.** The wizard is served on `http://127.0.0.1:<port>` with a short-lived token. The
+  tool's only content-security-policy exception is `frame-src http://127.0.0.1:*`, required because
+  setup chooses a free port. No remote origin is framed.
+- **No secret storage.** The tool never stores the loopback token or setup secrets. The worker log
+  redacts `token=...` values.
+- **No telemetry.** Environment details, solution names and user names stay in the tool.
+
+## First use and troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Worker package not found | `Alm4Dataverse.SetupWorker` must be published on nuget.org at the version in `pptb.config.json` |
+| .NET runtime missing | Install the .NET 8 runtime or later in a standard location |
+| Setup cannot reach GitHub | Check proxy and firewall access to `api.github.com` and `github.com` |
+| Wizard links do nothing | The installed setup release predates the launcher bridge; use a setup release that includes it |
+| Setup stopped partway | Inspect the repository and provider resources before retrying; changes are not rolled back |
+
+The tool writes a redacted setup log to `<working folder>/.alm4dataverse/setup-worker.log`.
+Do not run two setups against the same folder or repository at the same time.
+
+## Development
+
+```bash
+# From the repository root
+npm install
+npm run build --workspace @alm4dataverse/setup
+npm test --workspace @alm4dataverse/setup
+```
+
+The .NET worker:
+
+```bash
+dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
+npm run --workspace @alm4dataverse/setup pack:worker
+```
+
+To run the UI without ToolBox Desktop, use the development host. It starts the real .NET worker and
+the setup script from the checked-out `external/ALM4Dataverse` submodule:
+
+```bash
+# Build the worker once
+dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
+
+# From this folder
+npm run dev:mock
+```
+
+The development host opens at `http://127.0.0.1:5173`. It injects a minimal ToolBox API, runs the
+worker over a local bridge, and defaults the working folder to `.alm4dataverse-dev` at the repository
+root. Override the defaults with `ALM4D_WORKING_DIR`, `ALM4D_LOCAL_SETUP_DIRECTORY` or
+`ALM4D_WORKER_DLL`. Local setup sources are disabled unless the worker is started with
+`ALM4D_ALLOW_LOCAL_SETUP=1`, which the development host sets for you. This host is for development
+only; it does not test ToolBox permissions, consent or packaging.
+
+Packaged ToolBox builds only install workers from nuget.org. To use the local worker package while
+developing, run a ToolBox developer build from source with `PPTB_DEVELOPER_BUILD=1` and
+`PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the feed. Power Platform ToolBox must be a developer build
+for that feed to be accepted. The worker restores `PATH`/`HOME` before hosting setup because
+ToolBox deliberately passes a small, fixed environment to native workers.
+
+To test in ToolBox Desktop:
+
+1. Enable **Settings > Show Debug Menu**.
+2. Build the tool (`npm run build --workspace @alm4dataverse/setup`).
+3. Use **Debug > Load Local Tool** and select `pptb/setup`.
+4. Publish the worker to nuget.org, or use a ToolBox developer build with
+   `PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the `local-nuget-feed` folder produced by
+   `pack:worker`.
+
+## Architecture
+
+- `src/` — React UI, handshake validation, worker client, wizard bridge and Dataverse reference.
+- `worker/Alm4Dataverse.SetupWorker/` — .NET worker that resolves, verifies and hosts the setup
+  script with the PowerShell SDK.
+- [`contracts/`](https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/tree/main/contracts) — handshake and web-message schemas.
+- [`docs/launcher-integration.md`](https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/blob/main/docs/launcher-integration.md) — the upstream setup changes this tool expects.
+
+## Credits
+
+The setup wizard, script and documentation are part of
+[ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse), used under the MIT License.
+
+## License
+
+MIT.

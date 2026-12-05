@@ -1,0 +1,138 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/alm4dataverse/alm4dataverse-toolboxplugins/contracts/setup-host.schema.json",
+    "title": "ALM4Dataverse setup host handshake",
+    "description": "Written by the ALM4Dataverse setup host into <workingDirectory>/.alm4dataverse/setup-host.json while the browser setup is running. Launchers poll this file to attach to the wizard without copying a tokenized URL. The sibling setup-host.heartbeat file is touched while the host is alive; use it to distinguish an idle prompt from a dead host.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "product",
+        "provider",
+        "setupVersion",
+        "sharedRef",
+        "browserAccess",
+        "url",
+        "token",
+        "port",
+        "pid",
+        "workingDirectory",
+        "applicationRepository",
+        "startedAt",
+        "updatedAt",
+        "finished",
+        "cancelled",
+        "error",
+        "result"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1,
+            "description": "Contract version. Launchers must reject a version they do not understand."
+        },
+        "product": {
+            "const": "ALM4Dataverse"
+        },
+        "provider": {
+            "enum": ["github", "azdo"]
+        },
+        "setupVersion": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Version of the setup script that is running, for example 1.27.0."
+        },
+        "sharedRef": {
+            "type": "string",
+            "description": "Shared ALM4Dataverse ref resolved by setup, for example v1.27.0 or stable."
+        },
+        "browserAccess": {
+            "enum": ["Local", "CloudShell", "DevContainer"],
+            "description": "Where the browser page can be reached. Launchers can only embed Local hosts."
+        },
+        "url": {
+            "type": "string",
+            "description": "Tokenized loopback URL of the setup wizard. Empty after the host has stopped.",
+            "anyOf": [
+                {
+                    "const": ""
+                },
+                {
+                    "type": "string",
+                    "pattern": "^http://127\\.0\\.0\\.1:[0-9]{1,5}/\\?token=[A-Za-z0-9_-]{16,128}$"
+                }
+            ]
+        },
+        "token": {
+            "type": "string",
+            "description": "Short-lived token for the loopback host. Empty after the host has stopped.",
+            "anyOf": [
+                {
+                    "const": ""
+                },
+                {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{16,128}$"
+                }
+            ]
+        },
+        "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+        },
+        "pid": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Process id of the setup host, for diagnostics."
+        },
+        "workingDirectory": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Absolute path of the folder setup is running in."
+        },
+        "applicationRepository": {
+            "type": ["string", "null"],
+            "description": "Repository selected or created by setup, when known."
+        },
+        "startedAt": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last state change. Liveness is recorded separately in setup-host.heartbeat; launchers treat the handshake as stale only when both are old."
+        },
+        "finished": {
+            "type": "boolean"
+        },
+        "cancelled": {
+            "type": "boolean"
+        },
+        "error": {
+            "type": ["string", "null"],
+            "description": "User-facing error when setup stopped unexpectedly."
+        },
+        "result": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["repositoryUrl", "provider", "applied", "summary"],
+            "properties": {
+                "repositoryUrl": {
+                    "type": ["string", "null"],
+                    "format": "uri"
+                },
+                "provider": {
+                    "enum": ["github", "azdo", null]
+                },
+                "applied": {
+                    "type": ["boolean", "null"],
+                    "description": "True when the run applied changes; false when the user cancelled or previewed only."
+                },
+                "summary": {
+                    "type": ["string", "null"]
+                }
+            }
+        }
+    }
+}

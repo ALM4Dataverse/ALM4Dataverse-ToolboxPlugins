@@ -1,0 +1,20 @@
+{
+    "schemaVersion": 1,
+    "product": "ALM4Dataverse",
+    "provider": "github",
+    "setupVersion": "1.27.0",
+    "sharedRef": "v1.27.0",
+    "browserAccess": "Local",
+    "url": "http://127.0.0.1:17887/?token=exampleTokenValue0123456789abcd",
+    "token": "exampleTokenValue0123456789abcd",
+    "port": 17887,
+    "pid": 4242,
+    "workingDirectory": "C:\\src\\contoso-alm",
+    "applicationRepository": "contoso/contoso-alm",
+    "startedAt": "2026-01-01T09:00:00Z",
+    "updatedAt": "2026-01-01T09:00:05Z",
+    "finished": false,
+    "cancelled": false,
+    "error": null,
+    "result": null
+}

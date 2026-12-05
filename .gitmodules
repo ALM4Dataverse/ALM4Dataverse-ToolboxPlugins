@@ -1,0 +1,3 @@
+[submodule "external/ALM4Dataverse"]
+	path = external/ALM4Dataverse
+	url = https://github.com/ALM4Dataverse/ALM4Dataverse.git
