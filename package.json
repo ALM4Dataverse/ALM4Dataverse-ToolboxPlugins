@@ -11,13 +11,13 @@
         "build": "npm run build --workspaces --if-present",
         "test": "npm run test --workspaces --if-present",
         "lint": "npm run lint --workspaces --if-present",
-        "validate": "npm run validate --workspace @alm4dataverse/setup",
+        "validate": "npm run validate --workspace @alm4dataverse/powerplatformtoolbox-setup",
         "check": "npm run lint && npm run test && npm run build && npm run verify-package && npm run validate:offline",
-        "verify-package": "npm run verify-package --workspace @alm4dataverse/setup",
+        "verify-package": "npm run verify-package --workspace @alm4dataverse/powerplatformtoolbox-setup",
         "release:prepare": "node scripts/set-version.mjs",
         "release:check": "node scripts/check-release.mjs",
-        "dev": "npm run dev --workspace @alm4dataverse/setup",
-        "validate:offline": "npm run validate:offline --workspace @alm4dataverse/setup"
+        "dev": "npm run dev --workspace @alm4dataverse/powerplatformtoolbox-setup",
+        "validate:offline": "npm run validate:offline --workspace @alm4dataverse/powerplatformtoolbox-setup"
     },
     "engines": {
         "node": ">=22"
