@@ -19,9 +19,9 @@
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="MessagePack" Version="2.5.303" />
-        <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.4.22" />
-        <PackageReference Include="StreamJsonRpc" Version="2.25.29" />
+        <PackageReference Include="MessagePack" Version="2.5.307" />
+        <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" />
+        <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
     </ItemGroup>
     <ItemGroup>
         <None Include="../README.md" Pack="true" PackagePath="\" />
