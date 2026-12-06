@@ -1,5 +1,5 @@
 import type { WizardTarget } from "../api/wizardUrl";
-import type { Handshake, LauncherOperationResult, Phase, Provider, ReleaseInfo, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartResult, SetupStatus, TargetKind, Theme, SharedSourceConfiguration } from "../types";
+import type { Handshake, LauncherOperationResult, LaunchAction, Phase, Provider, ReleaseInfo, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartResult, SetupStatus, TargetKind, Theme, SharedSourceConfiguration } from "../types";
 
 export interface LastPlan {
     provider: Provider;
@@ -25,7 +25,7 @@ export interface SetupState {
     prerequisiteCheckError: string | null;
     savedTargets: SavedTarget[];
     signInAccount: string | null;
-    operation: "setup" | "signin";
+    operation: LaunchAction | "signin";
     tenantId: string;
     ref: string;
     port: number | null;
@@ -78,7 +78,7 @@ export type SetupAction =
     | { type: "sourceReleasesError"; message: string }
     | { type: "showPrereleases"; show: boolean }
     | { type: "restorePlan"; plan: LastPlan }
-    | { type: "startRequest"; operation: "setup" | "signin" }
+    | { type: "startRequest"; operation: LaunchAction | "signin" }
     | { type: "progress"; stage: string; message: string }
     | { type: "release"; release: ReleaseInfo }
     | { type: "started"; setup: SetupStartResult; target: WizardTarget }
@@ -328,7 +328,7 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 error: null,
                 release: null,
                 progressStage: "worker",
-                progressMessage: "Starting the ALM4Dataverse setup worker…",
+                progressMessage: `Starting the ALM4Dataverse ${action.operation} worker…`,
                 setup: null,
                 wizardTarget: null,
                 handshake: null,
@@ -348,7 +348,7 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 setup: action.setup,
                 wizardTarget: action.target,
                 progressStage: "ready",
-                progressMessage: "Setup is ready.",
+                progressMessage: state.operation === "dashboard" ? "Dashboard is ready." : "Setup is ready.",
             };
         case "status":
             return { ...state, status: action.status };

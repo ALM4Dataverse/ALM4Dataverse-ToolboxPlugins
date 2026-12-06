@@ -230,6 +230,22 @@ describe("useSetupController targets", () => {
         });
     });
 
+    it("passes dashboard mode through to the worker", async () => {
+        const { host, startRequests } = createFakeHost();
+        const hook = renderHook(() => useSetupController(host));
+
+        await act(async () => {
+            await hook.result.current.start(folderTarget("github", "/tmp/target"), "dashboard");
+        });
+
+        expect(startRequests[0]?.dashboard).toBe(true);
+        expect(hook.result.current.state.operation).toBe("dashboard");
+
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
     it("lists Azure Repos branches and tags for the selected target project", async () => {
         const { host, sharedVersionRequests } = createFakeHost();
         const hook = renderHook(() => useSetupController(host));

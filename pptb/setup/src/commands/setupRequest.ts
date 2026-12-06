@@ -1,4 +1,4 @@
-import type { Provider, RepositorySummary, SetupStartRequest, TargetKind } from "../types";
+import type { LaunchAction, Provider, RepositorySummary, SetupStartRequest, TargetKind } from "../types";
 import { validatePort, validateRef, validateSharedRepository, validateTenantId } from "./setupCommand";
 
 export interface SetupDraft {
@@ -15,7 +15,7 @@ export interface SetupDraft {
     setupScriptPath?: string;
 }
 
-export function buildSetupRequest(draft: SetupDraft): SetupStartRequest {
+export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "setup"): SetupStartRequest {
     const targetKind = draft.targetKind;
     const workingDirectory = targetKind === "folder" ? draft.workingDirectory.trim() : "";
     if (targetKind === "folder" && !workingDirectory) {
@@ -32,6 +32,9 @@ export function buildSetupRequest(draft: SetupDraft): SetupStartRequest {
         workingDirectory,
         launcherMode: "full",
     };
+    if (action === "dashboard") {
+        request.dashboard = true;
+    }
 
     const tenantId = validateTenantId(draft.tenantId);
     if (tenantId) {

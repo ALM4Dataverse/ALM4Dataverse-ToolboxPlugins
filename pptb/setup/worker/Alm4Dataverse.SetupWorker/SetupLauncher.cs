@@ -21,7 +21,8 @@ public sealed record SetupStartRequest(
     [property: JsonProperty("repositoryName")] string? RepositoryName = null,
     [property: JsonProperty("sharedRepository")] string? SharedRepository = null,
     [property: JsonProperty("sharedRepositoryRef")] string? SharedRepositoryRef = null,
-    [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null);
+    [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null,
+    [property: JsonProperty("dashboard")] bool Dashboard = false);
 
 public sealed record SetupStartResponse(
     [property: JsonProperty("pid")] int Pid,
@@ -164,6 +165,10 @@ public sealed partial class SetupLauncher : IDisposable
 
             shell.AddCommand(scriptPath)
                 .AddParameter("NoBrowser", new SwitchParameter(true));
+            if (request.Dashboard)
+            {
+                shell.AddParameter("Dashboard", new SwitchParameter(true));
+            }
             if (port.HasValue)
             {
                 shell.AddParameter("Port", port.Value);

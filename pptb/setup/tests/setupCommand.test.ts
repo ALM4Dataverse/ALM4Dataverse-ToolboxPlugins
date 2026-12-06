@@ -92,6 +92,16 @@ describe("buildManualSetupCommand", () => {
         );
     });
 
+    it("adds the dashboard switch to a manual dashboard command", () => {
+        expect(
+            buildManualSetupCommand({
+                provider: "github",
+                workingDirectory: "C:\\src\\contoso",
+                dashboard: true,
+            }),
+        ).toBe("Set-Location -LiteralPath 'C:\\src\\contoso'; & \".\\setup-github.ps1\" -NoBrowser -Dashboard");
+    });
+
     it("uses a forward slash on Linux paths", () => {
         expect(
             buildManualSetupCommand({

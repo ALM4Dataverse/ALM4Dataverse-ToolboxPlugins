@@ -17,15 +17,25 @@ export interface StartingViewProps {
 export function StartingView({ controller }: StartingViewProps) {
     const { state } = controller;
     const signin = state.operation === "signin";
+    const dashboard = state.operation === "dashboard";
     const local = state.release?.tag === "local";
     const stages = local
         ? [
-              { id: "worker", label: "Start the setup worker" },
+              { id: "worker", label: `Start the ${dashboard ? "dashboard" : "setup"} worker` },
               { id: "local", label: "Use the local setup script" },
-              { id: "start", label: "Start the setup host" },
-              { id: "ready", label: "Wait for the local wizard" },
+              { id: "start", label: `Start the ${dashboard ? "dashboard" : "setup"} host` },
+              { id: "ready", label: `Wait for the local ${dashboard ? "dashboard" : "wizard"}` },
           ]
-        : STAGES;
+        : dashboard
+          ? [
+                { id: "worker", label: "Start the dashboard worker" },
+                { id: "release", label: "Resolve the latest verified release" },
+                { id: "download", label: "Download the setup script" },
+                { id: "verify", label: "Verify the script checksum" },
+                { id: "start", label: "Start the dashboard host" },
+                { id: "ready", label: "Wait for the local dashboard" },
+            ]
+          : STAGES;
     const currentIndex = stages.findIndex((stage) => stage.id === state.progressStage);
     const activeIndex = currentIndex === -1 ? 0 : currentIndex;
 
@@ -35,8 +45,8 @@ export function StartingView({ controller }: StartingViewProps) {
                 <div className="starting-header">
                     <span className="spinner large" aria-hidden />
                     <div>
-                        <div className="eyebrow">{signin ? "Connecting" : "Starting setup"}</div>
-                        <h1 id="starting-title">{state.progressMessage || (signin ? "Preparing the sign-in page…" : "Preparing the setup worker…")}</h1>
+                        <div className="eyebrow">{signin ? "Connecting" : dashboard ? "Opening dashboard" : "Starting setup"}</div>
+                        <h1 id="starting-title">{state.progressMessage || (signin ? "Preparing the sign-in page…" : `Preparing the ${dashboard ? "dashboard" : "setup"} worker…`)}</h1>
                         <p className="muted">
                             {signin
                                 ? "The verified setup host will open here so you can connect the provider. Keep this tool open while you sign in."
@@ -75,7 +85,7 @@ export function StartingView({ controller }: StartingViewProps) {
                     </div>
                 ) : null}
 
-                <p className="muted tiny">Keep this tool open. Setup runs in the setup worker owned by this tool.</p>
+                <p className="muted tiny">Keep this tool open. The {dashboard ? "dashboard" : "setup"} runs in the worker owned by this tool.</p>
             </div>
         </section>
     );

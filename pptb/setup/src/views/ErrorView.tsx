@@ -11,6 +11,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
     const { state } = controller;
     const [confirmStop, setConfirmStop] = useState(false);
     const signin = state.operation === "signin";
+    const dashboard = state.operation === "dashboard";
     const started = Boolean(state.setup) && !signin;
     const networkRequirement =
         state.provider === "github"
@@ -24,6 +25,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
             workingDirectory: state.workingDirectory,
             tenantId: state.tenantId,
             ref: state.ref,
+            dashboard,
         };
         manualCommand = buildManualSetupCommand(state.port === null ? options : { ...options, port: state.port });
     } catch {
@@ -31,14 +33,14 @@ export function ErrorView({ controller }: ErrorViewProps) {
     }
 
     const diagnostics = [
-        "ALM4Dataverse Setup diagnostics",
+        `ALM4Dataverse ${dashboard ? "dashboard" : "Setup"} diagnostics`,
         `Host: ${controller.host.kind}`,
         `Phase: ${state.phase}`,
         `Provider: ${state.provider}`,
         `Project folder: ${state.workingDirectory || "(not selected)"}`,
         `Release: ${state.release?.version ?? "(not resolved)"}`,
-        `Setup PID: ${state.setup?.pid ?? "(not started)"}`,
-        `Wizard port: ${state.wizardTarget?.port ?? "(not started)"}`,
+        `${dashboard ? "Dashboard" : "Setup"} PID: ${state.setup?.pid ?? "(not started)"}`,
+        `${dashboard ? "Dashboard" : "Wizard"} port: ${state.wizardTarget?.port ?? "(not started)"}`,
         `Worker error: ${state.error ?? "(none)"}`,
         `Handshake error: ${state.handshakeError ?? "(none)"}`,
         `Status: ${state.status ? JSON.stringify({ running: state.status.running, exitCode: state.status.exitCode, lastError: state.status.lastError }) : "(none)"}`,
@@ -51,8 +53,8 @@ export function ErrorView({ controller }: ErrorViewProps) {
                     <AlertIcon size={26} />
                 </span>
                 <div>
-                    <div className="eyebrow">{signin ? "Connection failed" : started ? "Setup stopped" : "Could not start"}</div>
-                    <h1 id="error-title">{signin ? "Sign-in did not complete" : started ? "Setup stopped before it finished" : "Setup could not start"}</h1>
+                    <div className="eyebrow">{signin ? "Connection failed" : started ? `${dashboard ? "Dashboard" : "Setup"} stopped` : "Could not start"}</div>
+                        <h1 id="error-title">{signin ? "Sign-in did not complete" : started ? `${dashboard ? "Dashboard" : "Setup"} stopped before it finished` : `${dashboard ? "Dashboard" : "Setup"} could not start`}</h1>
                     <p>{state.error ?? "An unexpected error occurred."}</p>
                 </div>
             </div>
@@ -82,7 +84,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
                         </button>
                         {started && !confirmStop ? (
                             <button type="button" className="button danger" onClick={() => setConfirmStop(true)}>
-                                Stop setup
+                                {dashboard ? "Close dashboard" : "Stop setup"}
                             </button>
                         ) : null}
                     </div>
@@ -91,11 +93,11 @@ export function ErrorView({ controller }: ErrorViewProps) {
                         <div className="notice danger">
                             <AlertIcon size={16} />
                             <div>
-                                <strong>Stop the setup process?</strong>
-                                <p>Changes already applied are not rolled back. Prefer the wizard's Cancel action when it is reachable.</p>
+                                <strong>{dashboard ? "Close the dashboard?" : "Stop the setup process?"}</strong>
+                                <p>{dashboard ? "Any actions already dispatched continue in the provider." : "Changes already applied are not rolled back. Prefer the wizard's Cancel action when it is reachable."}</p>
                                 <div className="notice-actions">
                                     <button type="button" className="button danger" onClick={() => void controller.stop()}>
-                                        Stop setup
+                                        {dashboard ? "Close dashboard" : "Stop setup"}
                                     </button>
                                     <button type="button" className="button subtle" onClick={() => setConfirmStop(false)}>
                                         Keep running
@@ -109,8 +111,8 @@ export function ErrorView({ controller }: ErrorViewProps) {
                 {signin ? null : <div className="card">
                     <h2>Manual fallback</h2>
                     <p className="muted">
-                        If the worker cannot run, you can still start the same setup from PowerShell and complete it in your
-                        browser. The embedded view will not attach in this mode.
+                        If the worker cannot run, you can still open the same {dashboard ? "dashboard" : "setup"} from PowerShell.
+                        The embedded view will not attach in this mode.
                     </p>
                     {manualCommand ? (
                         <>
@@ -123,7 +125,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
                         <p className="muted">Select a working folder first.</p>
                     )}
                     <p className="muted tiny">
-                        <PlayIcon size={12} /> The manual command does not include a token. Setup prints the wizard URL in the
+                        <PlayIcon size={12} /> The manual command does not include a token. The host prints its URL in the
                         terminal.
                     </p>
                 </div>}

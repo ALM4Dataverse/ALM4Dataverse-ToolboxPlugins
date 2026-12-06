@@ -225,6 +225,7 @@ public sealed class WorkerMethods : IDisposable
         string? repositoryName = null,
         string? sharedRepository = null,
         string? sharedRepositoryRef = null,
+        bool dashboard = false,
         CancellationToken cancellationToken = default)
     {
         var normalizedProvider = NormalizeProvider(provider);
@@ -243,7 +244,8 @@ public sealed class WorkerMethods : IDisposable
             project,
             repositoryName,
             sharedRepository,
-            sharedRepositoryRef);
+            sharedRepositoryRef,
+            Dashboard: dashboard);
         var normalizedWorkingDirectory = ResolveWorkingDirectory(request);
 
         var (release, scriptPath) = await ResolveScriptAsync(
@@ -253,7 +255,10 @@ public sealed class WorkerMethods : IDisposable
             request.SetupScriptPath,
             cancellationToken).ConfigureAwait(false);
 
-        await NotifyAsync("setup/progress", new { stage = "start", message = "Starting the setup host…" }, cancellationToken).ConfigureAwait(false);
+        await NotifyAsync(
+            "setup/progress",
+            new { stage = "start", message = $"Starting the {(dashboard ? "dashboard" : "setup")} host…" },
+            cancellationToken).ConfigureAwait(false);
 
         var response = await _launcher.StartAsync(
             request with { WorkingDirectory = normalizedWorkingDirectory },
@@ -266,7 +271,11 @@ public sealed class WorkerMethods : IDisposable
             new
             {
                 stage = "ready",
-                message = normalizedMode == "SignIn" ? "The sign-in page is ready." : "The setup wizard is ready.",
+                message = normalizedMode == "SignIn"
+                    ? "The sign-in page is ready."
+                    : dashboard
+                        ? "The dashboard is ready."
+                        : "The setup wizard is ready.",
             },
             cancellationToken).ConfigureAwait(false);
         return response;
