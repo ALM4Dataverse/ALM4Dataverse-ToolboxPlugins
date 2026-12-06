@@ -8,7 +8,11 @@ live in the same repository.
 
 | Tool | Host | Status | Purpose |
 | --- | --- | --- | --- |
-| [ALM4Dataverse Setup](./pptb/setup/README.md) | Power Platform ToolBox Desktop | 1.0.1 | Start ALM4Dataverse setup and work through the real guided wizard inside ToolBox |
+| [ALM4Dataverse Setup and Dashboard](./pptb/setup/README.md) | Power Platform ToolBox Desktop | 1.0.1 | Set up ALM4Dataverse or open its project dashboard inside ToolBox |
+
+![Power Platform ToolBox setup and dashboard launch actions](./docs/images/setup-launcher.png)
+
+![ALM4Dataverse project dashboard preview](./docs/images/project-dashboard-preview.png)
 
 ## Repository layout
 

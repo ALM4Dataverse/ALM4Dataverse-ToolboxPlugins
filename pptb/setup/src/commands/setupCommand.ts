@@ -7,6 +7,7 @@ export interface SetupCommandOptions {
     tenantId?: string;
     ref?: string;
     port?: number;
+    dashboard?: boolean;
 }
 
 const GUID_PATTERN = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -84,6 +85,9 @@ export function buildManualSetupCommand(options: SetupCommandOptions): string {
     const script = `& "${prefix}${scriptNameFor(options.provider)}" -NoBrowser`;
 
     const args: string[] = [];
+    if (options.dashboard) {
+        args.push("-Dashboard");
+    }
     const port = validatePort(options.port);
     if (port !== undefined) {
         args.push(`-Port ${port}`);

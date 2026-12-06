@@ -10,7 +10,7 @@ import type { SetupWorker } from "../api/worker";
 import { buildSetupRequest } from "../commands/setupRequest";
 import type { SetupDraft } from "../commands/setupRequest";
 import { validateRef, validateSharedRepository, validateTenantId } from "../commands/setupCommand";
-import type { Handshake, LauncherOperationResult, Provider, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartRequest, SetupStartResult, TargetKind, Theme } from "../types";
+import type { Handshake, LauncherOperationResult, LaunchAction, Provider, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartRequest, SetupStartResult, TargetKind, Theme } from "../types";
 import {
     folderTarget,
     isSavedTargetArray,
@@ -45,8 +45,8 @@ export interface SetupController {
     loadPrerequisites(): Promise<void>;
     loadRepositories(): Promise<void>;
     signIn(): Promise<void>;
-    start(target?: SavedTarget): Promise<void>;
-    launchTarget(target: SavedTarget): Promise<void>;
+    start(target?: SavedTarget, action?: LaunchAction): Promise<void>;
+    launchTarget(target: SavedTarget, action?: LaunchAction): Promise<void>;
     toggleFavorite(id: string): Promise<void>;
     removeTarget(id: string): Promise<void>;
     stop(): Promise<void>;
@@ -66,7 +66,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const stateRef = useRef(state);
     stateRef.current = state;
-    const operationRef = useRef<"setup" | "signin">("setup");
+    const operationRef = useRef<LaunchAction | "signin">("setup");
     const mountedRef = useRef(true);
     const workerRef = useRef<SetupWorker | null>(null);
     const pollRef = useRef<number | null>(null);
@@ -485,7 +485,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 dispatch({
                     type: "error",
                     message:
-                        "This setup is running in a forwarded environment and cannot be embedded. Use the URL printed in the setup window.",
+                        `This ${operationRef.current === "dashboard" ? "dashboard" : "setup"} is running in a forwarded environment and cannot be embedded. Use the URL printed in the setup window.`,
                 });
             }
             return;
@@ -528,7 +528,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     }, [poll]);
 
     const start = useCallback(
-        async (targetOverride?: SavedTarget): Promise<void> => {
+        async (targetOverride?: SavedTarget, action: LaunchAction = "setup"): Promise<void> => {
             if (!host.isAvailable) {
                 dispatch({ type: "error", message: "Open this tool inside Power Platform ToolBox Desktop." });
                 return;
@@ -578,7 +578,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 if (setupScriptPath) {
                     draft.setupScriptPath = setupScriptPath;
                 }
-                request = buildSetupRequest(draft);
+                request = buildSetupRequest(draft, action);
                 if (!setupScriptPath && checkedReleaseTag) {
                     request.releaseTag = checkedReleaseTag;
                 }
@@ -587,9 +587,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 return;
             }
 
-            operationRef.current = "setup";
+            operationRef.current = action;
             activeWorkingDirectoryRef.current = request.workingDirectory;
-            dispatch({ type: "startRequest", operation: "setup" });
+            dispatch({ type: "startRequest", operation: action });
 
             try {
                 await host.guardClose();
@@ -858,7 +858,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     );
 
     const launchTarget = useCallback(
-        async (target: SavedTarget): Promise<void> => {
+        async (target: SavedTarget, action: LaunchAction = "setup"): Promise<void> => {
             dispatch({ type: "provider", provider: target.provider });
             dispatch({ type: "targetKind", targetKind: target.kind });
             if (target.kind === "repository" && target.repository) {
@@ -867,7 +867,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             if (target.workingDirectory) {
                 dispatch({ type: "workingDirectory", workingDirectory: target.workingDirectory });
             }
-            await start(target);
+            await start(target, action);
         },
         [start],
     );

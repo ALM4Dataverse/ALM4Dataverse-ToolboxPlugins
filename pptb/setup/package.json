@@ -2,8 +2,8 @@
     "name": "@alm4dataverse/powerplatformtoolbox-setup",
     "version": "1.0.3",
     "type": "module",
-    "displayName": "ALM4Dataverse ALM Setup Tool",
-    "description": "Plan, launch, and follow ALM4Dataverse setup with the guided wizard embedded in Power Platform ToolBox.",
+    "displayName": "ALM4Dataverse Setup and Dashboard",
+    "description": "Set up ALM4Dataverse or open the project dashboard inside Power Platform ToolBox.",
     "main": "index.html",
     "icon": "icon/alm4dataverse.svg",
     "author": "ALM4Dataverse",
@@ -14,7 +14,8 @@
         "pptb",
         "alm",
         "alm4dataverse",
-        "setup"
+        "setup",
+        "dashboard"
     ],
     "license": "MIT",
     "contributors": [

@@ -1,7 +1,7 @@
-# ALM4Dataverse ALM Setup Tool
+# ALM4Dataverse Setup and Dashboard
 
-Plan, launch, and follow [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) setup
-without leaving Power Platform ToolBox.
+Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) or open its project
+dashboard without leaving Power Platform ToolBox.
 
 ALM4Dataverse is a source-controlled application lifecycle framework for Microsoft Dataverse,
 GitHub Actions and Azure DevOps. Its setup script normally opens a local browser wizard. This tool
@@ -11,11 +11,15 @@ ToolBox tab, then keeps the result and the first-export checklist in one place.
 > **Host:** Power Platform ToolBox Desktop. The VS Code extension cannot start the native setup
 > worker or embed the loopback wizard.
 
-![ALM4Dataverse Setup launcher](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
+![Power Platform ToolBox setup and dashboard launch actions](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
+
+![Saved project actions for setup and the dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)
+
+![Upstream ALM4Dataverse project dashboard preview](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/project-dashboard-preview.png)
 
 ## Install
 
-Install **ALM4Dataverse ALM Setup Tool** from the Power Platform ToolBox marketplace. If the marketplace
+Install **ALM4Dataverse Setup and Dashboard** from the Power Platform ToolBox marketplace. If the marketplace
 listing is not visible yet, install the published package from **Debug > Install from npm** using
 `@alm4dataverse/powerplatformtoolbox-setup`.
 
@@ -40,6 +44,15 @@ consent prompt. No Dataverse connection is required in ToolBox.
 
 The embedded wizard is the real ALM4Dataverse wizard from the release you are running. The tool
 does not reimplement or reinterpret setup.
+
+## Project dashboard (preview)
+
+Choose **Dashboard** beside a saved target or **Open dashboard** for a new target. For a selected
+remote repository, the dashboard opens that repository; with a local folder, it prompts you to
+select an existing repository. The upstream dashboard uses the configured branches and environments
+to show commits, deployments, running jobs and pending approvals. It can dispatch confirmed
+EXPORT/IMPORT runs and approve pending deployments. Keep the ToolBox open while the dashboard runs.
+The dashboard is a preview feature provided by the latest ALM4Dataverse setup release.
 
 ## Saved targets and remote repositories
 
@@ -114,6 +127,9 @@ The embedded setup wizard can make real changes when you apply them:
 Nothing is applied silently. Review the wizard's preview and confirmations. ALM4Dataverse does not
 roll back a partially applied run; if setup fails or you stop it, inspect what was created before
 retrying.
+
+The dashboard can dispatch provider workflows or pipelines and approve pending deployments after
+confirmation. Stopping the dashboard does not cancel operations already dispatched to the provider.
 
 ## Security and privacy
 

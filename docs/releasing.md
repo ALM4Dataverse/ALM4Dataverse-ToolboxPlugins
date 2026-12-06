@@ -134,6 +134,27 @@ version already exists with different contents. GitHub release artifacts are upl
 3. Confirm the README and icon render in the marketplace preview.
 4. Check `npm audit --audit-level=high` and the release run are green.
 
+## Screenshot maintenance
+
+Screenshots are required product documentation, not optional release artwork. **After every change
+to the tool, inspect and refresh the screenshots in the same change** so they continue to show the
+current UI and behavior, even when the change appears non-visual. Do not merge or release a tool
+change with stale screenshots.
+
+Keep these files current and referenced from both the root and tool READMEs:
+
+- `docs/images/setup-launcher.png` — the new-project screen with both **Start setup** and
+  **Open dashboard** actions visible.
+- `docs/images/saved-target-actions.png` — a saved project showing both **Setup** and **Dashboard**.
+- `docs/images/project-dashboard-preview.png` — the upstream ALM4Dataverse demo dashboard preview.
+
+Capture the launcher images from the running Power Platform ToolBox tool or its local development
+host (`npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup`). Use representative
+demo targets, hide personal information and secrets, and make sure the relevant actions are
+readable. Refresh the upstream dashboard preview from the current ALM4Dataverse documentation when
+its UI changes. After updating the images, check their README links and descriptions in the rendered
+Markdown.
+
 ## Marketplace submission
 
 Publish and test the npm package first. Then submit the package name and up to three categories at

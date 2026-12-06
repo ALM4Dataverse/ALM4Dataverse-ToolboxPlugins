@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Add a dashboard action beside setup for saved and new project targets.
+- Run the upstream ALM4Dataverse dashboard in the embedded ToolBox host.
+
 ## 1.0.3
 
 - Select ALM4Dataverse shared repositories and versions per project, with prereleases hidden by default.

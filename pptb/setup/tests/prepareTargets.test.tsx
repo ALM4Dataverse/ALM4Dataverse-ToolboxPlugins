@@ -96,9 +96,23 @@ describe("PrepareView saved targets", () => {
         expect(screen.getByText("Saved setups")).toBeInTheDocument();
         expect(screen.getAllByText("ALM4Dataverse/ALM4Dataverse").length).toBeGreaterThan(0);
 
-        fireEvent.click(screen.getByRole("button", { name: "Start" }));
+        fireEvent.click(screen.getByRole("button", { name: "Setup" }));
 
         expect(controller.launchTarget).toHaveBeenCalledWith(controller.state.savedTargets[0]);
+    });
+
+    it("offers a dashboard action for saved and new targets", () => {
+        const controller = createController();
+        controller.state.selectedRepository = repository;
+        render(<PrepareView controller={controller} />);
+
+        const dashboardButtons = screen.getAllByRole("button", { name: "Dashboard" });
+        expect(dashboardButtons).toHaveLength(1);
+        fireEvent.click(dashboardButtons[0]!);
+        expect(controller.launchTarget).toHaveBeenCalledWith(controller.state.savedTargets[0], "dashboard");
+
+        fireEvent.click(screen.getByRole("button", { name: "Open dashboard" }));
+        expect(controller.start).toHaveBeenCalledWith(undefined, "dashboard");
     });
 
     it("shows the signed-in repository list on the default remote tab", () => {

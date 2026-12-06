@@ -31,6 +31,7 @@ function repositoryUrlFrom(controller: SetupController): string | null {
 export function DoneView({ controller }: DoneViewProps) {
     const { state } = controller;
     const handshake = state.handshake;
+    const dashboard = state.operation === "dashboard";
     const result = state.result ?? handshake?.result ?? null;
     const cancelled = handshake?.cancelled === true;
     const failed = Boolean(handshake?.error) || (!cancelled && Boolean(state.error));
@@ -38,23 +39,33 @@ export function DoneView({ controller }: DoneViewProps) {
     const provider = result?.provider ?? handshake?.provider ?? state.provider;
 
     const unverified = !handshake && !result;
-    const title = cancelled
-        ? "Setup was cancelled"
-        : failed
-          ? "Setup stopped"
-          : unverified
-            ? "Setup finished"
-            : result?.applied === false
-              ? "Setup finished without applying changes"
-              : "Setup is ready for the first export";
+    const title = dashboard
+        ? cancelled
+            ? "Dashboard was closed"
+            : failed
+              ? "Dashboard stopped"
+              : "Dashboard closed"
+        : cancelled
+          ? "Setup was cancelled"
+          : failed
+            ? "Setup stopped"
+            : unverified
+              ? "Setup finished"
+              : result?.applied === false
+                ? "Setup finished without applying changes"
+                : "Setup is ready for the first export";
 
-    const description = cancelled
-        ? "No further action is needed. You can start setup again when you are ready."
-        : failed
-          ? handshake?.error ?? state.error ?? "The setup process ended unexpectedly. Review the setup window for details."
-          : unverified
-            ? "The setup window closed cleanly. This setup version did not report a result; review the repository and use the checklist below."
-            : "The wizard has closed. Use the checklist below to move from setup to the first export, build and test deployment.";
+    const description = dashboard
+        ? failed
+            ? handshake?.error ?? state.error ?? "The dashboard process ended unexpectedly. Review the dashboard for details."
+            : "The dashboard session has ended. Any actions already dispatched continue in the provider."
+        : cancelled
+          ? "No further action is needed. You can start setup again when you are ready."
+          : failed
+            ? handshake?.error ?? state.error ?? "The setup process ended unexpectedly. Review the setup window for details."
+            : unverified
+              ? "The setup window closed cleanly. This setup version did not report a result; review the repository and use the checklist below."
+              : "The wizard has closed. Use the checklist below to move from setup to the first export, build and test deployment.";
 
     return (
         <section className="view done-view" aria-labelledby="done-title">
@@ -69,7 +80,7 @@ export function DoneView({ controller }: DoneViewProps) {
                 </div>
             </div>
 
-            {!handshake && !result ? (
+            {!dashboard && !handshake && !result ? (
                 <div className="notice info">
                     <AlertIcon size={16} />
                     <div>
@@ -91,13 +102,13 @@ export function DoneView({ controller }: DoneViewProps) {
                     <strong>{provider === "github" ? "GitHub Actions" : "Azure DevOps"}</strong>
                 </div>
                 <div className="summary-card">
-                    <span className="eyebrow">Setup version</span>
+                    <span className="eyebrow">{dashboard ? "ALM4Dataverse version" : "Setup version"}</span>
                     <strong>{handshake?.setupVersion ?? state.setup?.setupVersion ?? state.release?.version ?? "Unknown"}</strong>
                 </div>
-                <div className="summary-card">
+                {!dashboard ? <div className="summary-card">
                     <span className="eyebrow">Applied</span>
                     <strong>{result?.applied === true ? "Yes" : result?.applied === false ? "No" : "Unknown"}</strong>
-                </div>
+                </div> : null}
                 <div className="summary-card">
                     <span className="eyebrow">Repository</span>
                     {repositoryUrl ? (
@@ -117,7 +128,7 @@ export function DoneView({ controller }: DoneViewProps) {
                 </div>
             ) : null}
 
-            {!cancelled && !failed ? (
+            {!dashboard && !cancelled && !failed ? (
                 <div className="card checklist-card">
                     <div className="section-heading">
                         <div>
@@ -131,10 +142,10 @@ export function DoneView({ controller }: DoneViewProps) {
 
             <div className="done-actions">
                 <button type="button" className="button primary" onClick={() => void controller.reset()}>
-                    Start another setup
+                    {dashboard ? "Open dashboard again" : "Start another setup"}
                 </button>
-                <button type="button" className="button subtle" onClick={() => void controller.openExternal(SETUP_DOCS)}>
-                    <ExternalIcon size={14} /> Setup guide
+                <button type="button" className="button subtle" onClick={() => void controller.openExternal(dashboard ? `${SETUP_DOCS}#project-dashboard-preview` : SETUP_DOCS)}>
+                    <ExternalIcon size={14} /> {dashboard ? "Dashboard guide" : "Setup guide"}
                 </button>
             </div>
         </section>

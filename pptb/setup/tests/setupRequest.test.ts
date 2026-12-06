@@ -21,6 +21,24 @@ const azdoRepository: RepositorySummary = {
 };
 
 describe("buildSetupRequest", () => {
+    it("requests the dashboard mode", () => {
+        const request = buildSetupRequest(
+            {
+                provider: "github",
+                targetKind: "repository",
+                workingDirectory: "",
+                repository: githubRepository,
+                tenantId: "",
+                ref: "",
+                port: null,
+            },
+            "dashboard",
+        );
+
+        expect(request.dashboard).toBe(true);
+        expect(request.repositoryFullName).toBe("ALM4Dataverse/ALM4Dataverse");
+    });
+
     it("targets a GitHub repository without a checkout folder", () => {
         const request = buildSetupRequest({
             provider: "github",

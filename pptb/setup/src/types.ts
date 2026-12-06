@@ -1,5 +1,7 @@
 export type Provider = "github" | "azdo";
 
+export type LaunchAction = "setup" | "dashboard";
+
 export type Phase = "prepare" | "starting" | "setup" | "done" | "error";
 
 export type TargetKind = "folder" | "repository";
@@ -105,6 +107,7 @@ export interface SetupStartRequest {
     organization?: string;
     project?: string;
     repositoryName?: string;
+    dashboard?: boolean;
 }
 
 export interface SetupStartResult {

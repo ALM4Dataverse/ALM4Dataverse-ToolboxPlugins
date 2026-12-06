@@ -134,11 +134,11 @@ export function PrepareView({ controller }: PrepareViewProps) {
             <div className="notice warning setup-safety">
                 <AlertIcon />
                 <div>
-                    <strong>What setup can change</strong>
+                    <strong>What these actions can do</strong>
                     <p>
-                        The embedded wizard can create repositories, app registrations, secrets, environments and commits,
-                        and can add application users to Dataverse. Nothing is applied until you review and confirm inside
-                        the wizard.
+                        Setup can create repositories, app registrations, secrets, environments and commits, and add
+                        application users to Dataverse. The dashboard can trigger confirmed EXPORT/IMPORT runs and approve
+                        pending deployments. Review each confirmation before continuing.
                     </p>
                 </div>
             </div>
@@ -189,7 +189,10 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                             <TrashIcon size={14} />
                                         </button>
                                         <button type="button" className="button primary small-button" disabled={state.isStarting} onClick={() => launch(target)}>
-                                            <PlayIcon size={13} /> Start
+                                            <PlayIcon size={13} /> Setup
+                                        </button>
+                                        <button type="button" className="button subtle small-button" title="Open the project dashboard preview" disabled={state.isStarting} onClick={() => void controller.launchTarget(target, "dashboard")}>
+                                            Dashboard
                                         </button>
                                     </div>
                                 </article>
@@ -203,7 +206,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="section-heading">
                     <div>
                         <h2 id="new-setup-title">Start a new setup</h2>
-                        <p className="muted">Choose a local folder or an existing remote repository.</p>
+                        <p className="muted">Choose a local folder or existing repository, then start setup or open the project dashboard.</p>
                     </div>
                 </div>
 
@@ -213,7 +216,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 </div>
 
                 <div className="form-section">
-                    <div className="field-label">Setup target</div>
+                    <div className="field-label">Project target</div>
                     <div className="target-tabs" role="tablist" aria-label="Setup target type">
                         {targetKindButton("folder", "Local folder", FolderIcon)}
                         {targetKindButton("repository", "Remote repository", GlobeIcon)}
@@ -595,10 +598,15 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             </span>
                         )}
                     </div>
-                    <button type="button" className="button primary large" disabled={!canStart} onClick={() => void controller.start()}>
-                        <PlayIcon size={16} />
-                        Start setup
-                    </button>
+                    <div className="start-actions">
+                        <button type="button" className="button primary large" disabled={!canStart} onClick={() => void controller.start()}>
+                            <PlayIcon size={16} />
+                            Start setup
+                        </button>
+                        <button type="button" className="button subtle large" title="Open the project dashboard preview" disabled={!canStart} onClick={() => void controller.start(undefined, "dashboard")}>
+                            Open dashboard
+                        </button>
+                    </div>
                 </div>
             </section>
         </section>

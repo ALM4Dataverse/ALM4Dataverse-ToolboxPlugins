@@ -78,6 +78,7 @@ export function SetupView({ controller }: SetupViewProps) {
     const rawVersion = state.handshake?.setupVersion ?? state.setup?.setupVersion ?? state.release?.version ?? "unknown";
     const version = rawVersion.replace(/^v/i, "");
     const signin = state.operation === "signin";
+    const dashboard = state.operation === "dashboard";
     const providerLabel = state.provider === "github" ? "GitHub Actions" : "Azure DevOps";
     const ProviderIcon = state.provider === "github" ? GitHubIcon : AzureDevOpsIcon;
 
@@ -91,13 +92,13 @@ export function SetupView({ controller }: SetupViewProps) {
     };
 
     return (
-        <section className="view setup-view" aria-label="ALM4Dataverse setup wizard">
+        <section className="view setup-view" aria-label={`ALM4Dataverse ${dashboard ? "dashboard" : "setup wizard"}`}>
             <div className="wizard-shell">
                 <header className="app-header setup-header">
                     <div className="brand">
                         <img className="brand-logo" src="./logo.png" alt="ALM4Dataverse" />
                         <span className="brand-text">
-                            <span>{signin ? "Connect" : "Setup"}</span>
+                            <span>{signin ? "Connect" : dashboard ? "Dashboard" : "Setup"}</span>
                         </span>
                     </div>
 
@@ -115,10 +116,10 @@ export function SetupView({ controller }: SetupViewProps) {
                     </div>
 
                     <div className="header-actions setup-header-actions">
-                        <button type="button" className="icon-button" onClick={reload} title="Reload the wizard" aria-label="Reload the wizard">
+                        <button type="button" className="icon-button" onClick={reload} title={`Reload the ${dashboard ? "dashboard" : "wizard"}`} aria-label={`Reload the ${dashboard ? "dashboard" : "wizard"}`}>
                             <RefreshIcon />
                         </button>
-                        <button type="button" className="icon-button" onClick={() => void controller.openExternal(SETUP_DOCS)} title="Open the setup guide" aria-label="Open the setup guide">
+                        <button type="button" className="icon-button" onClick={() => void controller.openExternal(dashboard ? `${SETUP_DOCS}#project-dashboard-preview` : SETUP_DOCS)} title={dashboard ? "Open the dashboard guide" : "Open the setup guide"} aria-label={dashboard ? "Open the dashboard guide" : "Open the setup guide"}>
                             <InfoIcon />
                         </button>
                         <button
@@ -144,15 +145,17 @@ export function SetupView({ controller }: SetupViewProps) {
                     <div className="notice danger stop-banner">
                         <AlertIcon />
                         <div>
-                            <strong>{signin ? "Stop connecting?" : "Stop setup?"}</strong>
+                            <strong>{signin ? "Stop connecting?" : dashboard ? "Close the dashboard?" : "Stop setup?"}</strong>
                             <p>
                                 {signin
                                     ? "No setup changes are made during sign-in. You can safely stop and return to your setups."
-                                    : "Stopping now can leave resources partially created. ALM4Dataverse does not roll back changes from a stopped run. If possible, use the wizard's own Cancel action instead."}
+                                    : dashboard
+                                      ? "Stop the dashboard host when you are finished. Any actions already dispatched continue in the provider."
+                                      : "Stopping now can leave resources partially created. ALM4Dataverse does not roll back changes from a stopped run. If possible, use the wizard's own Cancel action instead."}
                             </p>
                             <div className="notice-actions">
                                 <button type="button" className="button danger" onClick={() => void controller.stop()}>
-                                    Stop setup
+                                    {dashboard ? "Close dashboard" : "Stop setup"}
                                 </button>
                                 <button type="button" className="button subtle" onClick={() => setConfirmStop(false)}>
                                     Keep running
@@ -166,7 +169,7 @@ export function SetupView({ controller }: SetupViewProps) {
                     <iframe
                         ref={iframeRef}
                         src={target.url}
-                        title="ALM4Dataverse setup wizard"
+                        title={`ALM4Dataverse ${dashboard ? "project dashboard" : "setup wizard"}`}
                         className="wizard-frame"
                         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads"
                         allow="clipboard-write"
@@ -179,13 +182,13 @@ export function SetupView({ controller }: SetupViewProps) {
                     {!loaded ? (
                         <div className="wizard-loading">
                             <span className="spinner large" aria-hidden />
-                            <span>{signin ? "Loading the sign-in page…" : "Loading the setup wizard…"}</span>
+                            <span>{signin ? "Loading the sign-in page…" : `Loading the ${dashboard ? "dashboard" : "setup wizard"}…`}</span>
                         </div>
                     ) : null}
                 </div>
 
                 <div className="wizard-footer">
-                    <span>{signin ? "Finish sign-in to return to your setups." : "Setup is running in the setup worker. Keep this tool open while you work."}</span>
+                    <span>{signin ? "Finish sign-in to return to your setups." : `${dashboard ? "Dashboard" : "Setup"} is running in the setup worker. Keep this tool open while you work.`}</span>
                     <div className="footer-actions">
                         <span className={`connection-state${connected ? " connected" : ""}`}>
                             <span className="dot" aria-hidden />
@@ -193,7 +196,7 @@ export function SetupView({ controller }: SetupViewProps) {
                         </span>
                         {!confirmStop ? (
                             <button type="button" className="link-button danger" onClick={() => setConfirmStop(true)}>
-                                {signin ? "Stop connecting" : "Stop setup"}
+                                {signin ? "Stop connecting" : dashboard ? "Close dashboard" : "Stop setup"}
                             </button>
                         ) : null}
                     </div>
