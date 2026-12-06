@@ -9,8 +9,8 @@ import { createSetupWorker, describeWorkerError } from "../api/worker";
 import type { SetupWorker } from "../api/worker";
 import { buildSetupRequest } from "../commands/setupRequest";
 import type { SetupDraft } from "../commands/setupRequest";
-import { validateTenantId } from "../commands/setupCommand";
-import type { Handshake, LauncherOperationResult, Provider, RepositorySummary, SavedTarget, SetupResult, SetupStartRequest, SetupStartResult, TargetKind, Theme } from "../types";
+import { validateRef, validateSharedRepository, validateTenantId } from "../commands/setupCommand";
+import type { Handshake, LauncherOperationResult, Provider, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartRequest, SetupStartResult, TargetKind, Theme } from "../types";
 import {
     folderTarget,
     isSavedTargetArray,
@@ -38,6 +38,11 @@ export interface SetupController {
     setTenantId(value: string): void;
     setRef(value: string): void;
     setPort(value: number | null): void;
+    setSharedRepository(repository: string): void;
+    setSharedRepositoryRef(ref: string): void;
+    setShowPrereleases(show: boolean): void;
+    loadSharedVersions(): Promise<void>;
+    loadPrerequisites(): Promise<void>;
     loadRepositories(): Promise<void>;
     signIn(): Promise<void>;
     start(target?: SavedTarget): Promise<void>;
@@ -69,6 +74,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const activeWorkingDirectoryRef = useRef("");
     const repositoryLoadKeyRef = useRef<string | null>(null);
     const repositoryRequestRef = useRef(0);
+    const sharedReleaseRequestRef = useRef(0);
+    const prerequisiteRequestRef = useRef(0);
+    const sourceConfigurationRequestRef = useRef(0);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -132,6 +140,168 @@ export function useSetupController(hostOverride?: Host): SetupController {
         };
     }, [host]);
 
+    const localScriptFor = useCallback(
+        async (provider: Provider): Promise<string | undefined> => {
+            const localSetupScripts = await host.getSetting<Partial<Record<Provider, string>>>("localSetupScripts");
+            return localSetupScripts?.[provider] ?? (await host.getSetting<string>("localSetupScriptPath"));
+        },
+        [host],
+    );
+
+    const loadPrerequisitesFor = useCallback(
+        async (provider: Provider): Promise<void> => {
+            const requestId = ++prerequisiteRequestRef.current;
+            dispatch({ type: "prerequisiteCheckStart" });
+            let worker: SetupWorker | null = null;
+            try {
+                const setupScriptPath = await localScriptFor(provider);
+                worker = await createSetupWorker(host, () => undefined);
+                const result: SetupPrerequisiteCheck = await worker.checkPrerequisites(
+                    provider,
+                    undefined,
+                    setupScriptPath,
+                );
+                if (mountedRef.current && prerequisiteRequestRef.current === requestId) {
+                    dispatch({ type: "prerequisiteCheck", result });
+                }
+            } catch (error) {
+                if (mountedRef.current && prerequisiteRequestRef.current === requestId) {
+                    dispatch({
+                        type: "prerequisiteCheckError",
+                        message: describeWorkerError(error),
+                    });
+                }
+            } finally {
+                try {
+                    await worker?.dispose();
+                } catch {
+                    // Best effort.
+                }
+            }
+        },
+        [host, localScriptFor],
+    );
+
+    const loadPrerequisites = useCallback(async (): Promise<void> => {
+        await loadPrerequisitesFor(stateRef.current.provider);
+    }, [loadPrerequisitesFor]);
+
+    useEffect(() => {
+        if (!host.isAvailable || !host.isDesktop) {
+            return;
+        }
+        void loadPrerequisites();
+    }, [host.isAvailable, host.isDesktop, loadPrerequisites, state.provider]);
+
+    const loadSharedVersions = useCallback(async (): Promise<void> => {
+        const current = stateRef.current;
+        const { provider, sharedRepository } = current;
+        const requestId = ++sharedReleaseRequestRef.current;
+        const repositoryPattern =
+            provider === "github" ? /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/ : /^[^/\\\x00-\x1f]{1,200}$/;
+        if (!repositoryPattern.test(sharedRepository.trim())) {
+            dispatch({ type: "sourceReleases", releases: [] });
+            return;
+        }
+        const organization =
+            current.targetKind === "folder"
+                ? current.sourceConfiguration?.targetOrganization
+                : current.selectedRepository?.organization;
+        const project =
+            current.targetKind === "folder"
+                ? current.sourceConfiguration?.targetProject
+                : current.selectedRepository?.project;
+        if (provider === "azdo" && (!organization || !project)) {
+            dispatch({ type: "sourceReleases", releases: [] });
+            return;
+        }
+        dispatch({ type: "sourceReleasesStart" });
+        let worker: SetupWorker | null = null;
+        try {
+            worker = await createSetupWorker(host, () => undefined);
+            const setupScriptPath = await localScriptFor(provider);
+            const releases: ReleaseOption[] = await worker.listSharedVersions(
+                provider,
+                sharedRepository.trim(),
+                organization ?? undefined,
+                project ?? undefined,
+                validateTenantIdQuietly(current.tenantId) || undefined,
+                setupScriptPath,
+            );
+            if (releases.length === 0) {
+                throw new Error(`No versions were found for the shared repository '${sharedRepository.trim()}'.`);
+            }
+            if (mountedRef.current && sharedReleaseRequestRef.current === requestId) {
+                dispatch({ type: "sourceReleases", releases });
+            }
+        } catch (error) {
+            if (mountedRef.current && sharedReleaseRequestRef.current === requestId) {
+                dispatch({ type: "sourceReleasesError", message: describeWorkerError(error) });
+            }
+        } finally {
+            try {
+                await worker?.dispose();
+            } catch {
+                // Best effort.
+            }
+        }
+    }, [host, localScriptFor]);
+
+    useEffect(() => {
+        void loadSharedVersions();
+    }, [
+        loadSharedVersions,
+        state.provider,
+        state.sharedRepository,
+        state.tenantId,
+        state.targetKind,
+        state.selectedRepository?.organization,
+        state.selectedRepository?.project,
+        state.sourceConfiguration?.targetOrganization,
+        state.sourceConfiguration?.targetProject,
+    ]);
+
+    const inspectSharedSource = useCallback(
+        async (workingDirectory: string): Promise<void> => {
+            const requestId = ++sourceConfigurationRequestRef.current;
+            let worker: SetupWorker | null = null;
+            try {
+                worker = await createSetupWorker(host, () => undefined);
+                const configuration = await worker.readSharedSourceConfiguration(workingDirectory);
+                if (mountedRef.current && sourceConfigurationRequestRef.current === requestId) {
+                    dispatch({
+                        type: "sourceConfiguration",
+                        directory: workingDirectory,
+                        configuration,
+                        error: null,
+                    });
+                }
+            } catch (error) {
+                if (mountedRef.current && sourceConfigurationRequestRef.current === requestId) {
+                    dispatch({
+                        type: "sourceConfiguration",
+                        directory: workingDirectory,
+                        configuration: null,
+                        error: describeWorkerError(error),
+                    });
+                }
+            } finally {
+                try {
+                    await worker?.dispose();
+                } catch {
+                    // Best effort.
+                }
+            }
+        },
+        [host],
+    );
+
+    useEffect(() => {
+        if (state.targetKind === "folder" && state.workingDirectory) {
+            void inspectSharedSource(state.workingDirectory);
+        }
+    }, [inspectSharedSource, state.targetKind, state.workingDirectory]);
+
     const persistTargets = useCallback(
         async (targets: SavedTarget[]): Promise<void> => {
             dispatch({ type: "savedTargets", targets });
@@ -181,14 +351,6 @@ export function useSetupController(hostOverride?: Host): SetupController {
             dispatch({ type: "finish", result, handshake });
         },
         [releaseGuard, stopPolling],
-    );
-
-    const localScriptFor = useCallback(
-        async (provider: Provider): Promise<string | undefined> => {
-            const localSetupScripts = await host.getSetting<Partial<Record<Provider, string>>>("localSetupScripts");
-            return localSetupScripts?.[provider] ?? (await host.getSetting<string>("localSetupScriptPath"));
-        },
-        [host],
     );
 
     const loadRepositoriesInternal = useCallback(
@@ -387,6 +549,18 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 targetKind === "folder" ? (targetOverride?.workingDirectory ?? current.workingDirectory) : "";
             const repository = targetKind === "repository" ? (targetOverride?.repository ?? current.selectedRepository) : null;
             const setupScriptPath = await localScriptFor(provider);
+            const sharedRepository =
+                provider === current.provider
+                    ? current.sharedRepository
+                    : provider === "github"
+                      ? "ALM4Dataverse/ALM4Dataverse"
+                      : "ALM4Dataverse";
+            const sharedRepositoryRef =
+                provider === current.provider ? current.sharedRepositoryRef : "stable";
+            const checkedReleaseTag =
+                current.prerequisiteCheck?.provider === provider
+                    ? current.prerequisiteCheck.setupReleaseTag
+                    : undefined;
 
             let request: SetupStartRequest;
             try {
@@ -398,11 +572,16 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     tenantId: current.tenantId,
                     ref: current.ref,
                     port: current.port,
+                    sharedRepository,
+                    sharedRepositoryRef,
                 };
                 if (setupScriptPath) {
                     draft.setupScriptPath = setupScriptPath;
                 }
                 request = buildSetupRequest(draft);
+                if (!setupScriptPath && checkedReleaseTag) {
+                    request.releaseTag = checkedReleaseTag;
+                }
             } catch (error) {
                 dispatch({ type: "error", message: error instanceof Error ? error.message : "The setup options are invalid." });
                 return;
@@ -427,6 +606,41 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 });
                 workerRef.current = worker;
 
+                if (
+                    targetKind === "folder" &&
+                    workingDirectory &&
+                    (current.sourceConfigurationDirectory !== workingDirectory ||
+                        (!current.sourceConfiguration && !current.sourceConfigurationError))
+                ) {
+                    const configuration = await worker.readSharedSourceConfiguration(workingDirectory);
+                    if (mountedRef.current) {
+                        dispatch({
+                            type: "sourceConfiguration",
+                            directory: workingDirectory,
+                            configuration,
+                            error: null,
+                        });
+                    }
+                    const configuredProvider = configuration.provider?.toLowerCase();
+                    const providerMatches =
+                        !configuredProvider ||
+                        (provider === "github"
+                            ? configuredProvider === "github"
+                            : configuredProvider === "azdo" || configuredProvider === "azure devops");
+                    if (configuration.exists) {
+                        request.sharedRepository = validateSharedRepository(
+                            provider,
+                            providerMatches && configuration.repository
+                                ? configuration.repository
+                                : provider === "github"
+                                  ? "ALM4Dataverse/ALM4Dataverse"
+                                  : "ALM4Dataverse",
+                        );
+                        request.sharedRepositoryRef =
+                            (providerMatches && configuration.ref ? validateRef(configuration.ref) : "") || "stable";
+                    }
+                }
+
                 const release = setupScriptPath
                     ? {
                           version: "local",
@@ -437,7 +651,10 @@ export function useSetupController(hostOverride?: Host): SetupController {
                           sha256: "local-source",
                           publishedAt: null,
                       }
-                    : await worker.resolveRelease(provider);
+                    : await worker.resolveRelease(provider, request.releaseTag);
+                if (!setupScriptPath) {
+                    request.releaseTag = release.tag;
+                }
                 if (mountedRef.current) {
                     dispatch({ type: "release", release });
                 }
@@ -458,6 +675,8 @@ export function useSetupController(hostOverride?: Host): SetupController {
                             ...planFromState(current),
                             provider,
                             workingDirectory: setup.workingDirectory,
+                            sharedRepository: request.sharedRepository,
+                            sharedRepositoryRef: request.sharedRepositoryRef,
                         });
                     } else if (repository) {
                         await saveUsedTarget(repositoryTarget(provider, repository));
@@ -701,6 +920,11 @@ export function useSetupController(hostOverride?: Host): SetupController {
         setTenantId: (tenantId) => dispatch({ type: "tenantId", tenantId }),
         setRef: (ref) => dispatch({ type: "ref", ref }),
         setPort: (port) => dispatch({ type: "port", port }),
+        setSharedRepository: (repository) => dispatch({ type: "sharedRepository", repository }),
+        setSharedRepositoryRef: (ref) => dispatch({ type: "sharedRepositoryRef", ref }),
+        setShowPrereleases: (show) => dispatch({ type: "showPrereleases", show }),
+        loadSharedVersions,
+        loadPrerequisites,
         loadRepositories,
         signIn,
         start,

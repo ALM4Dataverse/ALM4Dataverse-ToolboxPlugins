@@ -1,5 +1,5 @@
 import type { Provider, RepositorySummary, SetupStartRequest, TargetKind } from "../types";
-import { validatePort, validateRef, validateTenantId } from "./setupCommand";
+import { validatePort, validateRef, validateSharedRepository, validateTenantId } from "./setupCommand";
 
 export interface SetupDraft {
     provider: Provider;
@@ -9,6 +9,9 @@ export interface SetupDraft {
     tenantId: string;
     ref: string;
     port: number | null;
+    sharedRepository?: string;
+    sharedRepositoryRef?: string;
+    releaseTag?: string;
     setupScriptPath?: string;
 }
 
@@ -38,12 +41,26 @@ export function buildSetupRequest(draft: SetupDraft): SetupStartRequest {
     if (ref) {
         request.ref = ref;
     }
+    const sharedRepository = validateSharedRepository(draft.provider, draft.sharedRepository ?? "");
+    if (sharedRepository) {
+        request.sharedRepository = sharedRepository;
+    }
+    const sharedRepositoryRef = validateRef(draft.sharedRepositoryRef ?? "");
+    if (sharedRepositoryRef && !sharedRepository) {
+        throw new Error("Enter a shared source repository before setting its ref.");
+    }
+    if (sharedRepositoryRef) {
+        request.sharedRepositoryRef = sharedRepositoryRef;
+    }
     const port = validatePort(draft.port);
     if (port !== undefined) {
         request.port = port;
     }
     if (draft.setupScriptPath) {
         request.setupScriptPath = draft.setupScriptPath;
+    }
+    if (draft.releaseTag) {
+        request.releaseTag = draft.releaseTag;
     }
 
     if (targetKind === "repository" && repository) {

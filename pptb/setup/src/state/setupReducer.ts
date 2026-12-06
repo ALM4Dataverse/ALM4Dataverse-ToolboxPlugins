@@ -1,11 +1,13 @@
 import type { WizardTarget } from "../api/wizardUrl";
-import type { Handshake, LauncherOperationResult, Phase, Provider, ReleaseInfo, RepositorySummary, SavedTarget, SetupResult, SetupStartResult, SetupStatus, TargetKind, Theme } from "../types";
+import type { Handshake, LauncherOperationResult, Phase, Provider, ReleaseInfo, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartResult, SetupStatus, TargetKind, Theme, SharedSourceConfiguration } from "../types";
 
 export interface LastPlan {
     provider: Provider;
     workingDirectory: string;
     tenantId: string;
     ref: string;
+    sharedRepository?: string;
+    sharedRepositoryRef?: string;
 }
 
 export interface SetupState {
@@ -18,6 +20,9 @@ export interface SetupState {
     repositoryList: LauncherOperationResult | null;
     repositoryListLoading: boolean;
     repositoryListError: string | null;
+    prerequisiteCheck: SetupPrerequisiteCheck | null;
+    prerequisiteCheckLoading: boolean;
+    prerequisiteCheckError: string | null;
     savedTargets: SavedTarget[];
     signInAccount: string | null;
     operation: "setup" | "signin";
@@ -25,6 +30,16 @@ export interface SetupState {
     ref: string;
     port: number | null;
     release: ReleaseInfo | null;
+    sharedRepository: string;
+    sharedRepositoryRef: string;
+    sourceConfiguration: SharedSourceConfiguration | null;
+    sourceConfigurationDirectory: string;
+    sourceConfigurationLoading: boolean;
+    sourceConfigurationError: string | null;
+    sourceReleases: ReleaseOption[];
+    sourceReleasesLoading: boolean;
+    sourceReleasesError: string | null;
+    showPrereleases: boolean;
     progressStage: string;
     progressMessage: string;
     setup: SetupStartResult | null;
@@ -47,11 +62,21 @@ export type SetupAction =
     | { type: "repositoryListStart" }
     | { type: "repositoryList"; result: LauncherOperationResult }
     | { type: "repositoryListError"; message: string }
+    | { type: "prerequisiteCheckStart" }
+    | { type: "prerequisiteCheck"; result: SetupPrerequisiteCheck }
+    | { type: "prerequisiteCheckError"; message: string }
     | { type: "savedTargets"; targets: SavedTarget[] }
     | { type: "signInFinished"; account: string | null }
     | { type: "tenantId"; tenantId: string }
     | { type: "ref"; ref: string }
     | { type: "port"; port: number | null }
+    | { type: "sharedRepository"; repository: string }
+    | { type: "sharedRepositoryRef"; ref: string }
+    | { type: "sourceConfiguration"; directory: string; configuration: SharedSourceConfiguration | null; error: string | null }
+    | { type: "sourceReleasesStart" }
+    | { type: "sourceReleases"; releases: ReleaseOption[] }
+    | { type: "sourceReleasesError"; message: string }
+    | { type: "showPrereleases"; show: boolean }
     | { type: "restorePlan"; plan: LastPlan }
     | { type: "startRequest"; operation: "setup" | "signin" }
     | { type: "progress"; stage: string; message: string }
@@ -74,6 +99,9 @@ export const initialState: SetupState = {
     repositoryList: null,
     repositoryListLoading: false,
     repositoryListError: null,
+    prerequisiteCheck: null,
+    prerequisiteCheckLoading: false,
+    prerequisiteCheckError: null,
     savedTargets: [],
     signInAccount: null,
     operation: "setup",
@@ -81,6 +109,16 @@ export const initialState: SetupState = {
     ref: "",
     port: null,
     release: null,
+    sharedRepository: "ALM4Dataverse/ALM4Dataverse",
+    sharedRepositoryRef: "stable",
+    sourceConfiguration: null,
+    sourceConfigurationDirectory: "",
+    sourceConfigurationLoading: false,
+    sourceConfigurationError: null,
+    sourceReleases: [],
+    sourceReleasesLoading: false,
+    sourceReleasesError: null,
+    showPrereleases: false,
     progressStage: "",
     progressMessage: "",
     setup: null,
@@ -112,8 +150,35 @@ export function isLastPlan(value: unknown): value is LastPlan {
         (record["provider"] === "github" || record["provider"] === "azdo") &&
         typeof record["workingDirectory"] === "string" &&
         typeof record["tenantId"] === "string" &&
-        typeof record["ref"] === "string"
+        typeof record["ref"] === "string" &&
+        (record["sharedRepository"] === undefined || typeof record["sharedRepository"] === "string") &&
+        (record["sharedRepositoryRef"] === undefined || typeof record["sharedRepositoryRef"] === "string")
     );
+}
+
+function defaultSharedRepository(provider: Provider): string {
+    return provider === "github" ? "ALM4Dataverse/ALM4Dataverse" : "ALM4Dataverse";
+}
+
+function configurationMatchesProvider(configuration: SharedSourceConfiguration | null, provider: Provider): boolean {
+    if (!configuration?.provider) {
+        return true;
+    }
+    const configuredProvider = configuration.provider.toLowerCase();
+    return provider === "github"
+        ? configuredProvider === "github"
+        : configuredProvider === "azdo" || configuredProvider === "azure devops";
+}
+
+function sourceDefaults(state: SetupState, provider: Provider): Pick<SetupState, "sharedRepository" | "sharedRepositoryRef"> {
+    const configuration = state.sourceConfiguration;
+    if (configuration && configurationMatchesProvider(configuration, provider)) {
+        return {
+            sharedRepository: configuration.repository || defaultSharedRepository(provider),
+            sharedRepositoryRef: configuration.ref || "stable",
+        };
+    }
+    return { sharedRepository: defaultSharedRepository(provider), sharedRepositoryRef: "stable" };
 }
 
 export function setupReducer(state: SetupState, action: SetupAction): SetupState {
@@ -127,11 +192,42 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 selectedRepository: null,
                 repositoryList: null,
                 repositoryListError: null,
+                prerequisiteCheck: null,
+                prerequisiteCheckLoading: false,
+                prerequisiteCheckError: null,
+                ...sourceDefaults(state, action.provider),
+                sourceReleases: [],
+                sourceReleasesLoading: false,
+                sourceReleasesError: null,
             };
         case "targetKind":
-            return { ...state, targetKind: action.targetKind, selectedRepository: null };
+            return {
+                ...state,
+                targetKind: action.targetKind,
+                selectedRepository: null,
+                sharedRepository: defaultSharedRepository(state.provider),
+                sharedRepositoryRef: "stable",
+                sourceConfiguration: null,
+                sourceConfigurationDirectory: "",
+                sourceConfigurationLoading: action.targetKind === "folder" && Boolean(state.workingDirectory),
+                sourceConfigurationError: null,
+                sourceReleases: [],
+                sourceReleasesLoading: false,
+                sourceReleasesError: null,
+            };
         case "workingDirectory":
-            return { ...state, workingDirectory: action.workingDirectory };
+            return {
+                ...state,
+                workingDirectory: action.workingDirectory,
+                sharedRepository: defaultSharedRepository(state.provider),
+                sharedRepositoryRef: "stable",
+                sourceConfiguration: null,
+                sourceConfigurationDirectory: "",
+                sourceConfigurationLoading: Boolean(action.workingDirectory),
+                sourceConfigurationError: null,
+                sourceReleases: [],
+                sourceReleasesError: null,
+            };
         case "repositorySelection":
             return { ...state, selectedRepository: action.repository };
         case "repositoryListStart":
@@ -149,6 +245,12 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
             };
         case "repositoryListError":
             return { ...state, repositoryListLoading: false, repositoryListError: action.message };
+        case "prerequisiteCheckStart":
+            return { ...state, prerequisiteCheck: null, prerequisiteCheckLoading: true, prerequisiteCheckError: null };
+        case "prerequisiteCheck":
+            return { ...state, prerequisiteCheck: action.result, prerequisiteCheckLoading: false, prerequisiteCheckError: null };
+        case "prerequisiteCheckError":
+            return { ...state, prerequisiteCheck: null, prerequisiteCheckLoading: false, prerequisiteCheckError: action.message };
         case "savedTargets":
             return { ...state, savedTargets: action.targets };
         case "signInFinished":
@@ -171,13 +273,51 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
             return { ...state, ref: action.ref };
         case "port":
             return { ...state, port: action.port };
+        case "sharedRepository":
+            return { ...state, sharedRepository: action.repository, sourceReleases: [], sourceReleasesError: null };
+        case "sharedRepositoryRef":
+            return { ...state, sharedRepositoryRef: action.ref };
+        case "sourceConfiguration":
+            return {
+                ...state,
+                sourceConfiguration: action.configuration,
+                sourceConfigurationDirectory: action.directory,
+                sourceConfigurationLoading: false,
+                sourceConfigurationError: action.error,
+                ...(state.workingDirectory === action.directory
+                    ? action.configuration && configurationMatchesProvider(action.configuration, state.provider)
+                        ? {
+                              sharedRepository: action.configuration.repository || defaultSharedRepository(state.provider),
+                              sharedRepositoryRef: action.configuration.ref || "stable",
+                          }
+                        : action.configuration
+                          ? {
+                              sharedRepository: defaultSharedRepository(state.provider),
+                              sharedRepositoryRef: "stable",
+                            }
+                          : {}
+                    : {}),
+            };
+        case "sourceReleasesStart":
+            return { ...state, sourceReleasesLoading: true, sourceReleasesError: null };
+        case "sourceReleases":
+            return { ...state, sourceReleases: action.releases, sourceReleasesLoading: false, sourceReleasesError: null };
+        case "sourceReleasesError":
+            return { ...state, sourceReleases: [], sourceReleasesLoading: false, sourceReleasesError: action.message };
+        case "showPrereleases":
+            return { ...state, showPrereleases: action.show };
         case "restorePlan":
             return {
                 ...state,
                 provider: action.plan.provider,
+                prerequisiteCheck: null,
+                prerequisiteCheckLoading: false,
+                prerequisiteCheckError: null,
                 workingDirectory: action.plan.workingDirectory,
                 tenantId: action.plan.tenantId,
                 ref: action.plan.ref,
+                sharedRepository: action.plan.sharedRepository ?? defaultSharedRepository(action.plan.provider),
+                sharedRepositoryRef: action.plan.sharedRepositoryRef ?? "stable",
             };
         case "startRequest":
             return {
@@ -241,6 +381,15 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 provider: state.provider,
                 targetKind: state.targetKind,
                 workingDirectory: state.workingDirectory,
+                sharedRepository: state.sharedRepository,
+                sharedRepositoryRef: state.sharedRepositoryRef,
+                sourceConfiguration: state.sourceConfiguration,
+                sourceConfigurationDirectory: state.sourceConfigurationDirectory,
+                sourceConfigurationLoading: state.sourceConfigurationLoading,
+                sourceConfigurationError: state.sourceConfigurationError,
+                sourceReleases: state.sourceReleases,
+                sourceReleasesError: state.sourceReleasesError,
+                showPrereleases: state.showPrereleases,
                 selectedRepository: state.selectedRepository,
                 repositoryList: state.repositoryList,
                 repositoryListError: state.repositoryListError,

@@ -30,6 +30,8 @@ describe("buildSetupRequest", () => {
             tenantId: "contoso.onmicrosoft.com",
             ref: "stable",
             port: 17887,
+            sharedRepository: "fork/automation",
+            sharedRepositoryRef: "v1.2.3",
         });
 
         expect(request).toMatchObject({
@@ -40,6 +42,8 @@ describe("buildSetupRequest", () => {
             tenantId: "contoso.onmicrosoft.com",
             ref: "stable",
             port: 17887,
+            sharedRepository: "fork/automation",
+            sharedRepositoryRef: "v1.2.3",
         });
         expect(request.organization).toBeUndefined();
         expect(request.project).toBeUndefined();
@@ -55,6 +59,8 @@ describe("buildSetupRequest", () => {
             tenantId: "",
             ref: "",
             port: null,
+            sharedRepository: "ALM4Dataverse",
+            sharedRepositoryRef: "stable",
         });
 
         expect(request).toMatchObject({
@@ -63,8 +69,40 @@ describe("buildSetupRequest", () => {
             organization: "contoso",
             project: "Platform",
             repositoryName: "App",
+            sharedRepository: "ALM4Dataverse",
+            sharedRepositoryRef: "stable",
         });
         expect(request.repositoryFullName).toBeUndefined();
+    });
+
+    it("validates the shared source repository for GitHub", () => {
+        expect(() =>
+            buildSetupRequest({
+                provider: "github",
+                targetKind: "folder",
+                workingDirectory: "/tmp/alm4d-app",
+                repository: null,
+                tenantId: "",
+                ref: "",
+                port: null,
+                sharedRepository: "not-an-owner-repository",
+            }),
+        ).toThrow("owner/repository");
+    });
+
+    it("requires a shared repository when a shared ref is supplied", () => {
+        expect(() =>
+            buildSetupRequest({
+                provider: "github",
+                targetKind: "folder",
+                workingDirectory: "/tmp/alm4d-app",
+                repository: null,
+                tenantId: "",
+                ref: "",
+                port: null,
+                sharedRepositoryRef: "stable",
+            }),
+        ).toThrow("Enter a shared source repository");
     });
 
     it("keeps a local folder target as a working folder", () => {

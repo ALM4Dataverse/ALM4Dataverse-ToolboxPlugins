@@ -43,6 +43,20 @@ export function validateRef(value: string): string {
     return trimmed;
 }
 
+export function validateSharedRepository(provider: Provider, value: string): string {
+    const trimmed = value.trim();
+    if (!trimmed) {
+        return "";
+    }
+    if (trimmed.length > 200 || CONTROL_CHARACTERS.test(trimmed)) {
+        throw new Error("The shared repository name is not valid.");
+    }
+    if (provider === "github" && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(trimmed)) {
+        throw new Error("GitHub shared repositories must use owner/repository format.");
+    }
+    return trimmed;
+}
+
 export function validatePort(value: number | null | undefined): number | undefined {
     if (value === null || value === undefined || value === 0) {
         return undefined;

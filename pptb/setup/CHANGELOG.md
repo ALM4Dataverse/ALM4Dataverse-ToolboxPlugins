@@ -3,6 +3,12 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.3
+
+- Select ALM4Dataverse shared repositories and versions per project, with prereleases hidden by default.
+- Delegate prerequisite checks to the selected ALM4Dataverse setup release.
+- Restore the setup worker's inherited process environment after launching setup.
+
 ## 1.0.2
 
 - Resolve tool folders from the Windows user/machine environment and the Unix login shell instead of relying only on a hardcoded list.

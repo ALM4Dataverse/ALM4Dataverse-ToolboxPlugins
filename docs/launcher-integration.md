@@ -30,6 +30,19 @@ I verified the core assumption against setup 1.26.1: the wizard renders correctl
 the parent CSP contains `frame-src http://127.0.0.1:*`. `frame-src http://127.0.0.1` without the
 port wildcard is **not** sufficient because setup uses a non-default port.
 
+## Versioned prerequisite report
+
+The setup worker calls `setup/check-prerequisites` before launching the wizard. It resolves the
+selected setup release, asks that release to run its headless `CheckPrerequisites` operation, and
+returns the provider-specific prerequisite list with the setup version and release tag. Each entry
+contains an id, display name, command, `present` flag and `setupWillInstall` flag.
+
+The operation only checks command availability; it does not install prerequisites. The launch
+screen presents the report as informational and leaves enforcement or automatic installation to
+the selected setup release. The worker passes the checked release tag to `setup/start`, so the
+report and wizard use the same release. Older setup releases that do not support this operation
+show an explicit reporting error, but do not prevent setup from starting.
+
 ## Upstream changes
 
 All paths are in the ALM4Dataverse repository.
@@ -334,6 +347,17 @@ The ToolBox tool keeps a small list of saved targets. A target is either a local
 existing remote repository, always with its provider. Saved targets are stored in the tool's own
 settings, not in the application repository, and can be favourited. Launching a saved target starts
 setup immediately with the saved provider and target.
+
+For a local folder, the launch screen reads `alm-config.psd1` and defaults the shared source
+repository and ref to its `repository` and `ref` values. For new targets, it defaults to the
+ALM4Dataverse shared repository on the `stable` ref. Users can change either value before setup
+starts. Under **Advanced options**, GitHub source releases or Azure Repos branches and tags can
+populate the ref field; prerelease versions are hidden by default and can be shown explicitly.
+Azure Repos refs use the selected remote repository's organization and project, or the Azure
+DevOps remote detected in an existing folder. This source selection is separate from the
+setup-script release resolved and verified by the worker. The worker passes `-SharedRepository` and `-SharedRepositoryRef` to
+the setup entrypoint, which preselects that pair in the provider wizard. Older setup releases
+without those parameters are reported as unsupported rather than silently ignoring the selection.
 
 A remote target does not require a checkout. The worker creates a per-target workspace under the
 current user's local application data for the setup script, handshake and log. Setup clones the

@@ -1,7 +1,5 @@
 import type { HandshakeReadResult } from "./handshake";
 import { readHandshake } from "./handshake";
-import type { PrerequisiteCommand } from "./requirements";
-import { commandIsAvailable } from "./requirements";
 import type { Theme } from "../types";
 
 export interface HostConnection {
@@ -42,7 +40,6 @@ export interface Host {
     guardClose(): Promise<void>;
     releaseClose(): Promise<void>;
     readHandshake(workingDirectory: string): Promise<HandshakeReadResult>;
-    checkCommand(command: PrerequisiteCommand): Promise<boolean | null>;
     getConnections(): Promise<HostConnection[]>;
     connectWorker(options: HostWorkerOptions): Promise<HostWorkerSession>;
     getSetting<T>(key: string): Promise<T | undefined>;
@@ -130,32 +127,6 @@ export function createHost(): Host {
         },
         async readHandshake(workingDirectory: string): Promise<HandshakeReadResult> {
             return readHandshake(requireApi().fileSystem, workingDirectory);
-        },
-        async checkCommand(command: PrerequisiteCommand): Promise<boolean | null> {
-            if (!isAvailable) {
-                return null;
-            }
-            let terminalId: string | null = null;
-            try {
-                const api = requireApi();
-                if (!api.terminal || typeof api.terminal.create !== "function") {
-                    return null;
-                }
-                const terminal = await api.terminal.create({ name: "ALM4Dataverse prerequisite check", visible: false });
-                terminalId = terminal.id;
-                const result = await api.terminal.execute(terminal.id, `${command} --version`);
-                return commandIsAvailable(command, `${result.output ?? ""}\n${result.error ?? ""}`);
-            } catch {
-                return null;
-            } finally {
-                if (terminalId) {
-                    try {
-                        await requireApi().terminal.close(terminalId);
-                    } catch {
-                        // The check result is already known; closing is best effort.
-                    }
-                }
-            }
         },
         async getConnections(): Promise<HostConnection[]> {
             if (!isAvailable) {

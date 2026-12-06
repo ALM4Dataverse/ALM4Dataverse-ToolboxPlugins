@@ -19,6 +19,8 @@ public sealed record SetupStartRequest(
     [property: JsonProperty("organization")] string? Organization = null,
     [property: JsonProperty("project")] string? Project = null,
     [property: JsonProperty("repositoryName")] string? RepositoryName = null,
+    [property: JsonProperty("sharedRepository")] string? SharedRepository = null,
+    [property: JsonProperty("sharedRepositoryRef")] string? SharedRepositoryRef = null,
     [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null);
 
 public sealed record SetupStartResponse(
@@ -173,6 +175,18 @@ public sealed partial class SetupLauncher : IDisposable
             if (setupRef is not null)
             {
                 shell.AddParameter("ALM4DataverseRef", setupRef);
+            }
+            var sharedRepository = provider == "github"
+                ? ValidateRepositoryFullName(request.SharedRepository)
+                : ValidateRepositoryPart(request.SharedRepository, "shared repository");
+            if (sharedRepository is not null)
+            {
+                shell.AddParameter("SharedRepository", sharedRepository);
+            }
+            var sharedRepositoryRef = ValidateRef(request.SharedRepositoryRef);
+            if (sharedRepositoryRef is not null)
+            {
+                shell.AddParameter("SharedRepositoryRef", sharedRepositoryRef);
             }
             if (!string.Equals(launcherMode, "Full", StringComparison.Ordinal))
             {
@@ -648,14 +662,14 @@ public sealed partial class SetupLauncher : IDisposable
 
     internal static void ApplyProcessEnvironment(string workingDirectory)
     {
-        var home = WorkerPathResolver.GetUserHome();
+        var home = WorkerEnvironment.GetUserHome();
         if (!string.IsNullOrWhiteSpace(home))
         {
             Environment.SetEnvironmentVariable("HOME", home);
             Environment.SetEnvironmentVariable("USERPROFILE", home);
         }
 
-        Environment.SetEnvironmentVariable("PATH", WorkerPathResolver.Resolve(home));
+        Environment.SetEnvironmentVariable("PATH", WorkerEnvironment.ResolvePath());
         Environment.CurrentDirectory = workingDirectory;
     }
 
@@ -719,7 +733,7 @@ public sealed partial class SetupLauncher : IDisposable
         return trimmed;
     }
 
-    private static string? ValidateRepositoryPart(string? value, string label)
+    internal static string? ValidateRepositoryPart(string? value, string label)
     {
         var trimmed = value?.Trim();
         if (string.IsNullOrEmpty(trimmed))
@@ -737,7 +751,7 @@ public sealed partial class SetupLauncher : IDisposable
         return trimmed;
     }
 
-    private static string? ValidateTenant(string? value)
+    internal static string? ValidateTenant(string? value)
     {
         var trimmed = value?.Trim();
         if (string.IsNullOrEmpty(trimmed))

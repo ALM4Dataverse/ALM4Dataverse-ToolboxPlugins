@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Host, HostWorkerSession } from "../src/api/pptb";
-import type { LauncherOperationResult, Provider, SetupStatus } from "../src/types";
-import { folderTarget } from "../src/state/targets";
+import type { LauncherOperationResult, Provider, ReleaseOption, SetupPrerequisiteCheck, SetupStartRequest, SetupStatus } from "../src/types";
+import { folderTarget, repositoryTarget } from "../src/state/targets";
 import { useSetupController } from "../src/state/useSetupController";
 import { PrepareView } from "../src/views/PrepareView";
 
@@ -35,8 +35,23 @@ function PrepareHarness({ host }: { host: Host }) {
     return <PrepareView controller={controller} />;
 }
 
-function createFakeHost(options: { failLastPlanWrite?: boolean; failStop?: boolean } = {}) {
+function createFakeHost(options: {
+    failLastPlanWrite?: boolean;
+    failStop?: boolean;
+    sharedSourceConfiguration?: {
+        exists: boolean;
+        provider: string | null;
+        repository: string | null;
+        ref: string | null;
+        targetOrganization?: string | null;
+        targetProject?: string | null;
+    };
+} = {}) {
     const repositoryProviders: Provider[] = [];
+    const sharedVersionRequests: Array<Record<string, string>> = [];
+    const prerequisiteRequests: Array<Record<string, string>> = [];
+    const releaseResolveTags: Array<string | undefined> = [];
+    const startRequests: SetupStartRequest[] = [];
     const settings = new Map<string, unknown>();
 
     const session: HostWorkerSession = {
@@ -48,17 +63,55 @@ function createFakeHost(options: { failLastPlanWrite?: boolean; failStop?: boole
                     repositoryProviders.push(provider);
                     return repositoryResult(provider) as T;
                 }
-                case "release/resolve":
+                case "release/resolve": {
+                    const tag = (params as { tag?: string } | undefined)?.tag;
+                    releaseResolveTags.push(tag);
                     return {
                         version: "1.0.0",
-                        tag: "v1.0.0",
+                        tag: tag ?? "v1.0.0",
                         provider: "github",
                         assetName: "setup-github.ps1",
                         assetUrl: "https://example.invalid/setup-github.ps1",
                         sha256: "digest",
                         publishedAt: null,
                     } as T;
+                }
+                case "setup/check-prerequisites": {
+                    const provider = (params as { provider: Provider }).provider;
+                    prerequisiteRequests.push(params as Record<string, string>);
+                    const result: SetupPrerequisiteCheck = {
+                        schemaVersion: 1,
+                        product: "ALM4Dataverse",
+                        operation: "CheckPrerequisites",
+                        provider,
+                        setupVersion: "1.2.0",
+                        setupReleaseTag: "v1.2.0",
+                        prerequisites: [
+                            { id: "git", name: "Git", command: "git", present: true, setupWillInstall: false },
+                            ...(provider === "github"
+                                ? [{ id: "gh", name: "GitHub CLI", command: "gh", present: false, setupWillInstall: true }]
+                                : []),
+                        ],
+                    };
+                    return result as T;
+                }
+                case "shared-source/list-refs": {
+                    sharedVersionRequests.push(params as Record<string, string>);
+                    return [
+                        { version: "stable", tag: "stable", kind: "branch", isPrerelease: false, publishedAt: null },
+                        { version: "1.0.0", tag: "v1.0.0", kind: "tag", isPrerelease: false, publishedAt: null },
+                        { version: "1.1.0-beta.1", tag: "v1.1.0-beta.1", kind: "tag", isPrerelease: true, publishedAt: null },
+                    ] as ReleaseOption[] as T;
+                }
+                case "shared-source/read-config":
+                    return (options.sharedSourceConfiguration ?? {
+                        exists: false,
+                        provider: null,
+                        repository: null,
+                        ref: null,
+                    }) as T;
                 case "setup/start":
+                    startRequests.push(params as SetupStartRequest);
                     return {
                         pid: 100,
                         url: "http://127.0.0.1:4321/?token=0123456789abcdef0123456789abcdef",
@@ -113,9 +166,6 @@ function createFakeHost(options: { failLastPlanWrite?: boolean; failStop?: boole
         async readHandshake() {
             return { handshake: null, error: null, path: "/tmp/target/.alm4dataverse/setup-host.json" };
         },
-        async checkCommand() {
-            return true;
-        },
         async getConnections() {
             return [];
         },
@@ -133,7 +183,7 @@ function createFakeHost(options: { failLastPlanWrite?: boolean; failStop?: boole
         },
     } as Host;
 
-    return { host, repositoryProviders, settings };
+    return { host, repositoryProviders, sharedVersionRequests, prerequisiteRequests, releaseResolveTags, startRequests, settings };
 }
 
 describe("useSetupController targets", () => {
@@ -145,6 +195,135 @@ describe("useSetupController targets", () => {
         fireEvent.click(screen.getByRole("radio", { name: "Azure DevOps" }));
 
         await waitFor(() => expect(repositoryProviders).toEqual(["github", "azdo"]));
+    });
+
+    it("hides shared-source prereleases until requested", async () => {
+        const { host } = createFakeHost();
+        render(<PrepareHarness host={host} />);
+
+        const releasePicker = await screen.findByRole("combobox", { name: "Version" });
+        await waitFor(() => expect(releasePicker.querySelector('option[value="v1.0.0"]')).not.toBeNull());
+        expect(releasePicker.querySelector('option[value="v1.1.0-beta.1"]')).toBeNull();
+
+        fireEvent.click(screen.getByRole("checkbox", { name: "Show prereleases" }));
+        await waitFor(() => expect(releasePicker.querySelector('option[value="v1.1.0-beta.1"]')).not.toBeNull());
+    });
+
+    it("loads the selected setup release prerequisites and pins that release when starting", async () => {
+        const { host, prerequisiteRequests, releaseResolveTags, startRequests } = createFakeHost();
+        const hook = renderHook(() => useSetupController(host));
+
+        await waitFor(() =>
+            expect(hook.result.current.state.prerequisiteCheck?.setupReleaseTag).toBe("v1.2.0"),
+        );
+        expect(prerequisiteRequests[0]?.["provider"]).toBe("github");
+
+        await act(async () => {
+            await hook.result.current.start(folderTarget("github", "/tmp/target"));
+        });
+
+        expect(releaseResolveTags).toContain("v1.2.0");
+        expect(startRequests[0]?.releaseTag).toBe("v1.2.0");
+
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
+    it("lists Azure Repos branches and tags for the selected target project", async () => {
+        const { host, sharedVersionRequests } = createFakeHost();
+        const hook = renderHook(() => useSetupController(host));
+
+        act(() => {
+            hook.result.current.setProvider("azdo");
+            hook.result.current.setRepository(repositoryResult("azdo").repositories[0]!);
+        });
+
+        await waitFor(() =>
+            expect(sharedVersionRequests.some((request) =>
+                request["provider"] === "azdo" &&
+                request["repository"] === "ALM4Dataverse" &&
+                request["organization"] === "org" &&
+                request["project"] === "project",
+            )).toBe(true),
+        );
+    });
+
+    it("uses the Azure DevOps context and source defaults from an existing folder", async () => {
+        const { host, sharedVersionRequests, startRequests } = createFakeHost({
+            sharedSourceConfiguration: {
+                exists: true,
+                provider: "azdo",
+                repository: "fork-automation",
+                ref: "v2.0.0",
+                targetOrganization: "contoso",
+                targetProject: "Platform",
+            },
+        });
+        const hook = renderHook(() => useSetupController(host));
+        act(() => {
+            hook.result.current.setProvider("azdo");
+            hook.result.current.setTargetKind("folder");
+        });
+        await act(async () => {
+            await hook.result.current.chooseFolder();
+        });
+
+        await waitFor(() =>
+            expect(sharedVersionRequests.some((request) =>
+                request["provider"] === "azdo" &&
+                request["organization"] === "contoso" &&
+                request["project"] === "Platform" &&
+                request["repository"] === "fork-automation",
+            )).toBe(true),
+        );
+        await act(async () => {
+            await hook.result.current.start(folderTarget("azdo", "/tmp/target"));
+        });
+        expect(startRequests[0]?.sharedRepository).toBe("fork-automation");
+        expect(startRequests[0]?.sharedRepositoryRef).toBe("v2.0.0");
+
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
+    it("defaults an existing folder to the shared source recorded in alm-config.psd1", async () => {
+        const { host, startRequests } = createFakeHost({
+            sharedSourceConfiguration: { exists: true, provider: "github", repository: "fork/automation", ref: "v2.0.0" },
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        await act(async () => {
+            await hook.result.current.start(folderTarget("github", "/tmp/target"));
+        });
+
+        expect(startRequests[0]?.sharedRepository).toBe("fork/automation");
+        expect(startRequests[0]?.sharedRepositoryRef).toBe("v2.0.0");
+
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
+    it("passes user-selected shared source and ref for a fresh target", async () => {
+        const { host, startRequests } = createFakeHost();
+        const hook = renderHook(() => useSetupController(host));
+        act(() => {
+            hook.result.current.setSharedRepository("custom/automation");
+            hook.result.current.setSharedRepositoryRef("feature/setup");
+        });
+
+        await act(async () => {
+            await hook.result.current.start(repositoryTarget("github", repositoryResult("github").repositories[0]!));
+        });
+
+        expect(startRequests[0]?.sharedRepository).toBe("custom/automation");
+        expect(startRequests[0]?.sharedRepositoryRef).toBe("feature/setup");
+
+        await act(async () => {
+            await hook.result.current.stop();
+        });
     });
 
     it("keeps a started setup visible when saving the last plan fails", async () => {
