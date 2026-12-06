@@ -3,7 +3,7 @@
         "setup": {
             "kind": "dotnet-tool",
             "packageId": "Alm4Dataverse.PowerPlatformToolBox.SetupWorker",
-            "packageVersion": "1.0.3",
+            "packageVersion": "1.0.4",
             "command": "alm4d-setup-worker",
             "dotnet": {
                 "targetFramework": "net10.0",

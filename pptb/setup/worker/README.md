@@ -21,7 +21,9 @@ For local development, `setup/start` also accepts `setupScriptPath`. That path m
 
 Power Platform ToolBox gives native workers a fixed, minimal environment. The worker rebuilds a
 standard `PATH` and `HOME`/`USERPROFILE` before hosting setup so `git`, `gh` and `az` resolve
-normally without inheriting the host shell.
+normally without inheriting the host shell. On Windows it also restores `PATHEXT` so PowerShell
+can resolve Windows executables from `PATH`, and supplies the standard `OS` and
+`PROCESSOR_ARCHITECTURE` values used by setup scripts.
 
 ## Requirements
 
@@ -29,9 +31,15 @@ normally without inheriting the host shell.
 - Git.
 - Network access to GitHub.
 
-The worker package includes the PowerShell SDK and its runtime assets, so `pwsh` does not need to be
-installed. The package is about 25 MB compressed because it carries both Windows and Unix runtime
-assets.
+The worker package includes the PowerShell SDK, its runtime assets, and the PowerShell Archive and
+PackageManagement modules, so `pwsh` does not need to be installed. The hosted runspace searches the
+bundled SDK and worker module homes, plus the current user's PowerShell module home for modules
+installed by setup scripts. The package is about 25 MB compressed because it carries both Windows and
+Unix runtime assets.
+
+On Windows, the worker uses process-scoped `Bypass` when running a setup script whose release digest
+has been verified. This does not change machine or user execution policy, and Group Policy remains
+effective.
 
 ## Protocol
 

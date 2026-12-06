@@ -25,6 +25,18 @@ internal static class WorkerEnvironment
         return ReadUnixUser()?.Home;
     }
 
+    public static string ResolveProcessorArchitecture()
+    {
+        return RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "AMD64",
+            Architecture.X86 => "x86",
+            Architecture.Arm64 => "ARM64",
+            Architecture.Arm => "ARM",
+            _ => throw new SetupWorkerException("The worker process architecture is unsupported."),
+        };
+    }
+
     public static string ResolvePath()
     {
         if (OperatingSystem.IsWindows())
@@ -46,6 +58,67 @@ internal static class WorkerEnvironment
         }
 
         throw new SetupWorkerException("PATH recovery is supported only on Windows and Linux.");
+    }
+
+    public static string ResolvePathExtensions()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new SetupWorkerException("PATHEXT recovery is supported only on Windows.");
+        }
+
+        var pathExtensions = Environment.GetEnvironmentVariable("PATHEXT", EnvironmentVariableTarget.User);
+        if (string.IsNullOrWhiteSpace(pathExtensions))
+        {
+            pathExtensions = Environment.GetEnvironmentVariable("PATHEXT", EnvironmentVariableTarget.Machine);
+        }
+        if (string.IsNullOrWhiteSpace(pathExtensions))
+        {
+            throw new SetupWorkerException("Could not read PATHEXT from the Windows User or Machine environment. Setup cannot resolve executable commands.");
+        }
+
+        return Environment.ExpandEnvironmentVariables(pathExtensions);
+    }
+
+    public static string ResolvePowerShellModulePath()
+    {
+        var sdkModuleHome = Path.Combine(
+            AppContext.BaseDirectory,
+            "runtimes",
+            OperatingSystem.IsWindows() ? "win" : "unix",
+            "lib",
+            "net10.0",
+            "Modules");
+        var workerModuleHome = Path.Combine(AppContext.BaseDirectory, "Modules");
+        if (!Directory.Exists(sdkModuleHome) || !Directory.Exists(workerModuleHome))
+        {
+            throw new SetupWorkerException("The bundled PowerShell module home is missing. Reinstall the ALM4Dataverse setup worker.");
+        }
+
+        var userModuleHome = OperatingSystem.IsWindows()
+            ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            : GetUserHome();
+        if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(userModuleHome))
+        {
+            var home = GetUserHome();
+            if (!string.IsNullOrWhiteSpace(home))
+            {
+                userModuleHome = Path.Combine(home, "Documents");
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(userModuleHome))
+        {
+            userModuleHome = OperatingSystem.IsWindows()
+                ? Path.Combine(userModuleHome, "PowerShell", "Modules")
+                : Path.Combine(userModuleHome, ".local", "share", "powershell", "Modules");
+        }
+
+        var modulePaths = new List<string> { workerModuleHome, sdkModuleHome };
+        if (!string.IsNullOrWhiteSpace(userModuleHome))
+        {
+            modulePaths.Add(userModuleHome);
+        }
+        return string.Join(Path.PathSeparator, modulePaths);
     }
 
     private static string ReadLinuxParentPath()

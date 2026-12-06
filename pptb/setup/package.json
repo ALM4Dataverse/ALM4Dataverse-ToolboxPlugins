@@ -1,6 +1,6 @@
 {
     "name": "@alm4dataverse/powerplatformtoolbox-setup",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "type": "module",
     "displayName": "ALM4Dataverse Setup and Dashboard",
     "description": "Set up ALM4Dataverse or open the project dashboard inside Power Platform ToolBox.",

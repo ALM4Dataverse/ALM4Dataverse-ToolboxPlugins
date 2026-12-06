@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Host, HostWorkerSession } from "../src/api/pptb";
 import type { LauncherOperationResult, Provider, ReleaseOption, SetupPrerequisiteCheck, SetupStartRequest, SetupStatus } from "../src/types";
@@ -187,6 +188,47 @@ function createFakeHost(options: {
 }
 
 describe("useSetupController targets", () => {
+    it("does not start overlapping worker sessions when the tool opens", async () => {
+        const { host } = createFakeHost();
+        const connectWorker = host.connectWorker.bind(host);
+        let workerActive = false;
+        let connectionAttempts = 0;
+        let alreadyStartedErrors = 0;
+        host.connectWorker = async (options) => {
+            connectionAttempts += 1;
+            if (workerActive) {
+                alreadyStartedErrors += 1;
+                throw new Error("Worker API: ALREADY_STARTED");
+            }
+            workerActive = true;
+            try {
+                const session = await connectWorker(options);
+                return {
+                    ...session,
+                    async dispose(): Promise<void> {
+                        try {
+                            await session.dispose();
+                        } finally {
+                            workerActive = false;
+                        }
+                    },
+                };
+            } catch (error) {
+                workerActive = false;
+                throw error;
+            }
+        };
+
+        render(
+            <StrictMode>
+                <PrepareHarness host={host} />
+            </StrictMode>,
+        );
+
+        await waitFor(() => expect(connectionAttempts).toBeGreaterThanOrEqual(3));
+        expect(alreadyStartedErrors).toBe(0);
+    });
+
     it("loads repositories for the provider selected in the active tab", async () => {
         const { host, repositoryProviders } = createFakeHost();
         render(<PrepareHarness host={host} />);
