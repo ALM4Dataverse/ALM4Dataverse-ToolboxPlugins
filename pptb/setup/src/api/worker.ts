@@ -25,6 +25,25 @@ export interface SetupWorker {
     dispose(): Promise<void>;
 }
 
+let workerSessionTail: Promise<void> = Promise.resolve();
+
+async function acquireWorkerSessionSlot(): Promise<() => void> {
+    const previous = workerSessionTail;
+    let release!: () => void;
+    workerSessionTail = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    await previous;
+    let released = false;
+    return () => {
+        if (released) {
+            return;
+        }
+        released = true;
+        release();
+    };
+}
+
 export function describeWorkerError(error: unknown): string {
     const raw = error instanceof Error ? error.message : String(error);
     const message = raw.toLowerCase();
@@ -60,21 +79,27 @@ export function describeWorkerError(error: unknown): string {
 }
 
 export async function createSetupWorker(host: Host, onProgress: (progress: SetupProgress) => void): Promise<SetupWorker> {
-    const session: HostWorkerSession = await host.connectWorker({
-        notifications: {
-            "setup/progress": (payload) => {
-                const value = Array.isArray(payload) ? payload[0] : payload;
-                if (typeof value === "object" && value !== null) {
-                    const record = value as Record<string, unknown>;
-                    const stage = typeof record["stage"] === "string" ? record["stage"] : "working";
-                    const message = typeof record["message"] === "string" ? record["message"] : "Working…";
-                    onProgress({ stage, message });
-                }
+    const releaseSlot = await acquireWorkerSessionSlot();
+    let session: HostWorkerSession;
+    try {
+        session = await host.connectWorker({
+            notifications: {
+                "setup/progress": (payload) => {
+                    const value = Array.isArray(payload) ? payload[0] : payload;
+                    if (typeof value === "object" && value !== null) {
+                        const record = value as Record<string, unknown>;
+                        const stage = typeof record["stage"] === "string" ? record["stage"] : "working";
+                        const message = typeof record["message"] === "string" ? record["message"] : "Working…";
+                        onProgress({ stage, message });
+                    }
+                },
             },
-        },
-    });
-
-    await session.ready;
+        });
+        await session.ready;
+    } catch (error) {
+        releaseSlot();
+        throw error;
+    }
 
     return {
         async resolveRelease(provider: Provider, tag?: string): Promise<ReleaseInfo> {
@@ -136,7 +161,11 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
             await session.stop();
         },
         async dispose(): Promise<void> {
-            await session.dispose();
+            try {
+                await session.dispose();
+            } finally {
+                releaseSlot();
+            }
         },
     };
 }

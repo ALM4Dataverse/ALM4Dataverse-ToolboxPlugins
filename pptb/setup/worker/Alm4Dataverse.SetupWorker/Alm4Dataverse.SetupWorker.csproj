@@ -17,11 +17,40 @@
         <RepositoryUrl>https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <RestoreAdditionalProjectSources>https://www.powershellgallery.com/api/v2/</RestoreAdditionalProjectSources>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="MessagePack" Version="2.5.307" />
         <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" />
+        <PackageReference Include="Microsoft.PowerShell.Archive" Version="1.2.7" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+        <PackageReference Include="PackageManagement" Version="1.4.8.1" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
         <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+    </ItemGroup>
+    <ItemGroup>
+        <Content Include="$(PkgMicrosoft_PowerShell_Archive)\Microsoft.PowerShell.Archive.psd1"
+                 Link="Modules\Microsoft.PowerShell.Archive\Microsoft.PowerShell.Archive.psd1"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
+        <Content Include="$(PkgMicrosoft_PowerShell_Archive)\Microsoft.PowerShell.Archive.psm1"
+                 Link="Modules\Microsoft.PowerShell.Archive\Microsoft.PowerShell.Archive.psm1"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
+        <Content Include="$(PkgMicrosoft_PowerShell_Archive)\en-US\ArchiveResources.psd1"
+                 Link="Modules\Microsoft.PowerShell.Archive\en-US\ArchiveResources.psd1"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
+        <Content Include="$(PkgPackageManagement)\PackageManagement.psd1;$(PkgPackageManagement)\PackageManagement.psm1;$(PkgPackageManagement)\PackageManagement.Resources.psd1;$(PkgPackageManagement)\PackageManagement.format.ps1xml;$(PkgPackageManagement)\PackageProviderFunctions.psm1"
+                 Link="Modules\PackageManagement\%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
+        <Content Include="$(PkgPackageManagement)\coreclr\**\*"
+                 Link="Modules\PackageManagement\coreclr\%(RecursiveDir)%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
+        <Content Include="$(PkgPackageManagement)\DSCResources\**\*"
+                 Link="Modules\PackageManagement\DSCResources\%(RecursiveDir)%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
     </ItemGroup>
     <ItemGroup>
         <None Include="../README.md" Pack="true" PackagePath="\" />

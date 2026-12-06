@@ -675,6 +675,7 @@ public sealed partial class SetupLauncher : IDisposable
         }
 
         Environment.SetEnvironmentVariable("PATH", WorkerEnvironment.ResolvePath());
+        Environment.SetEnvironmentVariable("PSModulePath", WorkerEnvironment.ResolvePowerShellModulePath());
         Environment.CurrentDirectory = workingDirectory;
     }
 

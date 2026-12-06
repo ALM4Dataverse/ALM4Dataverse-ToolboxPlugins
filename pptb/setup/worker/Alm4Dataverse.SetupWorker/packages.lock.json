@@ -12,6 +12,12 @@
           "Microsoft.NET.StringTools": "17.6.3"
         }
       },
+      "Microsoft.PowerShell.Archive": {
+        "type": "Direct",
+        "requested": "[1.2.7, )",
+        "resolved": "1.2.7",
+        "contentHash": "lk/xsI/PAoWLBSkNyeFwNpeCTL0b0yu6Tey9TjKgt2f8ebIk9Nwk6T4SG3Af8DsueVd+mo8chSeYW8k0GT5yTg=="
+      },
       "Microsoft.PowerShell.SDK": {
         "type": "Direct",
         "requested": "[7.6.10, )",
@@ -80,6 +86,12 @@
           "runtime.osx-arm64.runtime.native.System.IO.Ports": "10.0.15",
           "runtime.osx-x64.runtime.native.System.IO.Ports": "10.0.15"
         }
+      },
+      "PackageManagement": {
+        "type": "Direct",
+        "requested": "[1.4.8.1, )",
+        "resolved": "1.4.8.1",
+        "contentHash": "WJa/auhJbq/YGt0y3CEhbe0PrQtIOVmPbJsEquqKH5A+bMUZ1+pDKRe0ZBSC11a9ULyUc9NiTpWWTjnz/Gm6OQ=="
       },
       "StreamJsonRpc": {
         "type": "Direct",

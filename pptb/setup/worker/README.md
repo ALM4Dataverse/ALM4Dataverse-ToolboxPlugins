@@ -29,9 +29,11 @@ normally without inheriting the host shell.
 - Git.
 - Network access to GitHub.
 
-The worker package includes the PowerShell SDK and its runtime assets, so `pwsh` does not need to be
-installed. The package is about 25 MB compressed because it carries both Windows and Unix runtime
-assets.
+The worker package includes the PowerShell SDK, its runtime assets, and the PowerShell Archive and
+PackageManagement modules, so `pwsh` does not need to be installed. The hosted runspace searches the
+bundled SDK and worker module homes, plus the current user's PowerShell module home for modules
+installed by setup scripts. The package is about 25 MB compressed because it carries both Windows and
+Unix runtime assets.
 
 ## Protocol
 

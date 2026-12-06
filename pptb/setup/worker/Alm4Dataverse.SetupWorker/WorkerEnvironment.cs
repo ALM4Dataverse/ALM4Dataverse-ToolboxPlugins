@@ -48,6 +48,47 @@ internal static class WorkerEnvironment
         throw new SetupWorkerException("PATH recovery is supported only on Windows and Linux.");
     }
 
+    public static string ResolvePowerShellModulePath()
+    {
+        var sdkModuleHome = Path.Combine(
+            AppContext.BaseDirectory,
+            "runtimes",
+            OperatingSystem.IsWindows() ? "win" : "unix",
+            "lib",
+            "net8.0",
+            "Modules");
+        var workerModuleHome = Path.Combine(AppContext.BaseDirectory, "Modules");
+        if (!Directory.Exists(sdkModuleHome) || !Directory.Exists(workerModuleHome))
+        {
+            throw new SetupWorkerException("The bundled PowerShell module home is missing. Reinstall the ALM4Dataverse setup worker.");
+        }
+
+        var userModuleHome = OperatingSystem.IsWindows()
+            ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            : GetUserHome();
+        if (OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(userModuleHome))
+        {
+            var home = GetUserHome();
+            if (!string.IsNullOrWhiteSpace(home))
+            {
+                userModuleHome = Path.Combine(home, "Documents");
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(userModuleHome))
+        {
+            userModuleHome = OperatingSystem.IsWindows()
+                ? Path.Combine(userModuleHome, "PowerShell", "Modules")
+                : Path.Combine(userModuleHome, ".local", "share", "powershell", "Modules");
+        }
+
+        var modulePaths = new List<string> { workerModuleHome, sdkModuleHome };
+        if (!string.IsNullOrWhiteSpace(userModuleHome))
+        {
+            modulePaths.Add(userModuleHome);
+        }
+        return string.Join(Path.PathSeparator, modulePaths);
+    }
+
     private static string ReadLinuxParentPath()
     {
         var parentProcessId = GetParentProcessId();
