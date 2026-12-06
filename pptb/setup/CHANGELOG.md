@@ -5,10 +5,14 @@ All notable public changes are recorded here. The project follows
 
 ## Unreleased
 
+## 1.0.4
+
 - Add a dashboard action beside setup for saved and new project targets.
 - Run the upstream ALM4Dataverse dashboard in the embedded ToolBox host.
-
-## 1.0.3
+- Prevent overlapping native worker sessions during startup.
+- Bundle PowerShell Gallery Archive and PackageManagement modules so `Expand-Archive` works without a separate PowerShell 7 installation.
+- Restore the Windows PowerShell environment, including `PATH`, `PATHEXT`, and the architecture values used by setup scripts.
+- Omit setup-managed tools from the manual prerequisite warnings.
 
 - Select ALM4Dataverse shared repositories and versions per project, with prereleases hidden by default.
 - Delegate prerequisite checks to the selected ALM4Dataverse setup release.

@@ -25,6 +25,18 @@ internal static class WorkerEnvironment
         return ReadUnixUser()?.Home;
     }
 
+    public static string ResolveProcessorArchitecture()
+    {
+        return RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "AMD64",
+            Architecture.X86 => "x86",
+            Architecture.Arm64 => "ARM64",
+            Architecture.Arm => "ARM",
+            _ => throw new SetupWorkerException("The worker process architecture is unsupported."),
+        };
+    }
+
     public static string ResolvePath()
     {
         if (OperatingSystem.IsWindows())
@@ -48,6 +60,26 @@ internal static class WorkerEnvironment
         throw new SetupWorkerException("PATH recovery is supported only on Windows and Linux.");
     }
 
+    public static string ResolvePathExtensions()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            throw new SetupWorkerException("PATHEXT recovery is supported only on Windows.");
+        }
+
+        var pathExtensions = Environment.GetEnvironmentVariable("PATHEXT", EnvironmentVariableTarget.User);
+        if (string.IsNullOrWhiteSpace(pathExtensions))
+        {
+            pathExtensions = Environment.GetEnvironmentVariable("PATHEXT", EnvironmentVariableTarget.Machine);
+        }
+        if (string.IsNullOrWhiteSpace(pathExtensions))
+        {
+            throw new SetupWorkerException("Could not read PATHEXT from the Windows User or Machine environment. Setup cannot resolve executable commands.");
+        }
+
+        return Environment.ExpandEnvironmentVariables(pathExtensions);
+    }
+
     public static string ResolvePowerShellModulePath()
     {
         var sdkModuleHome = Path.Combine(
@@ -55,7 +87,7 @@ internal static class WorkerEnvironment
             "runtimes",
             OperatingSystem.IsWindows() ? "win" : "unix",
             "lib",
-            "net8.0",
+            "net10.0",
             "Modules");
         var workerModuleHome = Path.Combine(AppContext.BaseDirectory, "Modules");
         if (!Directory.Exists(sdkModuleHome) || !Directory.Exists(workerModuleHome))

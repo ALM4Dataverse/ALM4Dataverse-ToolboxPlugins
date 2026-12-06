@@ -7,7 +7,7 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>alm4d-setup-worker</ToolCommandName>
         <PackageId>Alm4Dataverse.PowerPlatformToolBox.SetupWorker</PackageId>
-        <Version>1.0.3</Version>
+        <Version>1.0.4</Version>
         <Authors>ALM4Dataverse</Authors>
         <Description>Launches the ALM4Dataverse setup script for the Power Platform ToolBox ALM4Dataverse Setup tool.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -21,10 +21,20 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="MessagePack" Version="2.5.307" />
-        <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" />
+        <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" GeneratePathProperty="true" />
         <PackageReference Include="Microsoft.PowerShell.Archive" Version="1.2.7" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
         <PackageReference Include="PackageManagement" Version="1.4.8.1" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
         <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+    </ItemGroup>
+    <ItemGroup>
+        <Content Include="$(PkgMicrosoft_PowerShell_SDK)\contentFiles\any\any\runtimes\win\lib\net10.0\Modules\**\*"
+                 Link="runtimes\win\lib\net10.0\Modules\%(RecursiveDir)%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
+        <Content Include="$(PkgMicrosoft_PowerShell_SDK)\contentFiles\any\any\runtimes\unix\lib\net10.0\Modules\**\*"
+                 Link="runtimes\unix\lib\net10.0\Modules\%(RecursiveDir)%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest"
+                 Pack="false" />
     </ItemGroup>
     <ItemGroup>
         <Content Include="$(PkgMicrosoft_PowerShell_Archive)\Microsoft.PowerShell.Archive.psd1"

@@ -63,6 +63,8 @@ export function PrepareView({ controller }: PrepareViewProps) {
         !state.isStarting &&
         !state.sourceConfigurationLoading &&
         (state.targetKind === "folder" ? Boolean(state.workingDirectory) : Boolean(selectedRepository));
+    const userInstalledPrerequisites =
+        state.prerequisiteCheck?.prerequisites.filter((item) => !item.setupWillInstall) ?? [];
 
     useEffect(() => {
         if (isRepositoryTarget) {
@@ -529,33 +531,33 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="form-section setup-prerequisites" aria-labelledby="setup-prerequisites-title">
                     <h3 id="setup-prerequisites-title">Setup prerequisites</h3>
                     <p className="muted">
-                        Setup needs these tools to run. If a tool is missing, setup may install it or tell you what to do next.
+                        Setup-managed installs are handled automatically. Any prerequisite shown as missing must be installed manually.
                     </p>
                     {state.prerequisiteCheckLoading ? (
                         <p className="muted" role="status">Checking prerequisites for the selected setup release…</p>
                     ) : null}
                     {state.prerequisiteCheck ? (
                         <div
-                            className={`notice prerequisite-notice${state.prerequisiteCheck.prerequisites.some((item) => !item.present) ? " warning" : " info"}`}
+                            className={`notice prerequisite-notice${userInstalledPrerequisites.some((item) => !item.present) ? " warning" : " info"}`}
                             role="status"
                         >
                             <ShieldIcon size={15} />
                             <div>
                                 <strong>ALM4Dataverse setup {state.prerequisiteCheck.setupVersion}</strong>
-                                <ul className="prerequisite-list">
-                                    {state.prerequisiteCheck.prerequisites.map((item) => (
-                                        <li key={item.id}>
-                                            <span>{item.name} ({item.command})</span>
-                                            <strong className={item.present ? "prerequisite-present" : "prerequisite-missing"}>
-                                                {item.present
-                                                    ? "Present"
-                                                    : item.setupWillInstall
-                                                      ? "Missing; setup will install this automatically"
-                                                      : "Missing"}
-                                            </strong>
-                                        </li>
-                                    ))}
-                                </ul>
+                                {userInstalledPrerequisites.length > 0 ? (
+                                    <ul className="prerequisite-list">
+                                        {userInstalledPrerequisites.map((item) => (
+                                            <li key={item.id}>
+                                                <span>{item.name} ({item.command})</span>
+                                                <strong className={item.present ? "prerequisite-present" : "prerequisite-missing"}>
+                                                    {item.present ? "Present" : "Missing"}
+                                                </strong>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="muted small">No tools need to be installed manually.</p>
+                                )}
                             </div>
                         </div>
                     ) : null}

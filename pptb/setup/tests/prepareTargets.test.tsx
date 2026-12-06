@@ -62,7 +62,7 @@ describe("PrepareView saved targets", () => {
         expect(screen.queryByText("Before you start")).not.toBeInTheDocument();
     });
 
-    it("shows present and missing prerequisites without blocking Start", () => {
+    it("shows only user-installed prerequisites without blocking Start", () => {
         const controller = createController();
         controller.state.selectedRepository = repository;
         controller.state.prerequisiteCheck = {
@@ -73,20 +73,42 @@ describe("PrepareView saved targets", () => {
             setupVersion: "1.2.0",
             setupReleaseTag: "v1.2.0",
             prerequisites: [
-                { id: "git", name: "Git", command: "git", present: true, setupWillInstall: false },
+                { id: "git", name: "Git", command: "git", present: false, setupWillInstall: false },
                 { id: "gh", name: "GitHub CLI", command: "gh", present: false, setupWillInstall: true },
             ],
         };
         render(<PrepareView controller={controller} />);
 
         expect(screen.getByText("ALM4Dataverse setup 1.2.0")).toBeInTheDocument();
-        expect(screen.getByText("Present")).toBeInTheDocument();
-        expect(screen.getByText("Missing; setup will install this automatically")).toBeInTheDocument();
+        expect(screen.getByText("Git (git)")).toBeInTheDocument();
+        expect(screen.getByText("Missing")).toBeInTheDocument();
+        expect(screen.queryByText("GitHub CLI (gh)")).not.toBeInTheDocument();
 
         const startButton = screen.getByRole("button", { name: "Start setup" });
         expect(startButton).toBeEnabled();
         fireEvent.click(startButton);
         expect(controller.start).toHaveBeenCalled();
+    });
+
+    it("omits Git when the selected setup release installs it automatically", () => {
+        const controller = createController();
+        controller.state.provider = "azdo";
+        controller.state.selectedRepository = repository;
+        controller.state.prerequisiteCheck = {
+            schemaVersion: 1,
+            product: "ALM4Dataverse",
+            operation: "CheckPrerequisites",
+            provider: "azdo",
+            setupVersion: "1.2.0",
+            setupReleaseTag: "v1.2.0",
+            prerequisites: [
+                { id: "git", name: "Git", command: "git", present: false, setupWillInstall: true },
+            ],
+        };
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.queryByText("Git (git)")).not.toBeInTheDocument();
+        expect(screen.getByText("No tools need to be installed manually.")).toBeInTheDocument();
     });
 
     it("launches a saved repository target directly", () => {
