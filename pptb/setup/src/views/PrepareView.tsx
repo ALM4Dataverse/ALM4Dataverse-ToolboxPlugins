@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import { getPlatformOs, isMacOs } from "../api/platform";
-import { getPrerequisites } from "../api/requirements";
+import { isMacOs } from "../api/platform";
 import { ProviderChoice } from "../components/ProviderChoice";
 import {
     AlertIcon,
     AzureDevOpsIcon,
     CheckIcon,
-    DownloadIcon,
     FolderIcon,
     GitHubIcon,
     GlobeIcon,
@@ -36,11 +34,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
     const [manualProject, setManualProject] = useState("");
     const [manualRepositoryName, setManualRepositoryName] = useState("");
     const macOs = isMacOs();
-    const platform = getPlatformOs();
-    const platformLabel = platform === "windows" ? "Windows" : platform === "macos" ? "macOS" : "Linux";
-    const prerequisites = getPrerequisites(state.provider, platform);
-    const [availability, setAvailability] = useState<Record<string, boolean | null> | null>(null);
-    const [checkNonce, setCheckNonce] = useState(0);
 
     const isRepositoryTarget = state.targetKind === "repository";
     const repositories = state.repositoryList?.repositories ?? [];
@@ -56,39 +49,20 @@ export function PrepareView({ controller }: PrepareViewProps) {
     const selectedRepository = state.selectedRepository;
     const signedIn = state.repositoryList?.signedIn === true;
     const account = state.repositoryList?.account ?? state.signInAccount;
+    const visibleSourceReleases = state.sourceReleases.filter((release) => !release.isPrerelease || state.showPrereleases);
+    const selectedSourceRelease = state.sourceReleases.some((release) => release.tag === state.sharedRepositoryRef)
+        ? state.sharedRepositoryRef
+        : "";
+    const hasAzureRefContext =
+        state.targetKind === "folder"
+            ? Boolean(state.sourceConfiguration?.targetOrganization && state.sourceConfiguration.targetProject)
+            : Boolean(selectedRepository?.organization && selectedRepository.project);
     const canStart =
         controller.host.isDesktop &&
         !macOs &&
         !state.isStarting &&
+        !state.sourceConfigurationLoading &&
         (state.targetKind === "folder" ? Boolean(state.workingDirectory) : Boolean(selectedRepository));
-
-    useEffect(() => {
-        let cancelled = false;
-        const commands = Array.from(
-            new Set(prerequisites.flatMap((item) => (item.command && !item.automatic ? [item.command] : []))),
-        );
-        if (commands.length === 0) {
-            setAvailability({});
-            return;
-        }
-        setAvailability(null);
-        void (async () => {
-            const entries: Array<readonly [string, boolean | null]> = [];
-            for (const command of commands) {
-                entries.push([command, await controller.host.checkCommand(command)] as const);
-            }
-            if (!cancelled) {
-                setAvailability(Object.fromEntries(entries));
-            }
-        })().catch(() => {
-            if (!cancelled) {
-                setAvailability({});
-            }
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [controller.host, platform, state.provider, checkNonce]);
 
     useEffect(() => {
         if (isRepositoryTarget) {
@@ -100,10 +74,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
         setRepositorySearch("");
         setManualError(null);
     }, [state.provider]);
-
-    const hasMissingPrerequisite = prerequisites.some(
-        (item) => item.command && !item.automatic && availability?.[item.command] === false,
-    );
 
     const launch = (target: SavedTarget) => {
         void controller.launchTarget(target);
@@ -161,37 +131,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
 
     return (
         <section className="view prepare-view" aria-label="ALM4Dataverse setup">
-            {hasMissingPrerequisite ? (
-                <div className="card prereq-card">
-                    <div className="side-card-heading">
-                        <h2>Before you start</h2>
-                        <div className="prereq-heading-meta">
-                            <span className="pill">{platformLabel}</span>
-                            <button type="button" className="link-button" onClick={() => setCheckNonce((value) => value + 1)}>
-                                <RefreshIcon size={12} /> Check again
-                            </button>
-                        </div>
-                    </div>
-                    <ul className="requirements">
-                        {prerequisites.map((item) => {
-                            const available = item.command ? availability?.[item.command] : null;
-                            const status = item.automatic ? "Automatic" : available === false ? "Missing" : available === true ? "Found" : null;
-                            const tone = item.automatic ? "automatic" : available === false ? "missing" : available === true ? "found" : "";
-                            const StatusIcon = item.automatic ? DownloadIcon : available === false ? AlertIcon : CheckIcon;
-                            return (
-                                <li key={item.label} className={tone}>
-                                    <StatusIcon size={14} />
-                                    <span className="requirement-copy">
-                                        <strong>{item.label}</strong> {item.detail}
-                                    </span>
-                                    {status ? <span className={`requirement-status ${tone}`}>{status}</span> : null}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            ) : null}
-
             <div className="notice warning setup-safety">
                 <AlertIcon />
                 <div>
@@ -293,7 +232,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 <span className="folder-copy">
                                     {state.workingDirectory ? (
                                         <>
-                                            <span className="folder-label">Working folder</span>
+                                            <span className="folder-label">Project folder</span>
                                             <code className="folder-path">{state.workingDirectory}</code>
                                         </>
                                     ) : (
@@ -454,6 +393,81 @@ export function PrepareView({ controller }: PrepareViewProps) {
                     )}
                 </div>
 
+                <div className="form-section shared-source-section">
+                    <h3>ALM4Dataverse version</h3>
+                    <div className="shared-source-controls">
+                        <label className="shared-source-field">
+                            <span className="field-label">Shared repository</span>
+                            <input
+                                aria-label="Shared repository"
+                                value={state.sharedRepository}
+                                onChange={(event) => controller.setSharedRepository(event.target.value)}
+                                placeholder={state.provider === "github" ? "owner/repository" : "Repository name"}
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                            <small className="muted">
+                                {state.sourceConfiguration?.exists
+                                    ? "Defaults loaded from this folder's alm-config.psd1."
+                                    : "Fresh targets default to the ALM4Dataverse shared repository."}
+                            </small>
+                        </label>
+                        <div className="shared-source-version-field">
+                            <label className="shared-source-field">
+                                <span className="field-label">Version</span>
+                                <select
+                                    aria-label="Version"
+                                    value={selectedSourceRelease}
+                                    disabled={state.sourceReleasesLoading || state.sourceReleases.length === 0}
+                                    onChange={(event) => {
+                                        if (event.target.value) {
+                                            controller.setSharedRepositoryRef(event.target.value);
+                                        }
+                                    }}
+                                >
+                                    <option value="">Select a version to set the ref</option>
+                                    {visibleSourceReleases.map((release) => (
+                                        <option key={`${release.kind}:${release.tag}`} value={release.tag}>
+                                            {release.version}{release.kind === "release" ? "" : ` (${release.kind})`}
+                                            {release.isPrerelease ? " (prerelease)" : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="release-prerelease-toggle">
+                                <input
+                                    type="checkbox"
+                                    checked={state.showPrereleases}
+                                    onChange={(event) => controller.setShowPrereleases(event.target.checked)}
+                                />
+                                Show prereleases
+                            </label>
+                            {state.sourceReleasesLoading ? <small className="muted">Loading versions for {state.sharedRepository}…</small> : null}
+                            {state.provider === "azdo" && !hasAzureRefContext ? (
+                                <small className="muted">
+                                    Select an Azure DevOps repository target or use a folder with an Azure DevOps remote to browse refs. You can still enter one manually.
+                                </small>
+                            ) : null}
+                        </div>
+                    </div>
+                    {state.sourceConfigurationLoading ? <small className="muted">Reading alm-config.psd1…</small> : null}
+                    {state.sourceConfigurationError ? (
+                        <div className="notice warning compact-inline" role="alert">
+                            <AlertIcon size={14} />
+                            <span>{state.sourceConfigurationError} You can still enter the repository and ref manually.</span>
+                        </div>
+                    ) : null}
+                    {state.sourceReleasesError ? (
+                        <div className="notice warning compact-inline" role="alert">
+                            <AlertIcon size={14} />
+                            <span>{state.sourceReleasesError}</span>
+                            <button type="button" className="link-button" onClick={() => void controller.loadSharedVersions()}>
+                                Try again
+                            </button>
+                        </div>
+                    ) : null}
+                </div>
+
                 <details className="advanced" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
                     <summary>
                         <TerminalIcon size={16} />
@@ -472,7 +486,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             <small className="muted">Optional. Restricts the Microsoft sign-in to one tenant.</small>
                         </label>
                         <label>
-                            <span>ALM4Dataverse shared ref</span>
+                            <span>Canonical ALM4Dataverse ref</span>
                             <input
                                 value={state.ref}
                                 onChange={(event) => controller.setRef(event.target.value)}
@@ -480,7 +494,19 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 autoComplete="off"
                                 spellCheck={false}
                             />
-                            <small className="muted">Optional branch, tag or commit for the shared automation.</small>
+                            <small className="muted">Optional branch, tag or commit used as the canonical update base.</small>
+                        </label>
+                        <label>
+                            <span>Shared source ref</span>
+                            <input
+                                aria-label="Shared source ref"
+                                value={state.sharedRepositoryRef}
+                                onChange={(event) => controller.setSharedRepositoryRef(event.target.value)}
+                                placeholder="stable"
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                            <small className="muted">Branch, tag or commit from the shared repository above.</small>
                         </label>
                         <label>
                             <span>Loopback port</span>
@@ -497,6 +523,52 @@ export function PrepareView({ controller }: PrepareViewProps) {
                     </div>
                 </details>
 
+                <div className="form-section setup-prerequisites" aria-labelledby="setup-prerequisites-title">
+                    <h3 id="setup-prerequisites-title">Setup prerequisites</h3>
+                    <p className="muted">
+                        Setup needs these tools to run. If a tool is missing, setup may install it or tell you what to do next.
+                    </p>
+                    {state.prerequisiteCheckLoading ? (
+                        <p className="muted" role="status">Checking prerequisites for the selected setup release…</p>
+                    ) : null}
+                    {state.prerequisiteCheck ? (
+                        <div
+                            className={`notice prerequisite-notice${state.prerequisiteCheck.prerequisites.some((item) => !item.present) ? " warning" : " info"}`}
+                            role="status"
+                        >
+                            <ShieldIcon size={15} />
+                            <div>
+                                <strong>ALM4Dataverse setup {state.prerequisiteCheck.setupVersion}</strong>
+                                <ul className="prerequisite-list">
+                                    {state.prerequisiteCheck.prerequisites.map((item) => (
+                                        <li key={item.id}>
+                                            <span>{item.name} ({item.command})</span>
+                                            <strong className={item.present ? "prerequisite-present" : "prerequisite-missing"}>
+                                                {item.present
+                                                    ? "Present"
+                                                    : item.setupWillInstall
+                                                      ? "Missing; setup will install this automatically"
+                                                      : "Missing"}
+                                            </strong>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                    ) : null}
+                    {state.prerequisiteCheckError ? (
+                        <div className="notice warning prerequisite-notice" role="alert">
+                            <AlertIcon size={15} />
+                            <div>
+                                <span>{state.prerequisiteCheckError} Setup can still be started.</span>
+                                <button type="button" className="link-button" onClick={() => void controller.loadPrerequisites()}>
+                                    Try again
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
+                </div>
+
                 <div className="start-row">
                     <div className="start-hint">
                         {macOs ? (
@@ -511,6 +583,8 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             <span className="muted">Choose or enter a repository to continue.</span>
                         ) : !isRepositoryTarget && !state.workingDirectory ? (
                             <span className="muted">Choose a working folder to continue.</span>
+                        ) : state.sourceConfigurationLoading ? (
+                            <span className="muted">Reading this folder's ALM4Dataverse source settings…</span>
                         ) : isRepositoryTarget ? (
                             <span className="muted">
                                 <ShieldIcon size={14} /> Setup clones the remote repository into a temporary workspace; no local checkout is required.

@@ -24,7 +24,8 @@ consent prompt. No Dataverse connection is required in ToolBox.
 
 ## What it does
 
-1. Resolves the latest ALM4Dataverse release and its published SHA-256 digest.
+1. Defaults the shared-source repository and ref from a local folder's `alm-config.psd1`, or to
+   the ALM4Dataverse repository on the `stable` ref for a fresh target.
 2. Downloads `setup-github.ps1` or `setup-azdo.ps1` into a working folder and verifies the digest
    before running it.
 3. Hosts the setup script in-process with the bundled PowerShell SDK and `-NoBrowser`, optionally
@@ -45,9 +46,13 @@ does not reimplement or reinterpret setup.
 The launch screen is target-first:
 
 - **Local folder** starts setup in a folder you choose. Use an empty folder for a new application or
-  a clone of an existing application repository.
+  a clone of an existing application repository. If the folder contains `alm-config.psd1`, its
+  shared source repository and ref are selected by default; you can change either before starting.
 - **Remote repository** targets an existing GitHub or Azure DevOps repository. Setup clones it into
-  its own temporary working tree, so no local checkout is required.
+  its own temporary working tree, so no local checkout is required. You can choose the ALM4Dataverse
+  shared source repository for either target type. The **Version** picker beside the repository
+  lists GitHub releases or Azure Repos branches and tags; enter a manual ref under **Advanced
+  options**. Prerelease versions are hidden until **Show prereleases** is selected.
 
 Saved targets are stored in this tool's ToolBox settings. They keep the provider, folder path or
 repository identity, and a favourite flag. Clicking **Start** on a saved target launches setup
@@ -60,7 +65,10 @@ Remote repository browsing needs the provider sign-in:
 
 **Sign in** starts setup in a browser-only sign-in mode; after it finishes, the tool returns to the
 target picker and reloads the repository list. A user who cannot sign in can still enter a repository
-manually. The setup release that the tool runs must support the launcher operations described in
+manually. Shared-source selection requires a setup release that accepts the `SharedRepository` and
+`SharedRepositoryRef` parameters; older releases show an unsupported-version error instead of
+silently ignoring the selection. The setup release that the tool runs must support the launcher
+operations described in
 [`docs/launcher-integration.md`](../../docs/launcher-integration.md). With an older release, the
 repository browser reports that the setup version does not support launcher operations; local
 folder targets continue to work.
@@ -70,13 +78,11 @@ folder targets continue to work.
 - Power Platform ToolBox **Desktop 1.2.8 or later** (Windows or Linux; macOS is not supported).
 - **.NET 10 runtime** or later. ToolBox looks for it in the standard install locations.
 - No Dataverse connection is required to launch the tool; setup runs independently.
-- **Git:**
-  - Windows + GitHub: install Git. Setup downloads the GitHub CLI if it is missing.
-  - Windows + Azure DevOps: setup downloads Git if it is missing.
-  - Linux: install Git, and install the GitHub CLI (`gh`) for GitHub setup. They must be on the
-    login-shell `PATH`.
-  ToolBox sanitizes the worker environment; the worker restores `PATH` and `HOME` from the OS user
-  profile, the login shell and the platform's standard tool locations before hosting setup.
+- **Command-line tools:** The selected setup release checks the tools it needs (such as Git or a
+  provider CLI) before launch and shows which are present or missing. This check is informational:
+  Start remains available, and the selected setup release remains responsible for enforcing or
+  installing requirements. Requirements and automatic installation behavior can vary by version
+  and provider. The checked release is pinned for the subsequent setup launch.
 - Setup downloads its PowerShell modules automatically on first run.
 - The worker bundles the PowerShell SDK. A separate PowerShell 7 installation is **not** required.
 - Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
@@ -192,9 +198,12 @@ Packaged ToolBox builds only install workers from nuget.org. To use the local wo
 developing, run a ToolBox developer build from source with `PPTB_DEVELOPER_BUILD=1` and
 `PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the feed. Power Platform ToolBox must be a developer build
 for that feed to be accepted. The worker restores `PATH`/`HOME` before hosting setup because
-ToolBox deliberately passes a small, fixed environment to native workers. It reads the Windows
-user/machine `PATH`, queries the Unix login shell, and then falls back to the platform's standard
-tool locations.
+ToolBox deliberately passes a small, fixed environment to native workers. On Windows, it combines
+the Machine and User `PATH` registry values; the process-specific `PATH` is not used because of
+ToolBox's worker-environment limitation. On Linux, it reads `PATH` from the direct parent process
+through `/proc/<pid>/environ`. If Setup cannot read the configured source, it reports the problem
+instead of querying a login shell or guessing standard tool locations. Linux exposes the parent's
+initial environment, so process-time changes made after ToolBox starts may not be reflected.
 
 To test in ToolBox Desktop:
 

@@ -15,6 +15,21 @@ public sealed record ReleaseInfo(
     [property: JsonProperty("sha256")] string Sha256,
     [property: JsonProperty("publishedAt")] string? PublishedAt);
 
+public sealed record ReleaseOption(
+    [property: JsonProperty("version")] string Version,
+    [property: JsonProperty("tag")] string Tag,
+    [property: JsonProperty("isPrerelease")] bool IsPrerelease,
+    [property: JsonProperty("publishedAt")] string? PublishedAt,
+    [property: JsonProperty("kind")] string Kind = "release");
+
+public sealed record SharedSourceConfiguration(
+    [property: JsonProperty("exists")] bool Exists,
+    [property: JsonProperty("provider")] string? Provider,
+    [property: JsonProperty("repository")] string? Repository,
+    [property: JsonProperty("ref")] string? Ref,
+    [property: JsonProperty("targetOrganization")] string? TargetOrganization = null,
+    [property: JsonProperty("targetProject")] string? TargetProject = null);
+
 public sealed class SetupWorkerException : Exception
 {
     public SetupWorkerException(string message) : base(message)
@@ -36,6 +51,9 @@ public sealed partial class ReleaseResolver
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$", RegexOptions.CultureInvariant)]
     private static partial Regex TagPattern();
+
+    [GeneratedRegex("^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$", RegexOptions.CultureInvariant)]
+    private static partial Regex RepositoryPattern();
 
     private static HttpClient CreateHttpClient()
     {
@@ -144,6 +162,62 @@ public sealed partial class ReleaseResolver
         }
     }
 
+    public async Task<IReadOnlyList<ReleaseOption>> ListSharedReleasesAsync(string repository, CancellationToken cancellationToken)
+    {
+        var trimmedRepository = repository?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmedRepository) || !RepositoryPattern().IsMatch(trimmedRepository))
+        {
+            throw new SetupWorkerException("GitHub shared repositories must use owner/repository format.");
+        }
+
+        var repositoryParts = trimmedRepository.Split('/', 2);
+        var releases = new List<ReleaseOption>();
+
+        var apiUrl = $"https://api.github.com/repos/{Uri.EscapeDataString(repositoryParts[0])}/{Uri.EscapeDataString(repositoryParts[1])}/releases?per_page=100";
+        HttpResponseMessage response;
+        try
+        {
+            response = await Http.GetAsync(apiUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is HttpRequestException || error is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            throw new SetupWorkerException($"Could not reach GitHub to list releases for '{trimmedRepository}'. Check network access and try again.", error);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new SetupWorkerException($"GitHub returned {(int)response.StatusCode} while listing releases for '{trimmedRepository}'.");
+            }
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                throw new SetupWorkerException("The GitHub release list response was not an array.");
+            }
+
+            foreach (var release in document.RootElement.EnumerateArray())
+            {
+                var tagName = release.TryGetProperty("tag_name", out var tagElement) ? tagElement.GetString() : null;
+                if (string.IsNullOrWhiteSpace(tagName) || !TagPattern().IsMatch(tagName) ||
+                    tagName.Contains("..", StringComparison.Ordinal) || tagName.Contains("@{", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var isPrerelease = release.TryGetProperty("prerelease", out var prereleaseElement) &&
+                                   prereleaseElement.ValueKind == JsonValueKind.True;
+                var publishedAt = release.TryGetProperty("published_at", out var publishedElement)
+                    ? publishedElement.GetString()
+                    : null;
+                releases.Add(new ReleaseOption(VersionForTag(tagName), tagName, isPrerelease, publishedAt, "release"));
+            }
+        }
+
+        return releases;
+    }
+
     public async Task<string> DownloadAndVerifyAsync(ReleaseInfo release, string workingDirectory, CancellationToken cancellationToken)
     {
         var stateDirectory = Path.Combine(workingDirectory, ".alm4dataverse");
@@ -240,5 +314,10 @@ public sealed partial class ReleaseResolver
         await using var stream = File.OpenRead(path);
         var actual = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
         return string.Equals(actual, expected, StringComparison.Ordinal);
+    }
+
+    private static string VersionForTag(string tag)
+    {
+        return tag.StartsWith('v') ? tag[1..] : tag;
     }
 }

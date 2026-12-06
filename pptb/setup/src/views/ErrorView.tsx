@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { getPlatformOs } from "../api/platform";
 import { buildManualSetupCommand } from "../commands/setupCommand";
 import { AlertIcon, CopyIcon, PlayIcon, TerminalIcon } from "../components/Icons";
 import type { SetupController } from "../state/useSetupController";
@@ -13,14 +12,6 @@ export function ErrorView({ controller }: ErrorViewProps) {
     const [confirmStop, setConfirmStop] = useState(false);
     const signin = state.operation === "signin";
     const started = Boolean(state.setup) && !signin;
-    const windows = getPlatformOs() === "windows";
-    const gitRequirement = windows
-        ? state.provider === "github"
-            ? "Install Git and make sure it is on PATH. Setup downloads the GitHub CLI if it is missing."
-            : "Allow setup to download Git if it is missing."
-        : state.provider === "github"
-          ? "Install Git and the GitHub CLI (gh) and make sure they are on PATH."
-          : "Install Git and make sure it is on PATH.";
     const networkRequirement =
         state.provider === "github"
             ? "Check network access to github.com, api.github.com and login.microsoftonline.com."
@@ -44,7 +35,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
         `Host: ${controller.host.kind}`,
         `Phase: ${state.phase}`,
         `Provider: ${state.provider}`,
-        `Working folder: ${state.workingDirectory || "(not selected)"}`,
+        `Project folder: ${state.workingDirectory || "(not selected)"}`,
         `Release: ${state.release?.version ?? "(not resolved)"}`,
         `Setup PID: ${state.setup?.pid ?? "(not started)"}`,
         `Wizard port: ${state.wizardTarget?.port ?? "(not started)"}`,
@@ -74,7 +65,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
                             <TerminalIcon size={14} /> The worker bundles PowerShell through the PowerShell SDK; a separate PowerShell 7 install is not required.
                         </li>
                         <li>Install the .NET 10 runtime (or later) required by the setup worker.</li>
-                        <li>{gitRequirement}</li>
+                        <li>Check the selected setup release's output or log for its version-specific tool requirements.</li>
                         <li>Allow the native setup worker when ToolBox asks for consent.</li>
                         <li>{networkRequirement}</li>
                         <li>Check that the selected folder is writable and not inside a protected location.</li>

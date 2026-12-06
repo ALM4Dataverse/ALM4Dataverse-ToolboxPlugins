@@ -27,6 +27,24 @@ export interface LauncherOperationResult {
     error: string | null;
 }
 
+export interface SetupPrerequisite {
+    id: string;
+    name: string;
+    command: string;
+    present: boolean;
+    setupWillInstall: boolean;
+}
+
+export interface SetupPrerequisiteCheck {
+    schemaVersion: 1;
+    product: "ALM4Dataverse";
+    operation: "CheckPrerequisites";
+    provider: Provider;
+    setupVersion: string;
+    setupReleaseTag: string;
+    prerequisites: SetupPrerequisite[];
+}
+
 export interface SavedTarget {
     id: string;
     kind: TargetKind;
@@ -52,6 +70,23 @@ export interface ReleaseInfo {
     publishedAt: string | null;
 }
 
+export interface ReleaseOption {
+    version: string;
+    tag: string;
+    isPrerelease: boolean;
+    publishedAt: string | null;
+    kind: "release" | "branch" | "tag";
+}
+
+export interface SharedSourceConfiguration {
+    exists: boolean;
+    provider: string | null;
+    repository: string | null;
+    ref: string | null;
+    targetOrganization?: string | null;
+    targetProject?: string | null;
+}
+
 export interface SetupStartRequest {
     provider: Provider;
     workingDirectory: string;
@@ -59,6 +94,8 @@ export interface SetupStartRequest {
     ref?: string;
     port?: number;
     releaseTag?: string;
+    sharedRepository?: string;
+    sharedRepositoryRef?: string;
     /** Development-only local setup script; when set, the worker skips the release download. */
     setupScriptPath?: string;
     launcherMode?: LauncherMode;

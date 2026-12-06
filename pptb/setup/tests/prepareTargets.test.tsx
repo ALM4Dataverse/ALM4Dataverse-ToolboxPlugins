@@ -4,7 +4,7 @@ import type { Host } from "../src/api/pptb";
 import { initialState } from "../src/state/setupReducer";
 import type { SetupController } from "../src/state/useSetupController";
 import { repositoryTarget } from "../src/state/targets";
-import type { RepositorySummary } from "../src/types";
+import type { ReleaseOption, RepositorySummary } from "../src/types";
 import { PrepareView } from "../src/views/PrepareView";
 
 afterEach(cleanup);
@@ -21,7 +21,6 @@ const repository: RepositorySummary = {
 function createController(): SetupController {
     const host = {
         isDesktop: true,
-        checkCommand: vi.fn().mockResolvedValue(true),
     } as unknown as Host;
     return {
         state: {
@@ -57,6 +56,39 @@ function createController(): SetupController {
 }
 
 describe("PrepareView saved targets", () => {
+    it("leaves command prerequisite checks to the selected setup release", () => {
+        render(<PrepareView controller={createController()} />);
+
+        expect(screen.queryByText("Before you start")).not.toBeInTheDocument();
+    });
+
+    it("shows present and missing prerequisites without blocking Start", () => {
+        const controller = createController();
+        controller.state.selectedRepository = repository;
+        controller.state.prerequisiteCheck = {
+            schemaVersion: 1,
+            product: "ALM4Dataverse",
+            operation: "CheckPrerequisites",
+            provider: "github",
+            setupVersion: "1.2.0",
+            setupReleaseTag: "v1.2.0",
+            prerequisites: [
+                { id: "git", name: "Git", command: "git", present: true, setupWillInstall: false },
+                { id: "gh", name: "GitHub CLI", command: "gh", present: false, setupWillInstall: true },
+            ],
+        };
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.getByText("ALM4Dataverse setup 1.2.0")).toBeInTheDocument();
+        expect(screen.getByText("Present")).toBeInTheDocument();
+        expect(screen.getByText("Missing; setup will install this automatically")).toBeInTheDocument();
+
+        const startButton = screen.getByRole("button", { name: "Start setup" });
+        expect(startButton).toBeEnabled();
+        fireEvent.click(startButton);
+        expect(controller.start).toHaveBeenCalled();
+    });
+
     it("launches a saved repository target directly", () => {
         const controller = createController();
         render(<PrepareView controller={controller} />);
@@ -94,5 +126,37 @@ describe("PrepareView saved targets", () => {
         fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
         expect(controller.signIn).toHaveBeenCalled();
+    });
+
+    it("shows the version picker beside the repository and keeps the manual ref in advanced options", () => {
+        const controller = createController();
+        controller.state.provider = "azdo";
+        controller.state.sharedRepository = "ALM4Dataverse";
+        controller.state.sourceReleases = [
+            { version: "stable", tag: "stable", kind: "branch", isPrerelease: false, publishedAt: null },
+            { version: "1.0.0", tag: "v1.0.0", kind: "tag", isPrerelease: false, publishedAt: null },
+        ] satisfies ReleaseOption[];
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.getByRole("heading", { name: "ALM4Dataverse version" })).toBeInTheDocument();
+        expect(screen.getByRole("combobox", { name: "Version" })).toBeVisible();
+        expect(screen.getByRole("checkbox", { name: "Show prereleases" })).toBeVisible();
+        expect(screen.getByRole("textbox", { name: "Shared source ref" })).not.toBeVisible();
+
+        fireEvent.click(screen.getByText("Advanced options"));
+
+        expect(screen.getByRole("textbox", { name: "Shared source ref" })).toBeVisible();
+        expect(screen.getByRole("combobox", { name: "Version" })).toBeVisible();
+        expect(screen.getByRole("option", { name: "stable (branch)" })).toBeInTheDocument();
+    });
+
+    it("labels the selected folder as the project folder", () => {
+        const controller = createController();
+        controller.state.targetKind = "folder";
+        controller.state.workingDirectory = "C:\\projects\\contoso";
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.getByText("Project folder")).toBeInTheDocument();
+        expect(screen.queryByText("Working folder")).not.toBeInTheDocument();
     });
 });
