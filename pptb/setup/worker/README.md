@@ -23,7 +23,9 @@ Power Platform ToolBox gives native workers a fixed, minimal environment. The wo
 standard `PATH` and `HOME`/`USERPROFILE` before hosting setup so `git`, `gh` and `az` resolve
 normally without inheriting the host shell. On Windows it also restores `PATHEXT` so PowerShell
 can resolve Windows executables from `PATH`, and supplies the standard `OS` and
-`PROCESSOR_ARCHITECTURE` values used by setup scripts.
+`PROCESSOR_ARCHITECTURE` values used by setup scripts. If configured, it also restores
+`GCM_CREDENTIAL_STORE` so Git Credential Manager can use the host's selected credential backend
+without forwarding the rest of the host environment.
 
 ## Requirements
 

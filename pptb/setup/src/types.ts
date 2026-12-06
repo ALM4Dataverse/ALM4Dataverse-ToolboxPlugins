@@ -4,7 +4,9 @@ export type LaunchAction = "setup" | "dashboard";
 
 export type Phase = "prepare" | "starting" | "setup" | "done" | "error";
 
-export type TargetKind = "folder" | "repository";
+export type TargetKind = "folder" | "repository" | "newRepository";
+
+export type SavedTargetKind = "folder" | "repository";
 
 export type LauncherMode = "full" | "signin";
 
@@ -49,7 +51,7 @@ export interface SetupPrerequisiteCheck {
 
 export interface SavedTarget {
     id: string;
-    kind: TargetKind;
+    kind: SavedTargetKind;
     provider: Provider;
     label: string;
     workingDirectory?: string;
@@ -98,6 +100,8 @@ export interface SetupStartRequest {
     releaseTag?: string;
     sharedRepository?: string;
     sharedRepositoryRef?: string;
+    sharedRepositoryProvider?: Provider;
+    newRepository?: boolean;
     /** Development-only local setup script; when set, the worker skips the release download. */
     setupScriptPath?: string;
     launcherMode?: LauncherMode;
@@ -151,11 +155,13 @@ export interface SetupStatus {
     running: boolean;
     exitCode: number | null;
     url: string | null;
+    workingDirectory: string | null;
     setupVersion: string | null;
     provider: Provider | null;
     scriptPath: string | null;
     launcherMode: "Full" | "SignIn" | "ListRepositories" | null;
     launcherResult: LauncherOperationResult | null;
     lastError: string | null;
+    output: string[];
     handshake: Handshake | null;
 }

@@ -225,6 +225,8 @@ public sealed class WorkerMethods : IDisposable
         string? repositoryName = null,
         string? sharedRepository = null,
         string? sharedRepositoryRef = null,
+        string? sharedRepositoryProvider = null,
+        bool newRepository = false,
         bool dashboard = false,
         CancellationToken cancellationToken = default)
     {
@@ -245,6 +247,8 @@ public sealed class WorkerMethods : IDisposable
             repositoryName,
             sharedRepository,
             sharedRepositoryRef,
+            sharedRepositoryProvider,
+            newRepository,
             Dashboard: dashboard);
         var normalizedWorkingDirectory = ResolveWorkingDirectory(request);
 
@@ -441,6 +445,15 @@ public sealed class WorkerMethods : IDisposable
 
     private static string ResolveWorkingDirectory(SetupStartRequest request)
     {
+        if (request.NewRepository)
+        {
+            if (!string.IsNullOrWhiteSpace(request.WorkingDirectory) || HasRepositoryTarget(request))
+            {
+                throw new SetupWorkerException("A new repository target cannot include an existing folder or repository.");
+            }
+            return GetNewRepositoryWorkspace(request.Provider);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.WorkingDirectory))
         {
             var normalized = Path.GetFullPath(request.WorkingDirectory.Trim());
@@ -463,6 +476,24 @@ public sealed class WorkerMethods : IDisposable
         }
 
         throw new SetupWorkerException("Select the working folder where setup should run.");
+    }
+
+    private static string GetNewRepositoryWorkspace(string provider)
+    {
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            root = Path.GetTempPath();
+        }
+        var path = Path.Combine(
+            root,
+            "ALM4Dataverse",
+            "Toolbox",
+            provider,
+            "new-repository",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
     }
 
     private static bool HasRepositoryTarget(SetupStartRequest request)

@@ -13,12 +13,12 @@ import {
     SearchIcon,
     ShieldIcon,
     StarIcon,
-    TerminalIcon,
     TrashIcon,
 } from "../components/Icons";
 import type { Provider, SavedTarget, TargetKind } from "../types";
 import type { SetupController } from "../state/useSetupController";
 import { providerLabel, repositoryDetail, repositoryLabel, savedTargetDescription } from "../state/targets";
+import { STANDARD_SHARED_REPOSITORY } from "../state/setupReducer";
 
 export interface PrepareViewProps {
     controller: SetupController;
@@ -26,7 +26,6 @@ export interface PrepareViewProps {
 
 export function PrepareView({ controller }: PrepareViewProps) {
     const { state } = controller;
-    const [advancedOpen, setAdvancedOpen] = useState(Boolean(state.tenantId || state.ref || state.port));
     const [repositorySearch, setRepositorySearch] = useState("");
     const [manualError, setManualError] = useState<string | null>(null);
     const [manualFullName, setManualFullName] = useState("");
@@ -62,9 +61,13 @@ export function PrepareView({ controller }: PrepareViewProps) {
         !macOs &&
         !state.isStarting &&
         !state.sourceConfigurationLoading &&
-        (state.targetKind === "folder" ? Boolean(state.workingDirectory) : Boolean(selectedRepository));
-    const userInstalledPrerequisites =
-        state.prerequisiteCheck?.prerequisites.filter((item) => !item.setupWillInstall) ?? [];
+        (state.targetKind === "folder"
+            ? Boolean(state.workingDirectory)
+            : state.targetKind === "newRepository" || Boolean(selectedRepository));
+    const unmetPrerequisites =
+        state.prerequisiteCheck?.prerequisites.filter((item) => !item.present && !item.setupWillInstall) ?? [];
+    const isCustomSharedRepository =
+        state.sharedSourceProvider !== "github" || state.sharedRepository !== STANDARD_SHARED_REPOSITORY;
 
     useEffect(() => {
         if (isRepositoryTarget) {
@@ -118,7 +121,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
         });
     };
 
-    const targetKindButton = (kind: TargetKind, label: string, Icon: typeof FolderIcon) => (
+    const targetKindButton = (kind: TargetKind, label: string, description: string, Icon: typeof FolderIcon) => (
         <button
             type="button"
             role="tab"
@@ -127,7 +130,10 @@ export function PrepareView({ controller }: PrepareViewProps) {
             onClick={() => controller.setTargetKind(kind)}
         >
             <Icon size={15} />
-            {label}
+            <span className="target-tab-copy">
+                <span className="target-tab-title">{label}</span>
+                <span className="target-tab-description">{description}</span>
+            </span>
         </button>
     );
 
@@ -208,7 +214,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="section-heading">
                     <div>
                         <h2 id="new-setup-title">Start a new setup</h2>
-                        <p className="muted">Choose a local folder or existing repository, then start setup or open the project dashboard.</p>
+                        <p className="muted">Choose an existing project or repository, or create a new repository with setup.</p>
                     </div>
                 </div>
 
@@ -220,8 +226,9 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="form-section">
                     <div className="field-label">Project target</div>
                     <div className="target-tabs" role="tablist" aria-label="Setup target type">
-                        {targetKindButton("folder", "Local folder", FolderIcon)}
-                        {targetKindButton("repository", "Remote repository", GlobeIcon)}
+                        {targetKindButton("folder", "Existing folder", "Use an existing project folder or clone.", FolderIcon)}
+                        {targetKindButton("repository", "Existing repository", "Choose a repository that already exists.", GlobeIcon)}
+                        {targetKindButton("newRepository", "New repository", "Create a new GitHub or Azure DevOps repository.", GlobeIcon)}
                     </div>
 
                     {state.targetKind === "folder" ? (
@@ -249,11 +256,8 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 </span>
                                 <span className="button subtle">{state.workingDirectory ? "Change" : "Browse"}</span>
                             </button>
-                            <p className="target-hint">
-                                Setup writes its configuration here. Once you start it, this folder appears in Saved setups.
-                            </p>
                         </div>
-                    ) : (
+                    ) : isRepositoryTarget ? (
                         <div className="target-panel repository-panel">
                             <div className="repository-account">
                                 <div className="repository-account-copy">
@@ -352,7 +356,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                     <GlobeIcon size={18} />
                                     <div>
                                         <strong>Sign in to browse repositories</strong>
-                                        <span className="muted small">Or enter a repository address below without signing in.</span>
+                                        <span className="muted small">Or enter an existing repository address below without signing in.</span>
                                     </div>
                                 </div>
                             )}
@@ -395,28 +399,72 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 {manualError ? <p className="field-error">{manualError}</p> : null}
                             </details>
                         </div>
+                    ) : (
+                        <div className="target-panel new-repository-panel">
+                            <p>
+                                Creating a new repository requires permission in GitHub or Azure DevOps. If you do not have
+                                permission, have the repository created first, then choose <strong>Existing repository</strong>.
+                            </p>
+                        </div>
                     )}
                 </div>
 
                 <div className="form-section shared-source-section">
                     <h3>ALM4Dataverse version</h3>
                     <div className="shared-source-controls">
-                        <label className="shared-source-field">
-                            <span className="field-label">Shared repository</span>
+                        <label className="custom-repository-toggle">
                             <input
-                                aria-label="Shared repository"
-                                value={state.sharedRepository}
-                                onChange={(event) => controller.setSharedRepository(event.target.value)}
-                                placeholder={state.provider === "github" ? "owner/repository" : "Repository name"}
-                                autoComplete="off"
-                                spellCheck={false}
+                                type="checkbox"
+                                aria-label="Use a custom repo"
+                                checked={isCustomSharedRepository}
+                                onChange={(event) => {
+                                    if (!event.target.checked) {
+                                        controller.setSharedSourceProvider("github");
+                                        controller.setSharedRepository(STANDARD_SHARED_REPOSITORY);
+                                        controller.setSharedRepositoryRef("stable");
+                                    }
+                                }}
                             />
-                            <small className="muted">
-                                {state.sourceConfiguration?.exists
-                                    ? "Defaults loaded from this folder's alm-config.psd1."
-                                    : "Fresh targets default to the ALM4Dataverse shared repository."}
-                            </small>
+                            <span>Use a custom repo</span>
                         </label>
+                        {isCustomSharedRepository ? (
+                            <div className="shared-source-custom-fields">
+                                {state.provider === "azdo" ? (
+                                    <label className="shared-source-field">
+                                        <span className="field-label">Repository host</span>
+                                        <select
+                                            aria-label="Repository provider"
+                                            value={state.sharedSourceProvider}
+                                            onChange={(event) => {
+                                                if (event.target.value === "github" || event.target.value === "azdo") {
+                                                    controller.setSharedSourceProvider(event.target.value);
+                                                }
+                                            }}
+                                        >
+                                            <option value="github">GitHub</option>
+                                            <option value="azdo">Azure DevOps</option>
+                                        </select>
+                                    </label>
+                                ) : null}
+                                <label className="shared-source-field">
+                                    <span className="field-label">Repository</span>
+                                    <input
+                                        aria-label="Repository"
+                                        value={state.sharedRepository}
+                                        onChange={(event) => controller.setSharedRepository(event.target.value)}
+                                        placeholder={
+                                            state.sharedSourceProvider === "github"
+                                                ? "owner/repository"
+                                                : "Repository name in the selected Azure DevOps project"
+                                        }
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                    />
+                                </label>
+                            </div>
+                        ) : (
+                            <p className="standard-shared-repository">Standard ALM4Dataverse repo</p>
+                        )}
                         <div className="shared-source-version-field">
                             <label className="shared-source-field">
                                 <span className="field-label">Version</span>
@@ -430,7 +478,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                         }
                                     }}
                                 >
-                                    <option value="">Select a version to set the ref</option>
+                                    <option value="">Select a version</option>
                                     {visibleSourceReleases.map((release) => (
                                         <option key={`${release.kind}:${release.tag}`} value={release.tag}>
                                             {release.version}{release.kind === "release" ? "" : ` (${release.kind})`}
@@ -439,6 +487,10 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                     ))}
                                 </select>
                             </label>
+                            <small className="muted">
+                                    Select the version to use for setup: the current version this project is using, or a newer
+                                    version if you want to upgrade.
+                            </small>
                             <label className="release-prerelease-toggle">
                                 <input
                                     type="checkbox"
@@ -448,9 +500,9 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 Show prereleases
                             </label>
                             {state.sourceReleasesLoading ? <small className="muted">Loading versions for {state.sharedRepository}…</small> : null}
-                            {state.provider === "azdo" && !hasAzureRefContext ? (
+                            {state.sharedSourceProvider === "azdo" && !hasAzureRefContext ? (
                                 <small className="muted">
-                                    Select an Azure DevOps repository target or use a folder with an Azure DevOps remote to browse refs. You can still enter one manually.
+                                    Select an existing Azure DevOps repository or a folder with an Azure DevOps remote to browse versions.
                                 </small>
                             ) : null}
                         </div>
@@ -473,106 +525,37 @@ export function PrepareView({ controller }: PrepareViewProps) {
                     ) : null}
                 </div>
 
-                <details className="advanced" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
-                    <summary>
-                        <TerminalIcon size={16} />
-                        Advanced options
-                    </summary>
-                    <div className="advanced-grid">
-                        <label>
-                            <span>Tenant ID or domain</span>
-                            <input
-                                value={state.tenantId}
-                                onChange={(event) => controller.setTenantId(event.target.value)}
-                                placeholder="contoso.onmicrosoft.com"
-                                autoComplete="off"
-                                spellCheck={false}
-                            />
-                            <small className="muted">Optional. Restricts the Microsoft sign-in to one tenant.</small>
-                        </label>
-                        <label>
-                            <span>Canonical ALM4Dataverse ref</span>
-                            <input
-                                value={state.ref}
-                                onChange={(event) => controller.setRef(event.target.value)}
-                                placeholder="Use the release default"
-                                autoComplete="off"
-                                spellCheck={false}
-                            />
-                            <small className="muted">Optional branch, tag or commit used as the canonical update base.</small>
-                        </label>
-                        <label>
-                            <span>Shared source ref</span>
-                            <input
-                                aria-label="Shared source ref"
-                                value={state.sharedRepositoryRef}
-                                onChange={(event) => controller.setSharedRepositoryRef(event.target.value)}
-                                placeholder="stable"
-                                autoComplete="off"
-                                spellCheck={false}
-                            />
-                            <small className="muted">Branch, tag or commit from the shared repository above.</small>
-                        </label>
-                        <label>
-                            <span>Loopback port</span>
-                            <input
-                                type="number"
-                                min={1024}
-                                max={65535}
-                                value={state.port ?? ""}
-                                onChange={(event) => controller.setPort(event.target.value ? Number(event.target.value) : null)}
-                                placeholder="Automatic"
-                            />
-                            <small className="muted">Optional fixed port for the local setup host.</small>
-                        </label>
-                    </div>
-                </details>
-
-                <div className="form-section setup-prerequisites" aria-labelledby="setup-prerequisites-title">
-                    <h3 id="setup-prerequisites-title">Setup prerequisites</h3>
-                    <p className="muted">
-                        Setup-managed installs are handled automatically. Any prerequisite shown as missing must be installed manually.
-                    </p>
-                    {state.prerequisiteCheckLoading ? (
+                {state.prerequisiteCheckLoading ? (
+                    <div className="form-section setup-prerequisites" aria-labelledby="setup-prerequisites-title">
+                        <h3 id="setup-prerequisites-title">Setup prerequisites</h3>
                         <p className="muted" role="status">Checking prerequisites for the selected setup release…</p>
-                    ) : null}
-                    {state.prerequisiteCheck ? (
-                        <div
-                            className={`notice prerequisite-notice${userInstalledPrerequisites.some((item) => !item.present) ? " warning" : " info"}`}
-                            role="status"
-                        >
+                    </div>
+                ) : null}
+                {unmetPrerequisites.length > 0 ? (
+                    <div className="form-section setup-prerequisites" aria-labelledby="setup-prerequisites-title">
+                        <h3 id="setup-prerequisites-title">Setup prerequisites</h3>
+                        <div className="notice prerequisite-notice warning" role="status">
                             <ShieldIcon size={15} />
-                            <div>
-                                <strong>ALM4Dataverse setup {state.prerequisiteCheck.setupVersion}</strong>
-                                {userInstalledPrerequisites.length > 0 ? (
-                                    <ul className="prerequisite-list">
-                                        {userInstalledPrerequisites.map((item) => (
-                                            <li key={item.id}>
-                                                <span>{item.name} ({item.command})</span>
-                                                <strong className={item.present ? "prerequisite-present" : "prerequisite-missing"}>
-                                                    {item.present ? "Present" : "Missing"}
-                                                </strong>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <p className="muted small">No tools need to be installed manually.</p>
-                                )}
-                            </div>
+                            <ul className="prerequisite-list">
+                                {unmetPrerequisites.map((item) => (
+                                    <li key={item.id}>
+                                        <span>{item.name} ({item.command})</span>
+                                        <strong className="prerequisite-missing">Missing</strong>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
-                    ) : null}
-                    {state.prerequisiteCheckError ? (
-                        <div className="notice warning prerequisite-notice" role="alert">
-                            <AlertIcon size={15} />
-                            <div>
-                                <span>{state.prerequisiteCheckError} Setup can still be started.</span>
-                                <button type="button" className="link-button" onClick={() => void controller.loadPrerequisites()}>
-                                    Try again
-                                </button>
-                            </div>
-                        </div>
-                    ) : null}
-                </div>
+                    </div>
+                ) : null}
+                {state.prerequisiteCheckError ? (
+                    <div className="notice warning compact-inline prerequisite-notice" role="alert">
+                        <AlertIcon size={15} />
+                        <span>{state.prerequisiteCheckError} Setup can still be started.</span>
+                        <button type="button" className="link-button" onClick={() => void controller.loadPrerequisites()}>
+                            Try again
+                        </button>
+                    </div>
+                ) : null}
 
                 <div className="start-row">
                     <div className="start-hint">
@@ -585,7 +568,11 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 <AlertIcon size={14} /> This tool requires Power Platform ToolBox Desktop.
                             </span>
                         ) : isRepositoryTarget && !selectedRepository ? (
-                            <span className="muted">Choose or enter a repository to continue.</span>
+                            <span className="muted">Choose or enter an existing repository to continue.</span>
+                        ) : state.targetKind === "newRepository" ? (
+                            <span className="muted">
+                                <ShieldIcon size={14} /> Setup will guide you through creating a new repository.
+                            </span>
                         ) : !isRepositoryTarget && !state.workingDirectory ? (
                             <span className="muted">Choose a working folder to continue.</span>
                         ) : state.sourceConfigurationLoading ? (

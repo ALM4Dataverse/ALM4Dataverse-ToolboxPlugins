@@ -3,6 +3,7 @@ import { validatePort, validateRef, validateSharedRepository, validateTenantId }
 
 export interface SetupDraft {
     provider: Provider;
+    sharedSourceProvider?: Provider;
     targetKind: TargetKind;
     workingDirectory: string;
     repository: RepositorySummary | null;
@@ -26,12 +27,19 @@ export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "set
     if (targetKind === "repository" && !repository) {
         throw new Error("Choose or enter the repository setup should target.");
     }
+    const sharedSourceProvider = draft.sharedSourceProvider ?? "github";
+    if (draft.provider === "github" && sharedSourceProvider !== "github") {
+        throw new Error("GitHub setup requires a GitHub shared source repository.");
+    }
 
     const request: SetupStartRequest = {
         provider: draft.provider,
         workingDirectory,
         launcherMode: "full",
     };
+    if (targetKind === "newRepository") {
+        request.newRepository = true;
+    }
     if (action === "dashboard") {
         request.dashboard = true;
     }
@@ -44,9 +52,10 @@ export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "set
     if (ref) {
         request.ref = ref;
     }
-    const sharedRepository = validateSharedRepository(draft.provider, draft.sharedRepository ?? "");
+    const sharedRepository = validateSharedRepository(sharedSourceProvider, draft.sharedRepository ?? "");
     if (sharedRepository) {
         request.sharedRepository = sharedRepository;
+        request.sharedRepositoryProvider = sharedSourceProvider;
     }
     const sharedRepositoryRef = validateRef(draft.sharedRepositoryRef ?? "");
     if (sharedRepositoryRef && !sharedRepository) {

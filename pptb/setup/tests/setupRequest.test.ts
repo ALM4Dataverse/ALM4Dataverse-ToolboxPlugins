@@ -25,6 +25,7 @@ describe("buildSetupRequest", () => {
         const request = buildSetupRequest(
             {
                 provider: "github",
+                sharedSourceProvider: "github",
                 targetKind: "repository",
                 workingDirectory: "",
                 repository: githubRepository,
@@ -42,6 +43,7 @@ describe("buildSetupRequest", () => {
     it("targets a GitHub repository without a checkout folder", () => {
         const request = buildSetupRequest({
             provider: "github",
+            sharedSourceProvider: "github",
             targetKind: "repository",
             workingDirectory: "",
             repository: githubRepository,
@@ -71,6 +73,7 @@ describe("buildSetupRequest", () => {
     it("targets an Azure DevOps repository with its organization and project", () => {
         const request = buildSetupRequest({
             provider: "azdo",
+            sharedSourceProvider: "azdo",
             targetKind: "repository",
             workingDirectory: "",
             repository: azdoRepository,
@@ -97,6 +100,7 @@ describe("buildSetupRequest", () => {
         expect(() =>
             buildSetupRequest({
                 provider: "github",
+                sharedSourceProvider: "github",
                 targetKind: "folder",
                 workingDirectory: "/tmp/alm4d-app",
                 repository: null,
@@ -112,6 +116,7 @@ describe("buildSetupRequest", () => {
         expect(() =>
             buildSetupRequest({
                 provider: "github",
+                sharedSourceProvider: "github",
                 targetKind: "folder",
                 workingDirectory: "/tmp/alm4d-app",
                 repository: null,
@@ -126,6 +131,7 @@ describe("buildSetupRequest", () => {
     it("keeps a local folder target as a working folder", () => {
         const request = buildSetupRequest({
             provider: "github",
+            sharedSourceProvider: "github",
             targetKind: "folder",
             workingDirectory: "/tmp/alm4d-app",
             repository: null,
@@ -146,6 +152,7 @@ describe("buildSetupRequest", () => {
         expect(() =>
             buildSetupRequest({
                 provider: "github",
+                sharedSourceProvider: "github",
                 targetKind: "repository",
                 workingDirectory: "",
                 repository: null,
@@ -154,5 +161,46 @@ describe("buildSetupRequest", () => {
                 port: null,
             }),
         ).toThrow("Choose or enter the repository");
+    });
+
+    it("starts a new repository target without an existing working directory or repository", () => {
+        const request = buildSetupRequest({
+            provider: "azdo",
+            sharedSourceProvider: "github",
+            targetKind: "newRepository",
+            workingDirectory: "",
+            repository: null,
+            tenantId: "",
+            ref: "",
+            port: null,
+            sharedRepository: "ALM4Dataverse/ALM4Dataverse",
+            sharedRepositoryRef: "stable",
+        });
+
+        expect(request).toMatchObject({
+            provider: "azdo",
+            workingDirectory: "",
+            newRepository: true,
+            sharedRepository: "ALM4Dataverse/ALM4Dataverse",
+            sharedRepositoryProvider: "github",
+        });
+        expect(request.repositoryFullName).toBeUndefined();
+        expect(request.organization).toBeUndefined();
+    });
+
+    it("requires GitHub setup to use a GitHub shared source", () => {
+        expect(() =>
+            buildSetupRequest({
+                provider: "github",
+                sharedSourceProvider: "azdo",
+                targetKind: "folder",
+                workingDirectory: "/tmp/alm4d-app",
+                repository: null,
+                tenantId: "",
+                ref: "",
+                port: null,
+                sharedRepository: "ALM4Dataverse",
+            }),
+        ).toThrow("GitHub setup requires a GitHub shared source repository");
     });
 });

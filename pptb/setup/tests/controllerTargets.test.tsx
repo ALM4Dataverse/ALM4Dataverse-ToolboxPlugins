@@ -39,6 +39,8 @@ function PrepareHarness({ host }: { host: Host }) {
 function createFakeHost(options: {
     failLastPlanWrite?: boolean;
     failStop?: boolean;
+    setupStartError?: string;
+    setupOutput?: string[];
     sharedSourceConfiguration?: {
         exists: boolean;
         provider: string | null;
@@ -113,6 +115,9 @@ function createFakeHost(options: {
                     }) as T;
                 case "setup/start":
                     startRequests.push(params as SetupStartRequest);
+                    if (options.setupStartError) {
+                        throw new Error(options.setupStartError);
+                    }
                     return {
                         pid: 100,
                         url: "http://127.0.0.1:4321/?token=0123456789abcdef0123456789abcdef",
@@ -123,15 +128,17 @@ function createFakeHost(options: {
                     } as T;
                 case "setup/status": {
                     const status: SetupStatus = {
-                        running: true,
-                        exitCode: null,
+                        running: !options.setupStartError,
+                        exitCode: options.setupStartError ? 1 : null,
                         url: "http://127.0.0.1:4321/?token=0123456789abcdef0123456789abcdef",
+                        workingDirectory: "/tmp/target",
                         setupVersion: "1.0.0",
                         provider: "github",
                         scriptPath: "/tmp/setup-github.ps1",
                         launcherMode: "Full",
                         launcherResult: null,
-                        lastError: null,
+                        lastError: options.setupStartError ?? null,
+                        output: options.setupOutput ?? [],
                         handshake: null,
                     };
                     return status as T;
@@ -288,13 +295,48 @@ describe("useSetupController targets", () => {
         });
     });
 
-    it("lists Azure Repos branches and tags for the selected target project", async () => {
+    it("captures setup output when the wizard fails to start", async () => {
+        const output = ["[err] Git push failed.", "[err] Branch protection requires a pull request."];
+        const { host } = createFakeHost({
+            setupStartError: "Setup exited before it started its local wizard (exit code 1).",
+            setupOutput: output,
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        await act(async () => {
+            await hook.result.current.start(folderTarget("github", "/tmp/target"));
+        });
+
+        expect(hook.result.current.state.phase).toBe("error");
+        expect(hook.result.current.state.status?.output).toEqual(output);
+    });
+
+    it("uses the standard GitHub source for Azure DevOps pipeline setup by default", async () => {
         const { host, sharedVersionRequests } = createFakeHost();
         const hook = renderHook(() => useSetupController(host));
 
         act(() => {
             hook.result.current.setProvider("azdo");
             hook.result.current.setRepository(repositoryResult("azdo").repositories[0]!);
+        });
+
+        await waitFor(() =>
+            expect(sharedVersionRequests.some((request) =>
+                request["provider"] === "github" &&
+                request["repository"] === "ALM4Dataverse/ALM4Dataverse",
+            )).toBe(true),
+        );
+    });
+
+    it("lists Azure Repos versions when an Azure DevOps custom source is selected", async () => {
+        const { host, sharedVersionRequests } = createFakeHost();
+        const hook = renderHook(() => useSetupController(host));
+
+        act(() => {
+            hook.result.current.setProvider("azdo");
+            hook.result.current.setRepository(repositoryResult("azdo").repositories[0]!);
+            hook.result.current.setSharedSourceProvider("azdo");
+            hook.result.current.setSharedRepository("ALM4Dataverse");
         });
 
         await waitFor(() =>
@@ -340,6 +382,7 @@ describe("useSetupController targets", () => {
         });
         expect(startRequests[0]?.sharedRepository).toBe("fork-automation");
         expect(startRequests[0]?.sharedRepositoryRef).toBe("v2.0.0");
+        expect(startRequests[0]?.sharedRepositoryProvider).toBe("azdo");
 
         await act(async () => {
             await hook.result.current.stop();
@@ -358,6 +401,7 @@ describe("useSetupController targets", () => {
 
         expect(startRequests[0]?.sharedRepository).toBe("fork/automation");
         expect(startRequests[0]?.sharedRepositoryRef).toBe("v2.0.0");
+        expect(startRequests[0]?.sharedRepositoryProvider).toBe("github");
 
         await act(async () => {
             await hook.result.current.stop();
@@ -378,6 +422,7 @@ describe("useSetupController targets", () => {
 
         expect(startRequests[0]?.sharedRepository).toBe("custom/automation");
         expect(startRequests[0]?.sharedRepositoryRef).toBe("feature/setup");
+        expect(startRequests[0]?.sharedRepositoryProvider).toBe("github");
 
         await act(async () => {
             await hook.result.current.stop();

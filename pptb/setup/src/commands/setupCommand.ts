@@ -55,6 +55,9 @@ export function validateSharedRepository(provider: Provider, value: string): str
     if (provider === "github" && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(trimmed)) {
         throw new Error("GitHub shared repositories must use owner/repository format.");
     }
+    if (provider === "azdo" && (trimmed.includes("/") || trimmed.includes("\\") || trimmed.includes(".."))) {
+        throw new Error("Azure DevOps shared repositories must use a repository name.");
+    }
     return trimmed;
 }
 
