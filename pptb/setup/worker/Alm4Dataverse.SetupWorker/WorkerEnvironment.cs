@@ -60,6 +60,33 @@ internal static class WorkerEnvironment
         throw new SetupWorkerException("PATH recovery is supported only on Windows and Linux.");
     }
 
+    public static string? ResolveGitCredentialStore()
+    {
+        var credentialStore = Environment.GetEnvironmentVariable("GCM_CREDENTIAL_STORE");
+        if (!string.IsNullOrWhiteSpace(credentialStore))
+        {
+            return credentialStore;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            credentialStore = Environment.GetEnvironmentVariable("GCM_CREDENTIAL_STORE", EnvironmentVariableTarget.User);
+            if (string.IsNullOrWhiteSpace(credentialStore))
+            {
+                credentialStore = Environment.GetEnvironmentVariable("GCM_CREDENTIAL_STORE", EnvironmentVariableTarget.Machine);
+            }
+            return string.IsNullOrWhiteSpace(credentialStore) ? null : credentialStore;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            credentialStore = ReadLinuxParentEnvironmentVariable("GCM_CREDENTIAL_STORE");
+            return string.IsNullOrWhiteSpace(credentialStore) ? null : credentialStore;
+        }
+
+        return null;
+    }
+
     public static string ResolvePathExtensions()
     {
         if (!OperatingSystem.IsWindows())
@@ -123,10 +150,21 @@ internal static class WorkerEnvironment
 
     private static string ReadLinuxParentPath()
     {
+        var path = ReadLinuxParentEnvironmentVariable("PATH");
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            throw new SetupWorkerException("The ToolBox parent process did not expose a PATH variable. Setup cannot locate prerequisite commands.");
+        }
+
+        return path;
+    }
+
+    private static string? ReadLinuxParentEnvironmentVariable(string variableName)
+    {
         var parentProcessId = GetParentProcessId();
         if (parentProcessId <= 1)
         {
-            throw new SetupWorkerException("Could not identify the ToolBox parent process to read its PATH.");
+            throw new SetupWorkerException($"Could not identify the ToolBox parent process to read {variableName}.");
         }
 
         var environmentPath = $"/proc/{parentProcessId}/environ";
@@ -137,9 +175,10 @@ internal static class WorkerEnvironment
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            throw new SetupWorkerException("Could not read the ToolBox parent PATH from /proc. Check process-environment access and required setup prerequisites.", error);
+            throw new SetupWorkerException($"Could not read the ToolBox parent environment from /proc to restore {variableName}. Check process-environment access and required setup prerequisites.", error);
         }
 
+        var variableNameBytes = Encoding.UTF8.GetBytes(variableName);
         var start = 0;
         while (start < environment.Length)
         {
@@ -150,34 +189,24 @@ internal static class WorkerEnvironment
             }
 
             var separator = Array.IndexOf(environment, (byte)'=', start, end - start);
-            if (separator - start == 4 &&
-                environment[start] == (byte)'P' &&
-                environment[start + 1] == (byte)'A' &&
-                environment[start + 2] == (byte)'T' &&
-                environment[start + 3] == (byte)'H')
+            if (separator >= start &&
+                separator - start == variableNameBytes.Length &&
+                environment.AsSpan(start, variableNameBytes.Length).SequenceEqual(variableNameBytes))
             {
-                string path;
                 try
                 {
-                    path = StrictUtf8.GetString(environment, separator + 1, end - separator - 1);
+                    return StrictUtf8.GetString(environment, separator + 1, end - separator - 1);
                 }
                 catch (DecoderFallbackException error)
                 {
-                    throw new SetupWorkerException("The ToolBox parent PATH is not valid UTF-8 and cannot be restored safely.", error);
+                    throw new SetupWorkerException($"The ToolBox parent {variableName} is not valid UTF-8 and cannot be restored safely.", error);
                 }
-
-                if (string.IsNullOrWhiteSpace(path))
-                {
-                    throw new SetupWorkerException("The ToolBox parent PATH is empty. Setup cannot locate prerequisite commands.");
-                }
-
-                return path;
             }
 
             start = end + 1;
         }
 
-        throw new SetupWorkerException("The ToolBox parent process did not expose a PATH variable. Setup cannot locate prerequisite commands.");
+        return null;
     }
 
     [DllImport("libc", EntryPoint = "getppid")]

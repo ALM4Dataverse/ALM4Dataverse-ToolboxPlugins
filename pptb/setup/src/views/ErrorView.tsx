@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { buildManualSetupCommand } from "../commands/setupCommand";
-import { AlertIcon, CopyIcon, PlayIcon, TerminalIcon } from "../components/Icons";
+import { AlertIcon, CopyIcon, TerminalIcon } from "../components/Icons";
 import type { SetupController } from "../state/useSetupController";
 
 export interface ErrorViewProps {
@@ -18,32 +17,21 @@ export function ErrorView({ controller }: ErrorViewProps) {
             ? "Check network access to github.com, api.github.com and login.microsoftonline.com."
             : "Check network access to dev.azure.com and login.microsoftonline.com.";
 
-    let manualCommand = "";
-    try {
-        const options = {
-            provider: state.provider,
-            workingDirectory: state.workingDirectory,
-            tenantId: state.tenantId,
-            ref: state.ref,
-            dashboard,
-        };
-        manualCommand = buildManualSetupCommand(state.port === null ? options : { ...options, port: state.port });
-    } catch {
-        manualCommand = "";
-    }
-
+    const output = state.status?.output ?? [];
     const diagnostics = [
         `ALM4Dataverse ${dashboard ? "dashboard" : "Setup"} diagnostics`,
         `Host: ${controller.host.kind}`,
         `Phase: ${state.phase}`,
         `Provider: ${state.provider}`,
-        `Project folder: ${state.workingDirectory || "(not selected)"}`,
+        `Project folder: ${state.status?.workingDirectory ?? (state.workingDirectory || "(not selected)")}`,
         `Release: ${state.release?.version ?? "(not resolved)"}`,
         `${dashboard ? "Dashboard" : "Setup"} PID: ${state.setup?.pid ?? "(not started)"}`,
         `${dashboard ? "Dashboard" : "Wizard"} port: ${state.wizardTarget?.port ?? "(not started)"}`,
         `Worker error: ${state.error ?? "(none)"}`,
         `Handshake error: ${state.handshakeError ?? "(none)"}`,
         `Status: ${state.status ? JSON.stringify({ running: state.status.running, exitCode: state.status.exitCode, lastError: state.status.lastError }) : "(none)"}`,
+        "Setup output:",
+        output.length > 0 ? output.join("\n") : "(none captured)",
     ].join("\n");
 
     return (
@@ -108,27 +96,12 @@ export function ErrorView({ controller }: ErrorViewProps) {
                     ) : null}
                 </div>
 
-                {signin ? null : <div className="card">
-                    <h2>Manual fallback</h2>
-                    <p className="muted">
-                        If the worker cannot run, you can still open the same {dashboard ? "dashboard" : "setup"} from PowerShell.
-                        The embedded view will not attach in this mode.
-                    </p>
-                    {manualCommand ? (
-                        <>
-                            <pre className="command-block">{manualCommand}</pre>
-                            <button type="button" className="button subtle" onClick={() => void controller.copyText(manualCommand)}>
-                                <CopyIcon size={14} /> Copy command
-                            </button>
-                        </>
-                    ) : (
-                        <p className="muted">Select a working folder first.</p>
-                    )}
-                    <p className="muted tiny">
-                        <PlayIcon size={12} /> The manual command does not include a token. The host prints its URL in the
-                        terminal.
-                    </p>
-                </div>}
+                {output.length > 0 ? (
+                    <div className="card setup-output">
+                        <h2>Setup output</h2>
+                        <pre className="command-block">{output.join("\n")}</pre>
+                    </div>
+                ) : null}
             </div>
         </section>
     );

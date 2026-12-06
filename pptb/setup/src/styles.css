@@ -465,73 +465,6 @@ button:disabled {
     overflow-wrap: anywhere;
 }
 
-.advanced {
-    margin-top: 20px;
-    border-top: 1px solid var(--border);
-    padding-top: 14px;
-}
-
-.advanced summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--muted);
-    list-style: none;
-}
-
-.advanced summary::-webkit-details-marker {
-    display: none;
-}
-
-.advanced[open] summary {
-    color: var(--text);
-}
-
-.advanced-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 14px;
-}
-
-.advanced-grid label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.advanced-grid input {
-    height: 32px;
-    padding: 4px 10px;
-    border: 1px solid var(--border-strong);
-    border-bottom: 2px solid var(--muted);
-    border-radius: 4px;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 400;
-}
-
-.advanced-grid input:hover {
-    border-bottom-color: var(--text-secondary);
-}
-
-.advanced-grid input:focus {
-    border-color: var(--border-strong);
-    border-bottom: 2px solid var(--accent);
-    outline: none;
-}
-
-.advanced-grid small {
-    font-weight: 400;
-    line-height: 1.35;
-}
-
 .shared-source-section {
     display: flex;
     flex-direction: column;
@@ -544,10 +477,35 @@ button:disabled {
 }
 
 .shared-source-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(100%, 900px);
+}
+
+.custom-repository-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.custom-repository-toggle input {
+    margin: 0;
+}
+
+.standard-shared-repository {
+    margin: -8px 0 0 24px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.shared-source-custom-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-    width: min(100%, 900px);
 }
 
 .shared-source-field {
@@ -562,6 +520,7 @@ button:disabled {
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+    max-width: 620px;
 }
 
 .shared-source-section input:not([type="checkbox"]),
@@ -1404,6 +1363,11 @@ button:disabled {
     word-break: break-word;
 }
 
+.setup-output .command-block {
+    max-height: 55vh;
+    overflow: auto;
+}
+
 .unsupported-host {
     display: flex;
     align-items: center;
@@ -1633,46 +1597,73 @@ button:disabled {
 }
 
 .target-tabs {
-    display: inline-flex;
-    gap: 4px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface-2);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
 }
 
 .target-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 11px;
-    border: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-height: 76px;
+    padding: 11px;
+    border: 1px solid var(--border);
     border-radius: 4px;
-    background: transparent;
+    background: var(--surface-2);
     color: var(--text-secondary);
-    font-size: 13px;
-    font-weight: 600;
+    text-align: left;
 }
 
 .target-tab:hover:not(.selected) {
     background: var(--surface);
+    border-color: var(--border-strong);
 }
 
 .target-tab.selected {
     background: var(--surface);
     color: var(--text);
+    border-color: var(--accent);
     box-shadow: var(--shadow-sm);
+}
+
+.target-tab-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.target-tab-title {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.target-tab-description {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.35;
 }
 
 .target-panel {
     margin-top: 10px;
 }
 
-.target-hint {
-    margin-top: 8px;
+.new-repository-panel {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+}
+
+.new-repository-panel p {
+    margin: 0;
     color: var(--muted);
     font-size: 12px;
+    line-height: 1.5;
 }
 
 .repository-panel {
@@ -1999,11 +1990,14 @@ button:disabled {
     }
 
     .provider-grid,
-    .advanced-grid,
-    .shared-source-controls,
+    .shared-source-custom-fields,
     .summary-grid,
     .provider-tabs,
     .manual-repo-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .target-tabs {
         grid-template-columns: 1fr;
     }
 

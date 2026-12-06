@@ -42,6 +42,9 @@ function createController(): SetupController {
         setProvider: vi.fn(),
         setTargetKind: vi.fn(),
         setRepository: vi.fn(),
+        setSharedRepository: vi.fn(),
+        setSharedRepositoryRef: vi.fn(),
+        setSharedSourceProvider: vi.fn(),
         chooseFolder: vi.fn(),
         setTenantId: vi.fn(),
         setRef: vi.fn(),
@@ -79,7 +82,6 @@ describe("PrepareView saved targets", () => {
         };
         render(<PrepareView controller={controller} />);
 
-        expect(screen.getByText("ALM4Dataverse setup 1.2.0")).toBeInTheDocument();
         expect(screen.getByText("Git (git)")).toBeInTheDocument();
         expect(screen.getByText("Missing")).toBeInTheDocument();
         expect(screen.queryByText("GitHub CLI (gh)")).not.toBeInTheDocument();
@@ -108,7 +110,7 @@ describe("PrepareView saved targets", () => {
         render(<PrepareView controller={controller} />);
 
         expect(screen.queryByText("Git (git)")).not.toBeInTheDocument();
-        expect(screen.getByText("No tools need to be installed manually.")).toBeInTheDocument();
+        expect(screen.queryByText("Setup prerequisites")).not.toBeInTheDocument();
     });
 
     it("launches a saved repository target directly", () => {
@@ -164,10 +166,10 @@ describe("PrepareView saved targets", () => {
         expect(controller.signIn).toHaveBeenCalled();
     });
 
-    it("shows the version picker beside the repository and keeps the manual ref in advanced options", () => {
+    it("shows the version picker and hides the standard repository setting by default", () => {
         const controller = createController();
         controller.state.provider = "azdo";
-        controller.state.sharedRepository = "ALM4Dataverse";
+        controller.state.sharedRepository = "ALM4Dataverse/ALM4Dataverse";
         controller.state.sourceReleases = [
             { version: "stable", tag: "stable", kind: "branch", isPrerelease: false, publishedAt: null },
             { version: "1.0.0", tag: "v1.0.0", kind: "tag", isPrerelease: false, publishedAt: null },
@@ -177,13 +179,31 @@ describe("PrepareView saved targets", () => {
         expect(screen.getByRole("heading", { name: "ALM4Dataverse version" })).toBeInTheDocument();
         expect(screen.getByRole("combobox", { name: "Version" })).toBeVisible();
         expect(screen.getByRole("checkbox", { name: "Show prereleases" })).toBeVisible();
-        expect(screen.getByRole("textbox", { name: "Shared source ref" })).not.toBeVisible();
-
-        fireEvent.click(screen.getByText("Advanced options"));
-
-        expect(screen.getByRole("textbox", { name: "Shared source ref" })).toBeVisible();
-        expect(screen.getByRole("combobox", { name: "Version" })).toBeVisible();
+        expect(screen.getByText("Standard ALM4Dataverse repo")).toBeInTheDocument();
+        expect(screen.queryByRole("textbox", { name: "Repository" })).not.toBeInTheDocument();
+        expect(screen.queryByText("Advanced options")).not.toBeInTheDocument();
         expect(screen.getByRole("option", { name: "stable (branch)" })).toBeInTheDocument();
+    });
+
+    it("shows repository host and repository fields when using a custom repo", () => {
+        const controller = createController();
+        controller.state.provider = "azdo";
+        controller.state.sharedSourceProvider = "azdo";
+        controller.state.sharedRepository = "ALM4Dataverse";
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.getByRole("combobox", { name: "Repository provider" })).toBeVisible();
+        expect(screen.getByRole("textbox", { name: "Repository" })).toBeVisible();
+    });
+
+    it("offers a new repository target with permission guidance", () => {
+        const controller = createController();
+        controller.state.targetKind = "newRepository";
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.getByRole("tab", { name: /New repository/ })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByText(/Creating a new repository requires permission/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Start setup" })).toBeEnabled();
     });
 
     it("labels the selected folder as the project folder", () => {

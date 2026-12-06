@@ -58,14 +58,22 @@ The dashboard is a preview feature provided by the latest ALM4Dataverse setup re
 
 The launch screen is target-first:
 
-- **Local folder** starts setup in a folder you choose. Use an empty folder for a new application or
-  a clone of an existing application repository. If the folder contains `alm-config.psd1`, its
-  shared source repository and ref are selected by default; you can change either before starting.
-- **Remote repository** targets an existing GitHub or Azure DevOps repository. Setup clones it into
-  its own temporary working tree, so no local checkout is required. You can choose the ALM4Dataverse
-  shared source repository for either target type. The **Version** picker beside the repository
-  lists GitHub releases or Azure Repos branches and tags; enter a manual ref under **Advanced
-  options**. Prerelease versions are hidden until **Show prereleases** is selected.
+- **Existing folder** starts setup in a folder you choose. Use an empty folder for a new application
+  or a clone of an existing application repository. If the folder contains `alm-config.psd1`, its
+  shared source repository and ref are selected by default.
+- **Existing repository** targets a GitHub or Azure DevOps repository that already exists. Setup
+  clones it into its own temporary working tree, so no local checkout is required.
+- **New repository** starts setup in a managed temporary workspace and lets the setup wizard create
+  the GitHub or Azure DevOps repository. This requires permission to create repositories. If you do
+  not have permission, ask someone to create the repository first and then choose **Existing
+  repository**.
+
+The **ALM4Dataverse version** picker selects the source ref used by setup. It defaults to the standard
+ALM4Dataverse GitHub repository. For Azure DevOps pipelines, you can select a custom GitHub source,
+which setup mirrors into the chosen Azure Repos shared repository, or use an Azure Repos repository
+in the selected project. Enable **Use a custom repo** to change the source. Prerelease versions are
+hidden until **Show prereleases** is selected. Prerequisite details appear while the selected release
+is being checked and when manual prerequisites are missing.
 
 Saved targets are stored in this tool's ToolBox settings. They keep the provider, folder path or
 repository identity, and a favourite flag. Clicking **Start** on a saved target launches setup

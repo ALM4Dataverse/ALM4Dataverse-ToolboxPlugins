@@ -6,8 +6,6 @@ import { AlertIcon, AzureDevOpsIcon, GitHubIcon, InfoIcon, MoonIcon, RefreshIcon
 import type { SetupController } from "../state/useSetupController";
 
 const SETUP_DOCS = "https://github.com/ALM4Dataverse/ALM4Dataverse/blob/main/docs/setup/automated-setup.md";
-const HEARTBEAT_FRESH_MS = 30_000;
-
 export interface SetupViewProps {
     controller: SetupController;
 }
@@ -23,7 +21,6 @@ export function SetupView({ controller }: SetupViewProps) {
     const [loaded, setLoaded] = useState(false);
     const [wizardState, setWizardState] = useState<WizardState | null>(null);
     const [bridgeError, setBridgeError] = useState<string | null>(null);
-    const [lastHeartbeat, setLastHeartbeat] = useState<number | null>(null);
     const [confirmStop, setConfirmStop] = useState(false);
 
     useEffect(() => {
@@ -50,7 +47,6 @@ export function SetupView({ controller }: SetupViewProps) {
                         void controllerRef.current.completeFromWizard(message.result);
                         break;
                     case "heartbeat":
-                        setLastHeartbeat(Date.now());
                         break;
                 }
             },
@@ -73,7 +69,6 @@ export function SetupView({ controller }: SetupViewProps) {
         return null;
     }
 
-    const connected = lastHeartbeat !== null && Date.now() - lastHeartbeat < HEARTBEAT_FRESH_MS;
     const repository = state.handshake?.applicationRepository ?? wizardState?.repository ?? null;
     const rawVersion = state.handshake?.setupVersion ?? state.setup?.setupVersion ?? state.release?.version ?? "unknown";
     const version = rawVersion.replace(/^v/i, "");
@@ -131,6 +126,11 @@ export function SetupView({ controller }: SetupViewProps) {
                         >
                             {state.theme === "dark" ? <SunIcon /> : <MoonIcon />}
                         </button>
+                        {!confirmStop ? (
+                            <button type="button" className="button danger small-button" onClick={() => setConfirmStop(true)}>
+                                {signin ? "Stop connecting" : dashboard ? "Close dashboard" : "Stop setup"}
+                            </button>
+                        ) : null}
                     </div>
                 </header>
 
@@ -187,20 +187,6 @@ export function SetupView({ controller }: SetupViewProps) {
                     ) : null}
                 </div>
 
-                <div className="wizard-footer">
-                    <span>{signin ? "Finish sign-in to return to your setups." : `${dashboard ? "Dashboard" : "Setup"} is running in the setup worker. Keep this tool open while you work.`}</span>
-                    <div className="footer-actions">
-                        <span className={`connection-state${connected ? " connected" : ""}`}>
-                            <span className="dot" aria-hidden />
-                            {connected ? "Connected" : "Embedded"}
-                        </span>
-                        {!confirmStop ? (
-                            <button type="button" className="link-button danger" onClick={() => setConfirmStop(true)}>
-                                {signin ? "Stop connecting" : dashboard ? "Close dashboard" : "Stop setup"}
-                            </button>
-                        ) : null}
-                    </div>
-                </div>
             </div>
         </section>
     );

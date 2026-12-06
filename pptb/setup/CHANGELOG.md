@@ -5,6 +5,13 @@ All notable public changes are recorded here. The project follows
 
 ## Unreleased
 
+## 1.1.0
+
+- Add new and existing repository targets and let users select the shared source repository and ref.
+- Make setup previews optional and improve failure diagnostics with captured worker output.
+- Show only unmet prerequisites and remove redundant setup options and status text.
+- Restore the configured Git Credential Manager store in the isolated setup worker environment.
+
 ## 1.0.4
 
 - Add a dashboard action beside setup for saved and new project targets.

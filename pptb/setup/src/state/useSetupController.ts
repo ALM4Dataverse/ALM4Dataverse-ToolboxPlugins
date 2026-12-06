@@ -23,6 +23,7 @@ import {
     initialState,
     isLastPlan,
     planFromState,
+    STANDARD_SHARED_REPOSITORY,
     setupReducer,
 } from "./setupReducer";
 import type { LastPlan, SetupState } from "./setupReducer";
@@ -39,6 +40,7 @@ export interface SetupController {
     setRef(value: string): void;
     setPort(value: number | null): void;
     setSharedRepository(repository: string): void;
+    setSharedSourceProvider(provider: Provider): void;
     setSharedRepositoryRef(ref: string): void;
     setShowPrereleases(show: boolean): void;
     loadSharedVersions(): Promise<void>;
@@ -195,10 +197,12 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const loadSharedVersions = useCallback(async (): Promise<void> => {
         const current = stateRef.current;
-        const { provider, sharedRepository } = current;
+        const { provider: targetProvider, sharedRepository, sharedSourceProvider } = current;
         const requestId = ++sharedReleaseRequestRef.current;
         const repositoryPattern =
-            provider === "github" ? /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/ : /^[^/\\\x00-\x1f]{1,200}$/;
+            sharedSourceProvider === "github"
+                ? /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+                : /^[^/\\\x00-\x1f]{1,200}$/;
         if (!repositoryPattern.test(sharedRepository.trim())) {
             dispatch({ type: "sourceReleases", releases: [] });
             return;
@@ -211,7 +215,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             current.targetKind === "folder"
                 ? current.sourceConfiguration?.targetProject
                 : current.selectedRepository?.project;
-        if (provider === "azdo" && (!organization || !project)) {
+        if (sharedSourceProvider === "azdo" && (!organization || !project)) {
             dispatch({ type: "sourceReleases", releases: [] });
             return;
         }
@@ -219,9 +223,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
         let worker: SetupWorker | null = null;
         try {
             worker = await createSetupWorker(host, () => undefined);
-            const setupScriptPath = await localScriptFor(provider);
+            const setupScriptPath = await localScriptFor(targetProvider);
             const releases: ReleaseOption[] = await worker.listSharedVersions(
-                provider,
+                sharedSourceProvider,
                 sharedRepository.trim(),
                 organization ?? undefined,
                 project ?? undefined,
@@ -253,6 +257,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         loadSharedVersions,
         state.provider,
         state.sharedRepository,
+        state.sharedSourceProvider,
         state.tenantId,
         state.targetKind,
         state.selectedRepository?.organization,
@@ -552,9 +557,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
             const sharedRepository =
                 provider === current.provider
                     ? current.sharedRepository
-                    : provider === "github"
-                      ? "ALM4Dataverse/ALM4Dataverse"
-                      : "ALM4Dataverse";
+                    : STANDARD_SHARED_REPOSITORY;
+            const sharedSourceProvider =
+                provider === "azdo" && provider === current.provider ? current.sharedSourceProvider : "github";
             const sharedRepositoryRef =
                 provider === current.provider ? current.sharedRepositoryRef : "stable";
             const checkedReleaseTag =
@@ -566,6 +571,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             try {
                 const draft: SetupDraft = {
                     provider,
+                    sharedSourceProvider,
                     targetKind,
                     workingDirectory,
                     repository,
@@ -598,8 +604,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 // Best effort; the host will still stop the worker if the tool closes.
             }
 
+            let worker: SetupWorker | null = null;
             try {
-                const worker = await createSetupWorker(host, (progress) => {
+                worker = await createSetupWorker(host, (progress) => {
                     if (mountedRef.current) {
                         dispatch({ type: "progress", stage: progress.stage, message: progress.message });
                     }
@@ -621,23 +628,20 @@ export function useSetupController(hostOverride?: Host): SetupController {
                             error: null,
                         });
                     }
-                    const configuredProvider = configuration.provider?.toLowerCase();
-                    const providerMatches =
-                        !configuredProvider ||
-                        (provider === "github"
-                            ? configuredProvider === "github"
-                            : configuredProvider === "azdo" || configuredProvider === "azure devops");
                     if (configuration.exists) {
+                        const configuredProvider = configuration.provider?.toLowerCase();
+                        const sourceProvider =
+                            provider === "azdo" &&
+                            (configuredProvider === "azdo" || configuredProvider === "azure devops")
+                                ? "azdo"
+                                : "github";
                         request.sharedRepository = validateSharedRepository(
-                            provider,
-                            providerMatches && configuration.repository
-                                ? configuration.repository
-                                : provider === "github"
-                                  ? "ALM4Dataverse/ALM4Dataverse"
-                                  : "ALM4Dataverse",
+                            sourceProvider,
+                            configuration.repository ||
+                                (sourceProvider === "github" ? STANDARD_SHARED_REPOSITORY : "ALM4Dataverse"),
                         );
-                        request.sharedRepositoryRef =
-                            (providerMatches && configuration.ref ? validateRef(configuration.ref) : "") || "stable";
+                        request.sharedRepositoryProvider = sourceProvider;
+                        request.sharedRepositoryRef = validateRef(configuration.ref ?? "") || "stable";
                     }
                 }
 
@@ -677,6 +681,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                             workingDirectory: setup.workingDirectory,
                             sharedRepository: request.sharedRepository,
                             sharedRepositoryRef: request.sharedRepositoryRef,
+                            sharedSourceProvider: request.sharedRepositoryProvider ?? "github",
                         });
                     } else if (repository) {
                         await saveUsedTarget(repositoryTarget(provider, repository));
@@ -686,8 +691,27 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             } catch (error) {
                 await releaseGuard();
+                let message = describeWorkerError(error);
+                if (worker) {
+                    try {
+                        const status = await worker.status();
+                        if (mountedRef.current) {
+                            dispatch({ type: "status", status });
+                        }
+                    } catch (statusError) {
+                        message += `\n\nSetup output could not be collected: ${describeWorkerError(statusError)}`;
+                    }
+                    if (workerRef.current === worker) {
+                        workerRef.current = null;
+                    }
+                    try {
+                        await worker.dispose();
+                    } catch (disposeError) {
+                        message += `\n\nSetup worker cleanup failed: ${describeWorkerError(disposeError)}`;
+                    }
+                }
                 if (mountedRef.current) {
-                    dispatch({ type: "error", message: describeWorkerError(error) });
+                    dispatch({ type: "error", message });
                 }
             }
         },
@@ -921,6 +945,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         setRef: (ref) => dispatch({ type: "ref", ref }),
         setPort: (port) => dispatch({ type: "port", port }),
         setSharedRepository: (repository) => dispatch({ type: "sharedRepository", repository }),
+        setSharedSourceProvider: (provider) => dispatch({ type: "sharedSourceProvider", provider }),
         setSharedRepositoryRef: (ref) => dispatch({ type: "sharedRepositoryRef", ref }),
         setShowPrereleases: (show) => dispatch({ type: "showPrereleases", show }),
         loadSharedVersions,

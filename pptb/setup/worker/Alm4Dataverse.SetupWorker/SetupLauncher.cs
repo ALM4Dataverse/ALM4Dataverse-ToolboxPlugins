@@ -21,6 +21,8 @@ public sealed record SetupStartRequest(
     [property: JsonProperty("repositoryName")] string? RepositoryName = null,
     [property: JsonProperty("sharedRepository")] string? SharedRepository = null,
     [property: JsonProperty("sharedRepositoryRef")] string? SharedRepositoryRef = null,
+    [property: JsonProperty("sharedRepositoryProvider")] string? SharedRepositoryProvider = null,
+    [property: JsonProperty("newRepository")] bool NewRepository = false,
     [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null,
     [property: JsonProperty("dashboard")] bool Dashboard = false);
 
@@ -181,17 +183,36 @@ public sealed partial class SetupLauncher : IDisposable
             {
                 shell.AddParameter("ALM4DataverseRef", setupRef);
             }
-            var sharedRepository = provider == "github"
+            var sharedRepositoryProvider = request.SharedRepositoryProvider?.Trim().ToLowerInvariant() ?? provider;
+            if (sharedRepositoryProvider is not ("github" or "azdo"))
+            {
+                throw new SetupWorkerException("The shared repository provider must be github or azdo.");
+            }
+            if (provider == "github" && sharedRepositoryProvider != "github")
+            {
+                throw new SetupWorkerException("GitHub setup requires a GitHub shared source repository.");
+            }
+            var sharedRepository = sharedRepositoryProvider == "github"
                 ? ValidateRepositoryFullName(request.SharedRepository)
                 : ValidateRepositoryPart(request.SharedRepository, "shared repository");
             if (sharedRepository is not null)
             {
-                shell.AddParameter("SharedRepository", sharedRepository);
+                if (provider == "azdo" && sharedRepositoryProvider == "github")
+                {
+                    shell.AddParameter("SharedSourceProvider", "GitHub");
+                    shell.AddParameter("SharedSourceRepository", sharedRepository);
+                }
+                else
+                {
+                    shell.AddParameter("SharedRepository", sharedRepository);
+                }
             }
             var sharedRepositoryRef = ValidateRef(request.SharedRepositoryRef);
             if (sharedRepositoryRef is not null)
             {
-                shell.AddParameter("SharedRepositoryRef", sharedRepositoryRef);
+                shell.AddParameter(
+                    provider == "azdo" && sharedRepositoryProvider == "github" ? "SharedSourceRef" : "SharedRepositoryRef",
+                    sharedRepositoryRef);
             }
             if (!string.Equals(launcherMode, "Full", StringComparison.Ordinal))
             {
@@ -293,6 +314,7 @@ public sealed partial class SetupLauncher : IDisposable
         string? provider;
         string? scriptPath;
         string? lastError;
+        string[] output;
         string? workingDirectory;
         string? launcherMode;
         JObject? launcherResult;
@@ -305,6 +327,7 @@ public sealed partial class SetupLauncher : IDisposable
             provider = _provider;
             scriptPath = _scriptPath;
             lastError = _lastError;
+            output = _lastLines.ToArray();
             workingDirectory = _workingDirectory;
             launcherMode = _launcherMode;
             launcherResult = _launcherResult;
@@ -346,12 +369,14 @@ public sealed partial class SetupLauncher : IDisposable
             running,
             exitCode,
             url,
+            workingDirectory,
             setupVersion,
             provider,
             scriptPath,
             launcherMode,
             launcherResult,
             lastError = handshakeError ?? lastError,
+            output,
             handshake,
         };
     }
@@ -634,7 +659,7 @@ public sealed partial class SetupLauncher : IDisposable
             {
                 _lastLines.Dequeue();
             }
-            _lastLines.Enqueue(redacted);
+            _lastLines.Enqueue($"[{stream}] {redacted}");
 
             if (!string.IsNullOrWhiteSpace(_logPath))
             {
@@ -676,6 +701,11 @@ public sealed partial class SetupLauncher : IDisposable
 
         Environment.SetEnvironmentVariable("PATH", WorkerEnvironment.ResolvePath());
         Environment.SetEnvironmentVariable("PSModulePath", WorkerEnvironment.ResolvePowerShellModulePath());
+        var credentialStore = WorkerEnvironment.ResolveGitCredentialStore();
+        if (credentialStore is not null)
+        {
+            Environment.SetEnvironmentVariable("GCM_CREDENTIAL_STORE", credentialStore);
+        }
         if (OperatingSystem.IsWindows())
         {
             Environment.SetEnvironmentVariable("PATHEXT", WorkerEnvironment.ResolvePathExtensions());
