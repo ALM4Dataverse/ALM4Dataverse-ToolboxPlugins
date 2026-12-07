@@ -393,6 +393,39 @@ describe("useSetupController targets", () => {
         });
     });
 
+    it.each([
+        ["github", "owner/new-app"],
+        ["azdo", "org/project/new-app"],
+    ] as const)("persists a new %s repository when worker startup fails", async (provider, repository) => {
+        const { host, settings, startRequests } = createFakeHost({
+            setupStartError: "Setup exited before it started its local wizard.",
+            setupStatus: {
+                handshake: setupHandshake(provider, repository),
+            },
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        act(() => {
+            hook.result.current.setProvider(provider);
+            hook.result.current.setTargetKind("newRepository");
+        });
+        await act(async () => {
+            await hook.result.current.start();
+        });
+
+        expect(hook.result.current.state.phase).toBe("error");
+        expect(startRequests[0]?.newRepository).toBe(true);
+        await waitFor(() => expect(hook.result.current.state.savedTargets).toHaveLength(1));
+
+        const expectedRepositoryName = provider === "azdo" ? repository.split("/").join(" / ") : repository;
+        expect(hook.result.current.state.savedTargets[0]).toMatchObject({
+            kind: "repository",
+            provider,
+            repository: { name: expectedRepositoryName },
+        });
+        expect(settings.get("savedTargets")).toEqual(hook.result.current.state.savedTargets);
+    });
+
     it("persists the repository identity reported through the embedded wizard bridge", async () => {
         const { host, settings } = createFakeHost();
         let controller: SetupController | null = null;
