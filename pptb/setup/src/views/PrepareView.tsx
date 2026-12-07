@@ -71,10 +71,10 @@ export function PrepareView({ controller }: PrepareViewProps) {
         state.sharedSourceProvider !== "github" || state.sharedRepository !== STANDARD_SHARED_REPOSITORY;
 
     useEffect(() => {
-        if (isRepositoryTarget) {
+        if (isRepositoryTarget && controller.workerAuthorized) {
             void controller.loadRepositories();
         }
-    }, [controller.loadRepositories, isRepositoryTarget, state.provider]);
+    }, [controller.loadRepositories, controller.workerAuthorized, isRepositoryTarget, state.provider]);
 
     useEffect(() => {
         setRepositorySearch("");
@@ -140,6 +140,12 @@ export function PrepareView({ controller }: PrepareViewProps) {
 
     return (
         <section className="view prepare-view" aria-label="ALM4Dataverse setup">
+            {controller.workerAuthorizationWarning ? (
+                <div className="notice warning compact-inline" role="alert">
+                    <AlertIcon size={14} />
+                    <span>{controller.workerAuthorizationWarning}</span>
+                </div>
+            ) : null}
             <div className="notice warning setup-safety">
                 <AlertIcon />
                 <div>

@@ -7,7 +7,7 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>alm4d-setup-worker</ToolCommandName>
         <PackageId>Alm4Dataverse.PowerPlatformToolBox.SetupWorker</PackageId>
-        <Version>1.2.0</Version>
+        <Version>1.3.0</Version>
         <Authors>ALM4Dataverse</Authors>
         <Description>Launches the ALM4Dataverse setup script for the Power Platform ToolBox ALM4Dataverse Setup tool.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>

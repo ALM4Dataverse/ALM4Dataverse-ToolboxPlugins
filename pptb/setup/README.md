@@ -23,8 +23,10 @@ Install **ALM4Dataverse Setup and Dashboard** from the Power Platform ToolBox ma
 listing is not visible yet, install the published package from **Debug > Install from npm** using
 `@alm4dataverse/powerplatformtoolbox-setup`.
 
-The setup worker and downloaded setup script run only after ToolBox shows its native-worker
-consent prompt. No Dataverse connection is required in ToolBox.
+Before connecting to the setup worker, the tool explains why permission is needed and waits
+for you to continue. ToolBox then shows its native-worker consent prompt. Successful consent
+is remembered for this plugin version; an update shows the welcome again. No Dataverse
+connection is required in ToolBox.
 
 ## What it does
 
@@ -146,9 +148,11 @@ confirmation. Stopping the dashboard does not cancel operations already dispatch
 
 - **Verified script.** The worker downloads the release asset and compares its SHA-256 with the
   digest published by the GitHub API. A mismatch aborts before setup runs.
-- **Native worker consent.** The setup worker is native code and runs as you. ToolBox asks for
-  consent the first time. It runs only the pinned setup script with validated arguments; it does not
-  expose a general command runner.
+- **Native worker consent.** The setup worker is native code and runs as you. The tool explains
+  the permission before connecting; ToolBox asks for consent, which is remembered for this plugin
+  version after a successful connection. An updated plugin asks you to review the permission again.
+  The worker runs only the pinned setup script with validated arguments; it does not expose a
+  general command runner.
 - **Loopback only.** The wizard is served on `http://127.0.0.1:<port>` with a short-lived token. The
   tool's only content-security-policy exception is `frame-src http://127.0.0.1:*`, required because
   setup chooses a free port. No remote origin is framed.

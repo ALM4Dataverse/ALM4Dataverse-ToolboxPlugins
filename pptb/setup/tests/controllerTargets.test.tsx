@@ -1,12 +1,14 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { StrictMode, useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import packageJson from "../package.json";
 import type { Host, HostWorkerSession } from "../src/api/pptb";
 import type { LauncherOperationResult, Provider, ReleaseOption, SetupPrerequisiteCheck, SetupStartRequest, SetupStatus } from "../src/types";
 import { folderTarget, repositoryTarget } from "../src/state/targets";
 import { useSetupController, type SetupController } from "../src/state/useSetupController";
 import { PrepareView } from "../src/views/PrepareView";
 import { SetupView } from "../src/views/SetupView";
+import { WorkerWelcomeView } from "../src/views/WorkerWelcomeView";
 
 afterEach(cleanup);
 
@@ -34,6 +36,9 @@ function repositoryResult(provider: Provider): LauncherOperationResult {
 
 function PrepareHarness({ host }: { host: Host }) {
     const controller = useSetupController(host);
+    useEffect(() => {
+        void controller.authorizeWorker();
+    }, [controller.authorizeWorker]);
     return <PrepareView controller={controller} />;
 }
 
@@ -46,12 +51,23 @@ function SetupFlowHarness({
 }) {
     const controller = useSetupController(host);
     useEffect(() => onController(controller), [controller, onController]);
+    useEffect(() => {
+        void controller.authorizeWorker();
+    }, [controller.authorizeWorker]);
     return (
         <>
             <PrepareView controller={controller} />
             <SetupView controller={controller} />
         </>
     );
+}
+
+function PermissionHarness({ host }: { host: Host }) {
+    const controller = useSetupController(host);
+    if (!controller.workerAuthorizationChecked) {
+        return <p role="status">Checking saved worker permission…</p>;
+    }
+    return controller.workerAuthorized ? <div data-testid="worker-authorized">Setup is ready</div> : <WorkerWelcomeView controller={controller} />;
 }
 
 function setupHandshake(provider: Provider, applicationRepository: string): NonNullable<SetupStatus["handshake"]> {
@@ -82,8 +98,10 @@ function createFakeHost(options: {
     failLastPlanWrite?: boolean;
     failStop?: boolean;
     setupStartError?: string;
+    workerConnectError?: string;
     setupStatus?: Partial<SetupStatus>;
     setupOutput?: string[];
+    workerConsentVersion?: string;
     sharedSourceConfiguration?: {
         exists: boolean;
         provider: string | null;
@@ -99,6 +117,10 @@ function createFakeHost(options: {
     const releaseResolveTags: Array<string | undefined> = [];
     const startRequests: SetupStartRequest[] = [];
     const settings = new Map<string, unknown>();
+    const workerConnections: number[] = [];
+    if (options.workerConsentVersion !== undefined) {
+        settings.set("workerConsentAcknowledgedVersion", options.workerConsentVersion);
+    }
 
     const session: HostWorkerSession = {
         ready: Promise.resolve(),
@@ -222,6 +244,10 @@ function createFakeHost(options: {
             return [];
         },
         async connectWorker() {
+            workerConnections.push(workerConnections.length + 1);
+            if (options.workerConnectError) {
+                throw new Error(options.workerConnectError);
+            }
             return session;
         },
         async getSetting<T>(key: string) {
@@ -235,10 +261,55 @@ function createFakeHost(options: {
         },
     } as Host;
 
-    return { host, repositoryProviders, sharedVersionRequests, prerequisiteRequests, releaseResolveTags, startRequests, settings };
+    return { host, repositoryProviders, sharedVersionRequests, prerequisiteRequests, releaseResolveTags, startRequests, settings, workerConnections };
 }
 
 describe("useSetupController targets", () => {
+    it("waits for the user's permission action and remembers consent for this plugin version", async () => {
+        const { host, settings, workerConnections } = createFakeHost();
+        render(<PermissionHarness host={host} />);
+
+        const continueButton = await screen.findByRole("button", { name: "Continue" });
+        await waitFor(() => expect(continueButton).toBeEnabled());
+        expect(workerConnections).toHaveLength(0);
+
+        fireEvent.click(continueButton);
+
+        await screen.findByTestId("worker-authorized");
+        expect(workerConnections.length).toBeGreaterThan(0);
+        await waitFor(() => expect(settings.get("workerConsentAcknowledgedVersion")).toBe(packageJson.version));
+    });
+
+    it("skips the welcome when this plugin version already has saved worker consent", async () => {
+        const { host } = createFakeHost({ workerConsentVersion: packageJson.version });
+        render(<PermissionHarness host={host} />);
+
+        await screen.findByTestId("worker-authorized");
+        expect(screen.queryByRole("heading", { name: "Welcome to ALM4Dataverse" })).not.toBeInTheDocument();
+    });
+
+    it("shows the welcome again when saved consent belongs to another plugin version", async () => {
+        const { host, workerConnections } = createFakeHost({ workerConsentVersion: "0.0.0" });
+        render(<PermissionHarness host={host} />);
+
+        const continueButton = await screen.findByRole("button", { name: "Continue" });
+        await waitFor(() => expect(continueButton).toBeEnabled());
+        expect(screen.queryByTestId("worker-authorized")).not.toBeInTheDocument();
+        expect(workerConnections).toHaveLength(0);
+    });
+
+    it("keeps the welcome visible and does not remember declined worker consent", async () => {
+        const { host, settings } = createFakeHost({ workerConnectError: "Native worker consent was declined." });
+        render(<PermissionHarness host={host} />);
+
+        const continueButton = await screen.findByRole("button", { name: "Continue" });
+        await waitFor(() => expect(continueButton).toBeEnabled());
+        fireEvent.click(continueButton);
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Native worker consent was declined");
+        expect(settings.get("workerConsentAcknowledgedVersion")).not.toBe(packageJson.version);
+    });
+
     it("does not start overlapping worker sessions when the tool opens", async () => {
         const { host } = createFakeHost();
         const connectWorker = host.connectWorker.bind(host);
@@ -306,6 +377,9 @@ describe("useSetupController targets", () => {
         const { host, prerequisiteRequests, releaseResolveTags, startRequests } = createFakeHost();
         const hook = renderHook(() => useSetupController(host));
 
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
         await waitFor(() =>
             expect(hook.result.current.state.prerequisiteCheck?.setupReleaseTag).toBe("v1.2.0"),
         );
@@ -467,6 +541,9 @@ describe("useSetupController targets", () => {
         const { host, sharedVersionRequests } = createFakeHost();
         const hook = renderHook(() => useSetupController(host));
 
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
         act(() => {
             hook.result.current.setProvider("azdo");
             hook.result.current.setRepository(repositoryResult("azdo").repositories[0]!);
@@ -484,6 +561,9 @@ describe("useSetupController targets", () => {
         const { host, sharedVersionRequests } = createFakeHost();
         const hook = renderHook(() => useSetupController(host));
 
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
         act(() => {
             hook.result.current.setProvider("azdo");
             hook.result.current.setRepository(repositoryResult("azdo").repositories[0]!);
@@ -513,6 +593,9 @@ describe("useSetupController targets", () => {
             },
         });
         const hook = renderHook(() => useSetupController(host));
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
         act(() => {
             hook.result.current.setProvider("azdo");
             hook.result.current.setTargetKind("folder");
