@@ -11,7 +11,7 @@ ToolBox tab, then keeps the result and the first-export checklist in one place.
 > **Host:** Power Platform ToolBox Desktop. The VS Code extension cannot start the native setup
 > worker or embed the loopback wizard.
 
-![Power Platform ToolBox setup and dashboard launch actions](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
+![Power Platform ToolBox launcher with new repository selected and dashboard disabled until a target exists](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
 
 ![Saved project actions for setup and the dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)
 
