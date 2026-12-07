@@ -6,6 +6,7 @@ import { PrepareView } from "./views/PrepareView";
 import { SetupView } from "./views/SetupView";
 import { StartingView } from "./views/StartingView";
 import { UnsupportedHostView } from "./views/UnsupportedHostView";
+import { WorkerWelcomeView } from "./views/WorkerWelcomeView";
 
 export default function App() {
     const controller = useSetupController();
@@ -25,11 +26,21 @@ export default function App() {
             )}
 
             <main className={`app-main phase-${state.phase}`}>
-                {state.phase === "prepare" ? <PrepareView controller={controller} /> : null}
-                {state.phase === "starting" ? <StartingView controller={controller} /> : null}
-                {state.phase === "setup" ? <SetupView controller={controller} /> : null}
-                {state.phase === "done" ? <DoneView controller={controller} /> : null}
-                {state.phase === "error" ? <ErrorView controller={controller} /> : null}
+                {!controller.workerAuthorizationChecked ? (
+                    <section className="view prepare-view" aria-label="Checking worker permission">
+                        <p className="muted" role="status">Checking saved worker permission…</p>
+                    </section>
+                ) : !controller.workerAuthorized ? (
+                    <WorkerWelcomeView controller={controller} />
+                ) : (
+                    <>
+                        {state.phase === "prepare" ? <PrepareView controller={controller} /> : null}
+                        {state.phase === "starting" ? <StartingView controller={controller} /> : null}
+                        {state.phase === "setup" ? <SetupView controller={controller} /> : null}
+                        {state.phase === "done" ? <DoneView controller={controller} /> : null}
+                        {state.phase === "error" ? <ErrorView controller={controller} /> : null}
+                    </>
+                )}
             </main>
         </div>
     );

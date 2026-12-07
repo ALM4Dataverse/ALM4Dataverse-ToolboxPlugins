@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import packageJson from "../../package.json";
 import { parseHandshake } from "../api/handshake";
 import { fileNameOf } from "../api/paths";
 import { isMacOs } from "../api/platform";
@@ -32,6 +33,12 @@ import type { LastPlan, SetupState } from "./setupReducer";
 export interface SetupController {
     state: SetupState;
     host: Host;
+    workerAuthorizationChecked: boolean;
+    workerAuthorized: boolean;
+    workerAuthorizationPending: boolean;
+    workerAuthorizationError: string | null;
+    workerAuthorizationWarning: string | null;
+    authorizeWorker(): Promise<boolean>;
     setTheme(theme: Theme): void;
     setProvider(provider: Provider): void;
     setTargetKind(kind: TargetKind): void;
@@ -62,6 +69,8 @@ export interface SetupController {
 }
 
 const POLL_INTERVAL_MS = 2000;
+const WORKER_CONSENT_SETTING_KEY = "workerConsentAcknowledgedVersion";
+const WORKER_CONSENT_VERSION = packageJson.version;
 
 function handshakeFromStatus(status: SetupStatus): Handshake | null {
     if (!status.handshake) {
@@ -78,6 +87,11 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const defaultHost = useMemo(() => createHost(), []);
     const host = hostOverride ?? defaultHost;
     const [state, dispatch] = useReducer(setupReducer, initialState);
+    const [workerAuthorizationChecked, setWorkerAuthorizationChecked] = useState(false);
+    const [workerAuthorized, setWorkerAuthorized] = useState(false);
+    const [workerAuthorizationPending, setWorkerAuthorizationPending] = useState(false);
+    const [workerAuthorizationError, setWorkerAuthorizationError] = useState<string | null>(null);
+    const [workerAuthorizationWarning, setWorkerAuthorizationWarning] = useState<string | null>(null);
 
     const stateRef = useRef(state);
     stateRef.current = state;
@@ -92,6 +106,16 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const sharedReleaseRequestRef = useRef(0);
     const prerequisiteRequestRef = useRef(0);
     const sourceConfigurationRequestRef = useRef(0);
+    const workerAuthorizedRef = useRef(false);
+    const workerAuthorizationAttemptRef = useRef<Promise<boolean> | null>(null);
+    const workerAuthorizationReadyRef = useRef<{ promise: Promise<void>; resolve: () => void } | null>(null);
+    if (!workerAuthorizationReadyRef.current) {
+        let resolve!: () => void;
+        const promise = new Promise<void>((complete) => {
+            resolve = complete;
+        });
+        workerAuthorizationReadyRef.current = { promise, resolve };
+    }
 
     useEffect(() => {
         mountedRef.current = true;
@@ -103,6 +127,142 @@ export function useSetupController(hostOverride?: Host): SetupController {
             }
         };
     }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+        void host
+            .getSetting<string>(WORKER_CONSENT_SETTING_KEY)
+            .then((consentedVersion) => {
+                if (cancelled || !mountedRef.current) {
+                    return;
+                }
+                const isAuthorized = consentedVersion === WORKER_CONSENT_VERSION;
+                workerAuthorizedRef.current = isAuthorized;
+                setWorkerAuthorized(isAuthorized);
+                setWorkerAuthorizationChecked(true);
+            })
+            .catch((error: unknown) => {
+                if (cancelled || !mountedRef.current) {
+                    return;
+                }
+                setWorkerAuthorizationWarning(
+                    `The previous worker permission could not be checked: ${describeWorkerError(error)} You can continue and ToolBox will ask again if needed.`,
+                );
+                setWorkerAuthorizationChecked(true);
+            })
+            .finally(() => {
+                workerAuthorizationReadyRef.current?.resolve();
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [host]);
+
+    const authorizeWorker = useCallback(async (): Promise<boolean> => {
+        await workerAuthorizationReadyRef.current?.promise;
+        if (workerAuthorizedRef.current) {
+            return true;
+        }
+        if (workerAuthorizationAttemptRef.current) {
+            return workerAuthorizationAttemptRef.current;
+        }
+
+        setWorkerAuthorizationPending(true);
+        setWorkerAuthorizationError(null);
+        const attempt = (async (): Promise<boolean> => {
+            let worker: SetupWorker | null = null;
+            try {
+                worker = await createSetupWorker(host, () => undefined);
+                const connectedWorker = worker;
+                worker = null;
+                await connectedWorker.dispose();
+
+                workerAuthorizedRef.current = true;
+                if (mountedRef.current) {
+                    setWorkerAuthorized(true);
+                    setWorkerAuthorizationError(null);
+                }
+                try {
+                    await host.setSetting(WORKER_CONSENT_SETTING_KEY, WORKER_CONSENT_VERSION);
+                    if (mountedRef.current) {
+                        setWorkerAuthorizationWarning(null);
+                    }
+                } catch (error) {
+                    if (mountedRef.current) {
+                        setWorkerAuthorizationWarning(
+                            `Worker permission was granted, but ToolBox could not remember it for version ${WORKER_CONSENT_VERSION}: ${describeWorkerError(error)} The welcome screen may appear again next time.`,
+                        );
+                    }
+                }
+                return true;
+            } catch (error) {
+                if (mountedRef.current) {
+                    setWorkerAuthorizationError(describeWorkerError(error));
+                }
+                const rawMessage = (error instanceof Error ? error.message : String(error)).toLowerCase();
+                if (rawMessage.includes("consent") || rawMessage.includes("denied")) {
+                    try {
+                        await host.setSetting(WORKER_CONSENT_SETTING_KEY, "");
+                    } catch (settingError) {
+                        if (mountedRef.current) {
+                            setWorkerAuthorizationWarning(
+                                `ToolBox could not clear the saved worker permission after consent was declined: ${describeWorkerError(settingError)}`,
+                            );
+                        }
+                    }
+                }
+                return false;
+            } finally {
+                if (worker) {
+                    const unclosedWorker = worker;
+                    worker = null;
+                    try {
+                        await unclosedWorker.dispose();
+                    } catch (error) {
+                        if (mountedRef.current) {
+                            setWorkerAuthorizationWarning(
+                                `The setup worker could not be closed after the permission check: ${describeWorkerError(error)}`,
+                            );
+                        }
+                    }
+                }
+                if (mountedRef.current) {
+                    setWorkerAuthorizationPending(false);
+                }
+            }
+        })();
+        workerAuthorizationAttemptRef.current = attempt;
+        const authorized = await attempt;
+        if (workerAuthorizationAttemptRef.current === attempt) {
+            workerAuthorizationAttemptRef.current = null;
+        }
+        return authorized;
+    }, [host]);
+
+    const handleWorkerError = useCallback(
+        async (error: unknown): Promise<string> => {
+            const message = describeWorkerError(error);
+            const rawMessage = (error instanceof Error ? error.message : String(error)).toLowerCase();
+            if (rawMessage.includes("consent") || rawMessage.includes("denied")) {
+                workerAuthorizedRef.current = false;
+                if (mountedRef.current) {
+                    setWorkerAuthorized(false);
+                    setWorkerAuthorizationError(message);
+                }
+                try {
+                    await host.setSetting(WORKER_CONSENT_SETTING_KEY, "");
+                } catch (settingError) {
+                    if (mountedRef.current) {
+                        setWorkerAuthorizationWarning(
+                            `ToolBox could not clear the saved worker permission after consent was declined: ${describeWorkerError(settingError)}`,
+                        );
+                    }
+                }
+            }
+            return message;
+        },
+        [host],
+    );
 
     const setTheme = useCallback(
         (theme: Theme): void => {
@@ -165,6 +325,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const loadPrerequisitesFor = useCallback(
         async (provider: Provider): Promise<void> => {
+            if (!workerAuthorizedRef.current) {
+                return;
+            }
             const requestId = ++prerequisiteRequestRef.current;
             dispatch({ type: "prerequisiteCheckStart" });
             let worker: SetupWorker | null = null;
@@ -180,10 +343,11 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     dispatch({ type: "prerequisiteCheck", result });
                 }
             } catch (error) {
+                const message = await handleWorkerError(error);
                 if (mountedRef.current && prerequisiteRequestRef.current === requestId) {
                     dispatch({
                         type: "prerequisiteCheckError",
-                        message: describeWorkerError(error),
+                        message,
                     });
                 }
             } finally {
@@ -194,7 +358,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host, localScriptFor],
+        [handleWorkerError, host, localScriptFor],
     );
 
     const loadPrerequisites = useCallback(async (): Promise<void> => {
@@ -202,13 +366,16 @@ export function useSetupController(hostOverride?: Host): SetupController {
     }, [loadPrerequisitesFor]);
 
     useEffect(() => {
-        if (!host.isAvailable || !host.isDesktop) {
+        if (!host.isAvailable || !host.isDesktop || !workerAuthorized) {
             return;
         }
         void loadPrerequisites();
-    }, [host.isAvailable, host.isDesktop, loadPrerequisites, state.provider]);
+    }, [host.isAvailable, host.isDesktop, loadPrerequisites, state.provider, workerAuthorized]);
 
     const loadSharedVersions = useCallback(async (): Promise<void> => {
+        if (!workerAuthorizedRef.current) {
+            return;
+        }
         const current = stateRef.current;
         const { provider: targetProvider, sharedRepository, sharedSourceProvider } = current;
         const requestId = ++sharedReleaseRequestRef.current;
@@ -252,8 +419,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 dispatch({ type: "sourceReleases", releases });
             }
         } catch (error) {
+            const message = await handleWorkerError(error);
             if (mountedRef.current && sharedReleaseRequestRef.current === requestId) {
-                dispatch({ type: "sourceReleasesError", message: describeWorkerError(error) });
+                dispatch({ type: "sourceReleasesError", message });
             }
         } finally {
             try {
@@ -262,9 +430,12 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 // Best effort.
             }
         }
-    }, [host, localScriptFor]);
+    }, [handleWorkerError, host, localScriptFor]);
 
     useEffect(() => {
+        if (!workerAuthorized) {
+            return;
+        }
         void loadSharedVersions();
     }, [
         loadSharedVersions,
@@ -277,10 +448,14 @@ export function useSetupController(hostOverride?: Host): SetupController {
         state.selectedRepository?.project,
         state.sourceConfiguration?.targetOrganization,
         state.sourceConfiguration?.targetProject,
+        workerAuthorized,
     ]);
 
     const inspectSharedSource = useCallback(
         async (workingDirectory: string): Promise<void> => {
+            if (!workerAuthorizedRef.current) {
+                return;
+            }
             const requestId = ++sourceConfigurationRequestRef.current;
             let worker: SetupWorker | null = null;
             try {
@@ -295,12 +470,13 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     });
                 }
             } catch (error) {
+                const message = await handleWorkerError(error);
                 if (mountedRef.current && sourceConfigurationRequestRef.current === requestId) {
                     dispatch({
                         type: "sourceConfiguration",
                         directory: workingDirectory,
                         configuration: null,
-                        error: describeWorkerError(error),
+                        error: message,
                     });
                 }
             } finally {
@@ -311,14 +487,14 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host],
+        [handleWorkerError, host],
     );
 
     useEffect(() => {
-        if (state.targetKind === "folder" && state.workingDirectory) {
+        if (workerAuthorized && state.targetKind === "folder" && state.workingDirectory) {
             void inspectSharedSource(state.workingDirectory);
         }
-    }, [inspectSharedSource, state.targetKind, state.workingDirectory]);
+    }, [inspectSharedSource, state.targetKind, state.workingDirectory, workerAuthorized]);
 
     const persistTargets = useCallback(
         async (targets: SavedTarget[]): Promise<void> => {
@@ -392,6 +568,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const loadRepositoriesInternal = useCallback(
         async (provider: Provider, tenantId: string): Promise<void> => {
+            if (!workerAuthorizedRef.current) {
+                return;
+            }
             const loadKey = `${provider}:${tenantId}`;
             if (repositoryLoadKeyRef.current === loadKey) {
                 return;
@@ -408,10 +587,11 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     dispatch({ type: "repositoryList", result });
                 }
             } catch (error) {
+                const message = await handleWorkerError(error);
                 if (mountedRef.current && repositoryRequestRef.current === requestId) {
                     dispatch({
                         type: "repositoryListError",
-                        message: describeWorkerError(error),
+                        message,
                     });
                 }
             } finally {
@@ -425,7 +605,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host, localScriptFor],
+        [handleWorkerError, host, localScriptFor],
     );
 
     const loadRepositories = useCallback(async (): Promise<void> => {
@@ -575,6 +755,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 dispatch({ type: "error", message: "This tool supports Windows and Linux. macOS is not supported." });
                 return;
             }
+            if (!(await authorizeWorker())) {
+                return;
+            }
 
             const current = stateRef.current;
             const provider = targetOverride?.provider ?? current.provider;
@@ -720,7 +903,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             } catch (error) {
                 await releaseGuard();
-                let message = describeWorkerError(error);
+                let message = await handleWorkerError(error);
                 if (worker) {
                     try {
                         const status = await worker.status();
@@ -751,12 +934,15 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host, localScriptFor, rememberNewRepository, releaseGuard, saveUsedTarget, startPolling],
+        [authorizeWorker, handleWorkerError, host, localScriptFor, rememberNewRepository, releaseGuard, saveUsedTarget, startPolling],
     );
 
     const signIn = useCallback(async (): Promise<void> => {
         if (!host.isAvailable || !host.isDesktop) {
             dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
+            return;
+        }
+        if (!(await authorizeWorker())) {
             return;
         }
         const current = stateRef.current;
@@ -827,10 +1013,10 @@ export function useSetupController(hostOverride?: Host): SetupController {
         } catch (error) {
             await releaseGuard();
             if (mountedRef.current) {
-                dispatch({ type: "error", message: describeWorkerError(error) });
+                dispatch({ type: "error", message: await handleWorkerError(error) });
             }
         }
-    }, [host, localScriptFor, releaseGuard, startPolling]);
+    }, [authorizeWorker, handleWorkerError, host, localScriptFor, releaseGuard, startPolling]);
 
     const stop = useCallback(async (): Promise<void> => {
         dispatch({ type: "stopping" });
@@ -972,6 +1158,12 @@ export function useSetupController(hostOverride?: Host): SetupController {
     return {
         state,
         host,
+        workerAuthorizationChecked,
+        workerAuthorized,
+        workerAuthorizationPending,
+        workerAuthorizationError,
+        workerAuthorizationWarning,
+        authorizeWorker,
         setTheme,
         setProvider: (provider) => dispatch({ type: "provider", provider }),
         setTargetKind: (targetKind) => dispatch({ type: "targetKind", targetKind }),

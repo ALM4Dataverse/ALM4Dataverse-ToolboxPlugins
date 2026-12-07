@@ -12,7 +12,7 @@ export function AppHeader({ theme, onToggleTheme }: AppHeaderProps) {
             <div className="brand">
                 <img className="brand-logo" src="./logo.png" alt="ALM4Dataverse" />
                 <span className="brand-text">
-                    <span>Setup &amp; Dashboard</span>
+                    <span>Setup</span>
                 </span>
             </div>
 
