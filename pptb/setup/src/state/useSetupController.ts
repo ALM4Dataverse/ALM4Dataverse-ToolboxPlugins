@@ -10,12 +10,13 @@ import type { SetupWorker } from "../api/worker";
 import { buildSetupRequest } from "../commands/setupRequest";
 import type { SetupDraft } from "../commands/setupRequest";
 import { validateRef, validateSharedRepository, validateTenantId } from "../commands/setupCommand";
-import type { Handshake, LauncherOperationResult, LaunchAction, Provider, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartRequest, SetupStartResult, TargetKind, Theme } from "../types";
+import type { Handshake, LauncherOperationResult, LaunchAction, Provider, ReleaseOption, RepositorySummary, SavedTarget, SetupPrerequisiteCheck, SetupResult, SetupStartRequest, SetupStartResult, SetupStatus, TargetKind, Theme } from "../types";
 import {
     folderTarget,
     isSavedTargetArray,
     removeSavedTarget as removeSavedTargetFromList,
     repositoryTarget,
+    repositorySummaryFromWizard,
     toggleSavedTargetFavorite,
     upsertSavedTarget,
 } from "./targets";
@@ -54,12 +55,24 @@ export interface SetupController {
     stop(): Promise<void>;
     reset(): Promise<void>;
     refreshHandshake(): Promise<void>;
+    rememberNewRepository(repository: string): Promise<void>;
     copyText(text: string): Promise<void>;
     openExternal(url: string): Promise<void>;
     completeFromWizard(result: SetupResult): Promise<void>;
 }
 
 const POLL_INTERVAL_MS = 2000;
+
+function handshakeFromStatus(status: SetupStatus): Handshake | null {
+    if (!status.handshake) {
+        return null;
+    }
+    try {
+        return parseHandshake(status.handshake);
+    } catch {
+        return null;
+    }
+}
 
 export function useSetupController(hostOverride?: Host): SetupController {
     const defaultHost = useMemo(() => createHost(), []);
@@ -327,6 +340,25 @@ export function useSetupController(hostOverride?: Host): SetupController {
         [persistTargets],
     );
 
+    const rememberNewRepository = useCallback(
+        async (name: string): Promise<void> => {
+            const current = stateRef.current;
+            if (current.targetKind !== "newRepository") {
+                return;
+            }
+            const repository = repositorySummaryFromWizard(current.provider, name);
+            if (!repository) {
+                return;
+            }
+            const target = repositoryTarget(current.provider, repository);
+            if (current.savedTargets.some((savedTarget) => savedTarget.id === target.id)) {
+                return;
+            }
+            await saveUsedTarget(target);
+        },
+        [saveUsedTarget],
+    );
+
     const releaseGuard = useCallback(async (): Promise<void> => {
         if (!guardRef.current) {
             return;
@@ -429,14 +461,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
         dispatch({ type: "status", status });
 
-        let handshake: ReturnType<typeof parseHandshake> | null = null;
-        if (status.handshake) {
-            try {
-                handshake = parseHandshake(status.handshake);
-            } catch {
-                handshake = null;
-            }
-        }
+        let handshake = handshakeFromStatus(status);
 
         const workingDirectory = activeWorkingDirectoryRef.current;
         if (workingDirectory) {
@@ -455,6 +480,10 @@ export function useSetupController(hostOverride?: Host): SetupController {
             }
         } else if (handshake) {
             dispatch({ type: "handshake", handshake, error: null });
+        }
+
+        if (handshake?.applicationRepository) {
+            await rememberNewRepository(handshake.applicationRepository);
         }
 
         if (operationRef.current === "signin") {
@@ -520,7 +549,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 });
             }
         }
-    }, [finish, host, loadRepositoriesInternal, releaseGuard, stopPolling]);
+    }, [finish, host, loadRepositoriesInternal, rememberNewRepository, releaseGuard, stopPolling]);
 
     const startPolling = useCallback((): void => {
         if (pollRef.current !== null) {
@@ -697,6 +726,13 @@ export function useSetupController(hostOverride?: Host): SetupController {
                         const status = await worker.status();
                         if (mountedRef.current) {
                             dispatch({ type: "status", status });
+                            const handshake = handshakeFromStatus(status);
+                            if (handshake) {
+                                dispatch({ type: "handshake", handshake, error: null });
+                                if (handshake.applicationRepository) {
+                                    await rememberNewRepository(handshake.applicationRepository);
+                                }
+                            }
                         }
                     } catch (statusError) {
                         message += `\n\nSetup output could not be collected: ${describeWorkerError(statusError)}`;
@@ -715,7 +751,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [host, localScriptFor, releaseGuard, saveUsedTarget, startPolling],
+        [host, localScriptFor, rememberNewRepository, releaseGuard, saveUsedTarget, startPolling],
     );
 
     const signIn = useCallback(async (): Promise<void> => {
@@ -959,6 +995,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         stop,
         reset,
         refreshHandshake,
+        rememberNewRepository,
         copyText,
         openExternal,
         completeFromWizard,

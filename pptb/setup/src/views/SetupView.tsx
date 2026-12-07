@@ -41,6 +41,9 @@ export function SetupView({ controller }: SetupViewProps) {
                         break;
                     case "state":
                         setWizardState(message.state);
+                        if (message.state.repository) {
+                            void controllerRef.current.rememberNewRepository(message.state.repository);
+                        }
                         break;
                     case "finished":
                         setWizardState((current) => ({ ...(current ?? { finished: true }), finished: true }));

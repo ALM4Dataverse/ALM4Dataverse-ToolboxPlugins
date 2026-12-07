@@ -64,6 +64,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
         (state.targetKind === "folder"
             ? Boolean(state.workingDirectory)
             : state.targetKind === "newRepository" || Boolean(selectedRepository));
+    const canOpenDashboard = canStart && state.targetKind !== "newRepository";
     const unmetPrerequisites =
         state.prerequisiteCheck?.prerequisites.filter((item) => !item.present && !item.setupWillInstall) ?? [];
     const isCustomSharedRepository =
@@ -571,7 +572,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             <span className="muted">Choose or enter an existing repository to continue.</span>
                         ) : state.targetKind === "newRepository" ? (
                             <span className="muted">
-                                <ShieldIcon size={14} /> Setup will guide you through creating a new repository.
+                                <ShieldIcon size={14} /> Setup will guide you through creating a new repository. The dashboard requires an existing folder or repository.
                             </span>
                         ) : !isRepositoryTarget && !state.workingDirectory ? (
                             <span className="muted">Choose a working folder to continue.</span>
@@ -592,7 +593,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             <PlayIcon size={16} />
                             Start setup
                         </button>
-                        <button type="button" className="button subtle large" title="Open the project dashboard preview" disabled={!canStart} onClick={() => void controller.start(undefined, "dashboard")}>
+                        <button type="button" className="button subtle large" title="Open the project dashboard preview" disabled={!canOpenDashboard} onClick={() => void controller.start(undefined, "dashboard")}>
                             Open dashboard
                         </button>
                     </div>
