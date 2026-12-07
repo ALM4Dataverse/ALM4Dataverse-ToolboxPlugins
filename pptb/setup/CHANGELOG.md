@@ -6,6 +6,7 @@ All notable public changes are recorded here. The project follows
 ## Unreleased
 
 - Pass the selected new-repository mode into setup and remember created repositories immediately.
+- Require an existing folder or repository before opening the project dashboard.
 
 ## 1.1.0
 

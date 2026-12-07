@@ -47,12 +47,14 @@ does not reimplement or reinterpret setup.
 
 ## Project dashboard (preview)
 
-Choose **Dashboard** beside a saved target or **Open dashboard** for a new target. For a selected
-remote repository, the dashboard opens that repository; with a local folder, it prompts you to
-select an existing repository. The upstream dashboard uses the configured branches and environments
-to show commits, deployments, running jobs and pending approvals. It can dispatch confirmed
-EXPORT/IMPORT runs and approve pending deployments. Keep the ToolBox open while the dashboard runs.
-The dashboard is a preview feature provided by the latest ALM4Dataverse setup release.
+Choose **Dashboard** beside a saved target or **Open dashboard** when an existing folder or
+repository is selected. For a selected remote repository, the dashboard opens that repository;
+with a local folder, it prompts you to select an existing repository. New-repository setup must
+finish before its target can be opened in the dashboard. The upstream dashboard uses the configured
+branches and environments to show commits, deployments, running jobs and pending approvals. It can
+dispatch confirmed EXPORT/IMPORT runs and approve pending deployments. Keep the ToolBox open while
+the dashboard runs. The dashboard is a preview feature provided by the latest ALM4Dataverse setup
+release.
 
 ## Saved targets and remote repositories
 

@@ -18,6 +18,10 @@ export interface SetupDraft {
 
 export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "setup"): SetupStartRequest {
     const targetKind = draft.targetKind;
+    if (action === "dashboard" && targetKind === "newRepository") {
+        throw new Error("Choose an existing folder or repository to open the dashboard.");
+    }
+
     const workingDirectory = targetKind === "folder" ? draft.workingDirectory.trim() : "";
     if (targetKind === "folder" && !workingDirectory) {
         throw new Error("Choose the folder where setup should run.");

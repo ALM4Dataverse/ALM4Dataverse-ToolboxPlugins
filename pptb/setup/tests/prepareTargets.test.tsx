@@ -125,7 +125,7 @@ describe("PrepareView saved targets", () => {
         expect(controller.launchTarget).toHaveBeenCalledWith(controller.state.savedTargets[0]);
     });
 
-    it("offers a dashboard action for saved and new targets", () => {
+    it("offers a dashboard action for saved targets", () => {
         const controller = createController();
         controller.state.selectedRepository = repository;
         render(<PrepareView controller={controller} />);
@@ -137,6 +137,17 @@ describe("PrepareView saved targets", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Open dashboard" }));
         expect(controller.start).toHaveBeenCalledWith(undefined, "dashboard");
+    });
+
+    it("disables the dashboard action for a new-repository target", () => {
+        const controller = createController();
+        controller.state.targetKind = "newRepository";
+        render(<PrepareView controller={controller} />);
+
+        const dashboardButton = screen.getByRole("button", { name: "Open dashboard" });
+        expect(dashboardButton).toBeDisabled();
+        fireEvent.click(dashboardButton);
+        expect(controller.start).not.toHaveBeenCalled();
     });
 
     it("shows the signed-in repository list on the default remote tab", () => {

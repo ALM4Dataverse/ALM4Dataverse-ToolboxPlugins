@@ -188,23 +188,23 @@ describe("buildSetupRequest", () => {
         expect(request.organization).toBeUndefined();
     });
 
-    it("does not force new-repository setup mode when opening a dashboard", () => {
-        const request = buildSetupRequest(
-            {
-                provider: "github",
-                sharedSourceProvider: "github",
-                targetKind: "newRepository",
-                workingDirectory: "",
-                repository: null,
-                tenantId: "",
-                ref: "",
-                port: null,
-            },
-            "dashboard",
-        );
+    it("rejects opening the dashboard from a new-repository target", () => {
+        expect(() =>
+            buildSetupRequest(
+                {
+                    provider: "github",
+                    sharedSourceProvider: "github",
+                    targetKind: "newRepository",
+                    workingDirectory: "",
+                    repository: null,
+                    tenantId: "",
+                    ref: "",
+                    port: null,
+                },
+                "dashboard",
+            ),
+        ).toThrow("Choose an existing folder or repository to open the dashboard");
 
-        expect(request.dashboard).toBe(true);
-        expect(request.newRepository).toBeUndefined();
     });
 
     it("requires GitHub setup to use a GitHub shared source", () => {
