@@ -1,11 +1,12 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Host, HostWorkerSession } from "../src/api/pptb";
 import type { LauncherOperationResult, Provider, ReleaseOption, SetupPrerequisiteCheck, SetupStartRequest, SetupStatus } from "../src/types";
 import { folderTarget, repositoryTarget } from "../src/state/targets";
-import { useSetupController } from "../src/state/useSetupController";
+import { useSetupController, type SetupController } from "../src/state/useSetupController";
 import { PrepareView } from "../src/views/PrepareView";
+import { SetupView } from "../src/views/SetupView";
 
 afterEach(cleanup);
 
@@ -36,10 +37,52 @@ function PrepareHarness({ host }: { host: Host }) {
     return <PrepareView controller={controller} />;
 }
 
+function SetupFlowHarness({
+    host,
+    onController,
+}: {
+    host: Host;
+    onController: (controller: SetupController) => void;
+}) {
+    const controller = useSetupController(host);
+    useEffect(() => onController(controller), [controller, onController]);
+    return (
+        <>
+            <PrepareView controller={controller} />
+            <SetupView controller={controller} />
+        </>
+    );
+}
+
+function setupHandshake(provider: Provider, applicationRepository: string): NonNullable<SetupStatus["handshake"]> {
+    const token = "0123456789abcdef0123456789abcdef";
+    return {
+        schemaVersion: 1,
+        product: "ALM4Dataverse",
+        provider,
+        setupVersion: "1.0.0",
+        sharedRef: "stable",
+        browserAccess: "Local",
+        url: `http://127.0.0.1:4321/?token=${token}`,
+        token,
+        port: 4321,
+        pid: 100,
+        workingDirectory: "/tmp/target",
+        applicationRepository,
+        startedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        finished: false,
+        cancelled: false,
+        error: null,
+        result: null,
+    };
+}
+
 function createFakeHost(options: {
     failLastPlanWrite?: boolean;
     failStop?: boolean;
     setupStartError?: string;
+    setupStatus?: Partial<SetupStatus>;
     setupOutput?: string[];
     sharedSourceConfiguration?: {
         exists: boolean;
@@ -140,6 +183,7 @@ function createFakeHost(options: {
                         lastError: options.setupStartError ?? null,
                         output: options.setupOutput ?? [],
                         handshake: null,
+                        ...options.setupStatus,
                     };
                     return status as T;
                 }
@@ -314,9 +358,14 @@ describe("useSetupController targets", () => {
     it.each([
         ["github", "owner/new-app"],
         ["azdo", "org/project/new-app"],
-    ] as const)("remembers a selected new %s repository even after setup fails", async (provider, repository) => {
+    ] as const)("persists a new %s repository from the failure handshake", async (provider, repository) => {
         const { host, settings, startRequests } = createFakeHost({
-            setupStartError: "Setup exited before it started its local wizard (exit code 1).",
+            setupStatus: {
+                running: false,
+                exitCode: 1,
+                lastError: "Setup stopped before it finished.",
+                handshake: setupHandshake(provider, repository),
+            },
         });
         const hook = renderHook(() => useSetupController(host));
 
@@ -330,16 +379,55 @@ describe("useSetupController targets", () => {
 
         expect(hook.result.current.state.phase).toBe("error");
         expect(startRequests[0]?.newRepository).toBe(true);
+        await waitFor(() => expect(hook.result.current.state.savedTargets).toHaveLength(1));
 
-        await act(async () => {
-            await hook.result.current.rememberNewRepository(repository);
-        });
-
+        const expectedRepositoryName = provider === "azdo" ? repository.split("/").join(" / ") : repository;
         expect(hook.result.current.state.savedTargets[0]).toMatchObject({
             kind: "repository",
             provider,
+            repository: { name: expectedRepositoryName },
         });
         expect(settings.get("savedTargets")).toEqual(hook.result.current.state.savedTargets);
+        await act(async () => {
+            await hook.result.current.reset();
+        });
+    });
+
+    it("persists the repository identity reported through the embedded wizard bridge", async () => {
+        const { host, settings } = createFakeHost();
+        let controller: SetupController | null = null;
+        const captureController = (value: SetupController) => {
+            controller = value;
+        };
+        render(<SetupFlowHarness host={host} onController={captureController} />);
+
+        fireEvent.click(screen.getByRole("tab", { name: /New repository/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Start setup" }));
+        const iframe = (await screen.findByTitle("ALM4Dataverse setup wizard")) as HTMLIFrameElement;
+        const event = new MessageEvent("message", {
+            origin: "http://127.0.0.1:4321",
+            source: iframe.contentWindow,
+            data: {
+                source: "alm4dataverse-setup",
+                version: 1,
+                type: "state",
+                state: { finished: false, provider: "github", repository: "owner/new-app" },
+            },
+        });
+
+        await act(async () => {
+            window.dispatchEvent(event);
+        });
+
+        await waitFor(() =>
+            expect(settings.get("savedTargets")).toEqual(
+                expect.arrayContaining([expect.objectContaining({ kind: "repository", label: "owner/new-app" })]),
+            ),
+        );
+        expect(controller).not.toBeNull();
+        await act(async () => {
+            await controller?.reset();
+        });
     });
 
     it("uses the standard GitHub source for Azure DevOps pipeline setup by default", async () => {
