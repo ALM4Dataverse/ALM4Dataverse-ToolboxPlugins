@@ -311,6 +311,37 @@ describe("useSetupController targets", () => {
         expect(hook.result.current.state.status?.output).toEqual(output);
     });
 
+    it.each([
+        ["github", "owner/new-app"],
+        ["azdo", "org/project/new-app"],
+    ] as const)("remembers a selected new %s repository even after setup fails", async (provider, repository) => {
+        const { host, settings, startRequests } = createFakeHost({
+            setupStartError: "Setup exited before it started its local wizard (exit code 1).",
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        act(() => {
+            hook.result.current.setProvider(provider);
+            hook.result.current.setTargetKind("newRepository");
+        });
+        await act(async () => {
+            await hook.result.current.start();
+        });
+
+        expect(hook.result.current.state.phase).toBe("error");
+        expect(startRequests[0]?.newRepository).toBe(true);
+
+        await act(async () => {
+            await hook.result.current.rememberNewRepository(repository);
+        });
+
+        expect(hook.result.current.state.savedTargets[0]).toMatchObject({
+            kind: "repository",
+            provider,
+        });
+        expect(settings.get("savedTargets")).toEqual(hook.result.current.state.savedTargets);
+    });
+
     it("uses the standard GitHub source for Azure DevOps pipeline setup by default", async () => {
         const { host, sharedVersionRequests } = createFakeHost();
         const hook = renderHook(() => useSetupController(host));

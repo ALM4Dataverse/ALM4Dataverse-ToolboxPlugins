@@ -388,6 +388,11 @@ For a full run, remote targets pass:
 These are the existing apply/commit parameters extended to guided setup. Supplying them with
 `-ApplyConfig`, `-Commit` or `-PreviewOnly` keeps the existing unattended behaviour.
 
+For a new repository target, the launcher passes `-NewRepository`. This skips the new/existing
+choice and the repository picker, while setup still asks for the provider-specific destination
+details needed to create the repository. When the flag is omitted, standalone setup retains its
+interactive choice.
+
 ## Acceptance criteria
 
 1. `setup-github.ps1 -NoBrowser -Port 17887` writes a valid

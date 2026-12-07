@@ -63,10 +63,10 @@ The launch screen is target-first:
   shared source repository and ref are selected by default.
 - **Existing repository** targets a GitHub or Azure DevOps repository that already exists. Setup
   clones it into its own temporary working tree, so no local checkout is required.
-- **New repository** starts setup in a managed temporary workspace and lets the setup wizard create
-  the GitHub or Azure DevOps repository. This requires permission to create repositories. If you do
-  not have permission, ask someone to create the repository first and then choose **Existing
-  repository**.
+- **New repository** starts setup in a managed temporary workspace and skips the setup wizard's
+  new/existing choice. The wizard still asks for the destination details needed to create a GitHub
+  or Azure DevOps repository. This requires permission to create repositories. If you do not have
+  permission, ask someone to create the repository first and then choose **Existing repository**.
 
 The **ALM4Dataverse version** picker selects the source ref used by setup. It defaults to the standard
 ALM4Dataverse GitHub repository. For Azure DevOps pipelines, you can select a custom GitHub source,
@@ -77,7 +77,8 @@ is being checked and when manual prerequisites are missing.
 
 Saved targets are stored in this tool's ToolBox settings. They keep the provider, folder path or
 repository identity, and a favourite flag. Clicking **Start** on a saved target launches setup
-immediately with those options. A target is added to the list after the first successful start.
+immediately with those options. A new repository is saved as soon as setup reports its identity, so
+it remains available for reuse even if later setup steps fail.
 
 Remote repository browsing needs the provider sign-in:
 

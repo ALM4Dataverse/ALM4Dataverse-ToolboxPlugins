@@ -167,6 +167,10 @@ public sealed partial class SetupLauncher : IDisposable
 
             shell.AddCommand(scriptPath)
                 .AddParameter("NoBrowser", new SwitchParameter(true));
+            if (request.NewRepository)
+            {
+                shell.AddParameter("NewRepository", new SwitchParameter(true));
+            }
             if (request.Dashboard)
             {
                 shell.AddParameter("Dashboard", new SwitchParameter(true));

@@ -16,6 +16,7 @@ import {
     isSavedTargetArray,
     removeSavedTarget as removeSavedTargetFromList,
     repositoryTarget,
+    repositorySummaryFromWizard,
     toggleSavedTargetFavorite,
     upsertSavedTarget,
 } from "./targets";
@@ -54,6 +55,7 @@ export interface SetupController {
     stop(): Promise<void>;
     reset(): Promise<void>;
     refreshHandshake(): Promise<void>;
+    rememberNewRepository(repository: string): Promise<void>;
     copyText(text: string): Promise<void>;
     openExternal(url: string): Promise<void>;
     completeFromWizard(result: SetupResult): Promise<void>;
@@ -327,6 +329,25 @@ export function useSetupController(hostOverride?: Host): SetupController {
         [persistTargets],
     );
 
+    const rememberNewRepository = useCallback(
+        async (name: string): Promise<void> => {
+            const current = stateRef.current;
+            if (current.targetKind !== "newRepository") {
+                return;
+            }
+            const repository = repositorySummaryFromWizard(current.provider, name);
+            if (!repository) {
+                return;
+            }
+            const target = repositoryTarget(current.provider, repository);
+            if (current.savedTargets.some((savedTarget) => savedTarget.id === target.id)) {
+                return;
+            }
+            await saveUsedTarget(target);
+        },
+        [saveUsedTarget],
+    );
+
     const releaseGuard = useCallback(async (): Promise<void> => {
         if (!guardRef.current) {
             return;
@@ -457,6 +478,10 @@ export function useSetupController(hostOverride?: Host): SetupController {
             dispatch({ type: "handshake", handshake, error: null });
         }
 
+        if (handshake?.applicationRepository) {
+            await rememberNewRepository(handshake.applicationRepository);
+        }
+
         if (operationRef.current === "signin") {
             if (status.running) {
                 return;
@@ -520,7 +545,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 });
             }
         }
-    }, [finish, host, loadRepositoriesInternal, releaseGuard, stopPolling]);
+    }, [finish, host, loadRepositoriesInternal, rememberNewRepository, releaseGuard, stopPolling]);
 
     const startPolling = useCallback((): void => {
         if (pollRef.current !== null) {
@@ -959,6 +984,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         stop,
         reset,
         refreshHandshake,
+        rememberNewRepository,
         copyText,
         openExternal,
         completeFromWizard,

@@ -3,6 +3,7 @@ import {
     folderTarget,
     isSavedTargetArray,
     repositoryKey,
+    repositorySummaryFromWizard,
     repositoryTarget,
     sortSavedTargets,
     toggleSavedTargetFavorite,
@@ -50,6 +51,22 @@ describe("saved setup targets", () => {
             "repository:github:alm4dataverse/alm4dataverse",
         );
         expect(repositoryTarget("azdo", azdoRepository).id).toBe("repository:azdo:contoso/platform/app");
+    });
+
+    it("reconstructs both provider repository identities reported by setup", () => {
+        expect(repositorySummaryFromWizard("github", "owner/new-app")).toMatchObject({
+            name: "owner/new-app",
+            repository: "new-app",
+            organization: null,
+            project: null,
+        });
+        expect(repositorySummaryFromWizard("azdo", "org/project/new-app")).toMatchObject({
+            name: "org / project / new-app",
+            repository: "new-app",
+            organization: "org",
+            project: "project",
+        });
+        expect(repositorySummaryFromWizard("azdo", "project/new-app")).toBeNull();
     });
 
     it("preserves a favorite when a target is used again", () => {

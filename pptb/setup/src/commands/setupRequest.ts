@@ -37,7 +37,7 @@ export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "set
         workingDirectory,
         launcherMode: "full",
     };
-    if (targetKind === "newRepository") {
+    if (targetKind === "newRepository" && action === "setup") {
         request.newRepository = true;
     }
     if (action === "dashboard") {

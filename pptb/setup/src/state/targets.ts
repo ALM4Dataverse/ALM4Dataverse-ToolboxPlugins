@@ -52,6 +52,31 @@ export function repositoryTarget(provider: Provider, repository: RepositorySumma
     };
 }
 
+export function repositorySummaryFromWizard(provider: Provider, value: string): RepositorySummary | null {
+    const parts = value.split("/").map((part) => part.trim());
+    if (provider === "github" && parts.length === 2 && parts.every(Boolean)) {
+        return {
+            id: parts.join("/"),
+            name: parts.join("/"),
+            organization: null,
+            project: null,
+            repository: parts[1]!,
+            defaultBranch: null,
+        };
+    }
+    if (provider === "azdo" && parts.length === 3 && parts.every(Boolean)) {
+        return {
+            id: parts.join("/"),
+            name: parts.join(" / "),
+            organization: parts[0]!,
+            project: parts[1]!,
+            repository: parts[2]!,
+            defaultBranch: null,
+        };
+    }
+    return null;
+}
+
 export function savedTargetDescription(target: SavedTarget): string {
     if (target.kind === "folder") {
         return target.workingDirectory ?? "";

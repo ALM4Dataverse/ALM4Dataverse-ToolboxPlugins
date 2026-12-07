@@ -5,6 +5,8 @@ All notable public changes are recorded here. The project follows
 
 ## Unreleased
 
+- Pass the selected new-repository mode into setup and remember created repositories immediately.
+
 ## 1.1.0
 
 - Add new and existing repository targets and let users select the shared source repository and ref.
