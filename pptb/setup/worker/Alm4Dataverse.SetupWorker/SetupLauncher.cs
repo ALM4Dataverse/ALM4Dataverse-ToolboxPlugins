@@ -10,6 +10,8 @@ public sealed record SetupStartRequest(
     [property: JsonProperty("provider")] string Provider,
     [property: JsonProperty("workingDirectory")] string WorkingDirectory,
     [property: JsonProperty("tenantId")] string? TenantId = null,
+    [property: JsonProperty("preferredUsername")] string? PreferredUsername = null,
+    [property: JsonProperty("switchAccount")] bool SwitchAccount = false,
     [property: JsonProperty("ref")] string? Ref = null,
     [property: JsonProperty("port")] int? Port = null,
     [property: JsonProperty("releaseTag")] string? ReleaseTag = null,
@@ -182,6 +184,14 @@ public sealed partial class SetupLauncher : IDisposable
             if (tenantId is not null)
             {
                 shell.AddParameter("TenantId", tenantId);
+            }
+            if (provider == "azdo" && !string.IsNullOrWhiteSpace(request.PreferredUsername))
+            {
+                shell.AddParameter("PreferredUsername", request.PreferredUsername.Trim());
+            }
+            if (provider == "github" && request.SwitchAccount)
+            {
+                shell.AddParameter("SwitchAccount", new SwitchParameter(true));
             }
             if (setupRef is not null)
             {

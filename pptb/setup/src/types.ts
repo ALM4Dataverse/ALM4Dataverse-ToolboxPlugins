@@ -95,6 +95,8 @@ export interface SetupStartRequest {
     provider: Provider;
     workingDirectory: string;
     tenantId?: string;
+    preferredUsername?: string;
+    switchAccount?: boolean;
     ref?: string;
     port?: number;
     releaseTag?: string;

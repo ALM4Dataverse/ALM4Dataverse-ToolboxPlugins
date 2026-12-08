@@ -19,7 +19,12 @@ export interface SetupWorker {
     readSharedSourceConfiguration(workingDirectory: string): Promise<SharedSourceConfiguration>;
     checkPrerequisites(provider: Provider, releaseTag?: string, setupScriptPath?: string): Promise<SetupPrerequisiteCheck>;
     start(request: SetupStartRequest): Promise<SetupStartResult>;
-    listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string): Promise<LauncherOperationResult>;
+    listRepositories(
+        provider: Provider,
+        tenantId?: string,
+        setupScriptPath?: string,
+        preferredUsername?: string,
+    ): Promise<LauncherOperationResult>;
     status(): Promise<SetupStatus>;
     stop(): Promise<void>;
     dispose(): Promise<void>;
@@ -144,13 +149,21 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
         async start(request: SetupStartRequest): Promise<SetupStartResult> {
             return session.request<SetupStartResult>("setup/start", request);
         },
-        async listRepositories(provider: Provider, tenantId?: string, setupScriptPath?: string): Promise<LauncherOperationResult> {
+        async listRepositories(
+            provider: Provider,
+            tenantId?: string,
+            setupScriptPath?: string,
+            preferredUsername?: string,
+        ): Promise<LauncherOperationResult> {
             const params: Record<string, string> = { provider };
             if (tenantId) {
                 params["tenantId"] = tenantId;
             }
             if (setupScriptPath) {
                 params["setupScriptPath"] = setupScriptPath;
+            }
+            if (preferredUsername) {
+                params["preferredUsername"] = preferredUsername;
             }
             return session.request<LauncherOperationResult>("repositories/list", params);
         },

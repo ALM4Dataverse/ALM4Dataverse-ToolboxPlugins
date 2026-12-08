@@ -214,6 +214,8 @@ public sealed class WorkerMethods : IDisposable
         string provider,
         string workingDirectory,
         string? tenantId = null,
+        string? preferredUsername = null,
+        bool switchAccount = false,
         string? @ref = null,
         int? port = null,
         string? releaseTag = null,
@@ -236,6 +238,8 @@ public sealed class WorkerMethods : IDisposable
             normalizedProvider,
             workingDirectory,
             tenantId,
+            preferredUsername,
+            switchAccount,
             @ref,
             port,
             releaseTag,
@@ -289,6 +293,7 @@ public sealed class WorkerMethods : IDisposable
     public async Task<JObject> ListRepositoriesAsync(
         string provider,
         string? tenantId = null,
+        string? preferredUsername = null,
         string? releaseTag = null,
         string? setupScriptPath = null,
         CancellationToken cancellationToken = default)
@@ -313,7 +318,8 @@ public sealed class WorkerMethods : IDisposable
                 workspace,
                 tenantId,
                 resultPath,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                preferredUsername: preferredUsername).ConfigureAwait(false);
 
             if (!File.Exists(resultPath))
             {
@@ -627,7 +633,8 @@ public sealed class WorkerMethods : IDisposable
         string launcherMode = "ListRepositories",
         string? organization = null,
         string? project = null,
-        string? sharedRepository = null)
+        string? sharedRepository = null,
+        string? preferredUsername = null)
     {
         SetupLauncher.ApplyProcessEnvironment(workingDirectory);
         using var runspace = RunspaceFactory.CreateRunspace(InitialSessionState.CreateDefault());
@@ -643,6 +650,10 @@ public sealed class WorkerMethods : IDisposable
         if (!string.IsNullOrWhiteSpace(tenantId))
         {
             shell.AddParameter("TenantId", tenantId);
+        }
+        if (!string.IsNullOrWhiteSpace(preferredUsername))
+        {
+            shell.AddParameter("PreferredUsername", preferredUsername.Trim());
         }
         if (!string.IsNullOrWhiteSpace(organization))
         {
