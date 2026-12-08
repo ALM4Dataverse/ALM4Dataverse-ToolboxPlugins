@@ -47,7 +47,9 @@ export function PrepareView({ controller }: PrepareViewProps) {
     });
     const selectedRepository = state.selectedRepository;
     const signedIn = state.repositoryList?.signedIn === true;
-    const account = state.repositoryList?.account ?? state.signInAccount;
+    const account =
+        state.repositoryList?.account ??
+        (state.signInAccountProvider === state.provider ? state.signInAccount : null);
     const visibleSourceReleases = state.sourceReleases.filter((release) => !release.isPrerelease || state.showPrereleases);
     const selectedSourceRelease = state.sourceReleases.some((release) => release.tag === state.sharedRepositoryRef)
         ? state.sharedRepositoryRef
@@ -282,9 +284,24 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 </div>
                                 <div className="repository-account-actions">
                                     {signedIn ? (
-                                        <button type="button" className="button subtle" disabled={state.repositoryListLoading} onClick={() => void controller.loadRepositories()}>
-                                            <RefreshIcon size={14} /> Refresh
-                                        </button>
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="button subtle"
+                                                disabled={state.repositoryListLoading || state.isStarting}
+                                                onClick={() => void controller.loadRepositories()}
+                                            >
+                                                <RefreshIcon size={14} /> Refresh
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="button subtle"
+                                                disabled={state.repositoryListLoading || state.isStarting}
+                                                onClick={() => void controller.signIn(true)}
+                                            >
+                                                Switch account
+                                            </button>
+                                        </>
                                     ) : (
                                         <button type="button" className="button primary" disabled={state.repositoryListLoading || state.isStarting} onClick={() => void controller.signIn()}>
                                             Sign in
@@ -419,13 +436,53 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="form-section shared-source-section">
                     <h3>ALM4Dataverse version</h3>
                     <div className="shared-source-controls">
+                        {isCustomSharedRepository && state.provider === "azdo" ? (
+                            <div className="shared-source-custom-fields">
+                                <label className="shared-source-field">
+                                    <span className="field-label">Repository host</span>
+                                    <select
+                                        aria-label="Repository provider"
+                                        value={state.sharedSourceProvider}
+                                        onChange={(event) => {
+                                            if (event.target.value === "github" || event.target.value === "azdo") {
+                                                controller.setSharedSourceProvider(event.target.value);
+                                            }
+                                        }}
+                                    >
+                                        <option value="github">GitHub</option>
+                                        <option value="azdo">Azure DevOps</option>
+                                    </select>
+                                </label>
+                            </div>
+                        ) : null}
+                        <label className="shared-source-field">
+                            <span className="field-label">
+                                {isCustomSharedRepository ? "Repository" : "Standard ALM4Dataverse repo"}
+                            </span>
+                            <input
+                                aria-label="Repository"
+                                value={isCustomSharedRepository ? state.sharedRepository : STANDARD_SHARED_REPOSITORY}
+                                readOnly={!isCustomSharedRepository}
+                                onChange={(event) => controller.setSharedRepository(event.target.value)}
+                                placeholder={
+                                    state.sharedSourceProvider === "github"
+                                        ? "owner/repository"
+                                        : "Repository name in the selected Azure DevOps project"
+                                }
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                        </label>
                         <label className="custom-repository-toggle">
                             <input
                                 type="checkbox"
                                 aria-label="Use a custom repo"
                                 checked={isCustomSharedRepository}
                                 onChange={(event) => {
-                                    if (!event.target.checked) {
+                                    if (event.target.checked) {
+                                        controller.setSharedSourceProvider("github");
+                                        controller.setSharedRepository("");
+                                    } else {
                                         controller.setSharedSourceProvider("github");
                                         controller.setSharedRepository(STANDARD_SHARED_REPOSITORY);
                                         controller.setSharedRepositoryRef("stable");
@@ -434,44 +491,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             />
                             <span>Use a custom repo</span>
                         </label>
-                        {isCustomSharedRepository ? (
-                            <div className="shared-source-custom-fields">
-                                {state.provider === "azdo" ? (
-                                    <label className="shared-source-field">
-                                        <span className="field-label">Repository host</span>
-                                        <select
-                                            aria-label="Repository provider"
-                                            value={state.sharedSourceProvider}
-                                            onChange={(event) => {
-                                                if (event.target.value === "github" || event.target.value === "azdo") {
-                                                    controller.setSharedSourceProvider(event.target.value);
-                                                }
-                                            }}
-                                        >
-                                            <option value="github">GitHub</option>
-                                            <option value="azdo">Azure DevOps</option>
-                                        </select>
-                                    </label>
-                                ) : null}
-                                <label className="shared-source-field">
-                                    <span className="field-label">Repository</span>
-                                    <input
-                                        aria-label="Repository"
-                                        value={state.sharedRepository}
-                                        onChange={(event) => controller.setSharedRepository(event.target.value)}
-                                        placeholder={
-                                            state.sharedSourceProvider === "github"
-                                                ? "owner/repository"
-                                                : "Repository name in the selected Azure DevOps project"
-                                        }
-                                        autoComplete="off"
-                                        spellCheck={false}
-                                    />
-                                </label>
-                            </div>
-                        ) : (
-                            <p className="standard-shared-repository">Standard ALM4Dataverse repo</p>
-                        )}
                         <div className="shared-source-version-field">
                             <label className="shared-source-field">
                                 <span className="field-label">Version</span>

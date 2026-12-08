@@ -5,8 +5,12 @@ All notable public changes are recorded here. The project follows
 
 ## Unreleased
 
+## 1.4.0
+
 - Pass the selected new-repository mode into setup and remember created repositories immediately.
 - Require an existing folder or repository before opening the project dashboard.
+- Let users switch GitHub or Azure DevOps accounts before setup and keep the selected Azure account for setup.
+- Allow users to select a custom ALM4Dataverse shared repository.
 
 ## 1.1.0
 

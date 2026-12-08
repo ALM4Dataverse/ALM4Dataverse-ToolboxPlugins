@@ -62,6 +62,21 @@ function SetupFlowHarness({
     );
 }
 
+function ControllerHarness({
+    host,
+    onController,
+}: {
+    host: Host;
+    onController: (controller: SetupController) => void;
+}) {
+    const controller = useSetupController(host);
+    useEffect(() => onController(controller), [controller, onController]);
+    useEffect(() => {
+        void controller.authorizeWorker();
+    }, [controller.authorizeWorker]);
+    return null;
+}
+
 function PermissionHarness({ host }: { host: Host }) {
     const controller = useSetupController(host);
     if (!controller.workerAuthorizationChecked) {
@@ -101,7 +116,9 @@ function createFakeHost(options: {
     workerConnectError?: string;
     setupStatus?: Partial<SetupStatus>;
     setupOutput?: string[];
+    signInResultAccount?: string;
     workerConsentVersion?: string;
+    blockRepositoryList?: boolean;
     sharedSourceConfiguration?: {
         exists: boolean;
         provider: string | null;
@@ -116,20 +133,53 @@ function createFakeHost(options: {
     const prerequisiteRequests: Array<Record<string, string>> = [];
     const releaseResolveTags: Array<string | undefined> = [];
     const startRequests: SetupStartRequest[] = [];
+    const repositoryRequests: Array<Record<string, unknown>> = [];
+    const repositoryListCancellations = { count: 0 };
     const settings = new Map<string, unknown>();
     const workerConnections: number[] = [];
+    let pendingRepositoryListReject: ((reason: Error) => void) | null = null;
+    let pendingRepositoryListTimer: ReturnType<typeof setTimeout> | null = null;
     if (options.workerConsentVersion !== undefined) {
         settings.set("workerConsentAcknowledgedVersion", options.workerConsentVersion);
     }
+
+    const cancelPendingRepositoryList = (): void => {
+        if (!pendingRepositoryListReject) {
+            return;
+        }
+        const reject = pendingRepositoryListReject;
+        pendingRepositoryListReject = null;
+        if (pendingRepositoryListTimer !== null) {
+            clearTimeout(pendingRepositoryListTimer);
+            pendingRepositoryListTimer = null;
+        }
+        repositoryListCancellations.count += 1;
+        reject(new Error("Repository listing canceled."));
+    };
 
     const session: HostWorkerSession = {
         ready: Promise.resolve(),
         async request<T>(method: string, params?: unknown): Promise<T> {
             switch (method) {
                 case "repositories/list": {
-                    const provider = (params as { provider: Provider }).provider;
+                    const repositoryRequest = params as { provider: Provider; preferredUsername?: string };
+                    const provider = repositoryRequest.provider;
                     repositoryProviders.push(provider);
-                    return repositoryResult(provider) as T;
+                    repositoryRequests.push(repositoryRequest);
+                    if (options.blockRepositoryList) {
+                        return new Promise<T>((resolve, reject) => {
+                            pendingRepositoryListReject = reject;
+                            pendingRepositoryListTimer = setTimeout(() => {
+                                pendingRepositoryListReject = null;
+                                pendingRepositoryListTimer = null;
+                                resolve(repositoryResult(provider) as T);
+                            }, 100);
+                        });
+                    }
+                    return {
+                        ...repositoryResult(provider),
+                        account: repositoryRequest.preferredUsername ?? repositoryResult(provider).account,
+                    } as T;
                 }
                 case "release/resolve": {
                     const tag = (params as { tag?: string } | undefined)?.tag;
@@ -192,16 +242,25 @@ function createFakeHost(options: {
                         workingDirectory: "/tmp/target",
                     } as T;
                 case "setup/status": {
+                    const latestRequest = startRequests[startRequests.length - 1];
+                    const signInResult =
+                        options.signInResultAccount && latestRequest?.launcherMode === "signin"
+                            ? {
+                                  ...repositoryResult(latestRequest.provider),
+                                  operation: "SignIn" as const,
+                                  account: options.signInResultAccount,
+                              }
+                            : null;
                     const status: SetupStatus = {
-                        running: !options.setupStartError,
-                        exitCode: options.setupStartError ? 1 : null,
+                        running: !options.setupStartError && !signInResult,
+                        exitCode: options.setupStartError ? 1 : signInResult ? 0 : null,
                         url: "http://127.0.0.1:4321/?token=0123456789abcdef0123456789abcdef",
                         workingDirectory: "/tmp/target",
                         setupVersion: "1.0.0",
                         provider: "github",
                         scriptPath: "/tmp/setup-github.ps1",
-                        launcherMode: "Full",
-                        launcherResult: null,
+                        launcherMode: signInResult ? "SignIn" : "Full",
+                        launcherResult: signInResult,
                         lastError: options.setupStartError ?? null,
                         output: options.setupOutput ?? [],
                         handshake: null,
@@ -219,7 +278,9 @@ function createFakeHost(options: {
                 throw new Error("the process is still running");
             }
         },
-        async dispose(): Promise<void> {},
+        async dispose(): Promise<void> {
+            cancelPendingRepositoryList();
+        },
     };
 
     const host = {
@@ -261,7 +322,18 @@ function createFakeHost(options: {
         },
     } as Host;
 
-    return { host, repositoryProviders, sharedVersionRequests, prerequisiteRequests, releaseResolveTags, startRequests, settings, workerConnections };
+    return {
+        host,
+        repositoryProviders,
+        repositoryRequests,
+        repositoryListCancellations,
+        sharedVersionRequests,
+        prerequisiteRequests,
+        releaseResolveTags,
+        startRequests,
+        settings,
+        workerConnections,
+    };
 }
 
 describe("useSetupController targets", () => {
@@ -359,6 +431,74 @@ describe("useSetupController targets", () => {
         fireEvent.click(screen.getByRole("radio", { name: "Azure DevOps" }));
 
         await waitFor(() => expect(repositoryProviders).toEqual(["github", "azdo"]));
+    });
+
+    it.each([
+        ["github", "GitHub Actions"],
+        ["azdo", "Azure DevOps"],
+    ] as const)("offers a switch-account action for %s before setup starts", async (provider, providerLabel) => {
+        const { host, repositoryProviders, startRequests } = createFakeHost({
+            workerConsentVersion: packageJson.version,
+        });
+        let controller: SetupController | null = null;
+        const setController = (value: SetupController): void => {
+            controller = value;
+        };
+        render(<SetupFlowHarness host={host} onController={setController} />);
+
+        if (provider === "azdo") {
+            fireEvent.click(screen.getByRole("radio", { name: providerLabel }));
+        }
+        await waitFor(() => expect(repositoryProviders).toContain(provider));
+        const switchButton = await screen.findByRole("button", { name: "Switch account" });
+        await waitFor(() => expect(switchButton).toBeEnabled());
+
+        try {
+            fireEvent.click(switchButton);
+            await waitFor(() => expect(startRequests).toHaveLength(1));
+            expect(startRequests[0]).toMatchObject({
+                provider,
+                launcherMode: "signin",
+                switchAccount: true,
+            });
+        } finally {
+            await act(async () => {
+                await controller?.stop();
+            });
+        }
+    });
+
+    it("cancels a pending repository listing before launching a saved target", async () => {
+        const { host, repositoryProviders, repositoryListCancellations, startRequests } = createFakeHost({
+            workerConsentVersion: packageJson.version,
+            blockRepositoryList: true,
+        });
+        let controller: SetupController | null = null;
+        const setController = (value: SetupController): void => {
+            controller = value;
+        };
+        render(<ControllerHarness host={host} onController={setController} />);
+
+        await waitFor(() => expect(controller?.workerAuthorized).toBe(true));
+        act(() => {
+            void controller!.loadRepositories();
+        });
+        await waitFor(() => expect(repositoryProviders).toEqual(["github"]));
+
+        try {
+            await act(async () => {
+                await controller!.launchTarget(repositoryTarget("azdo", repositoryResult("azdo").repositories[0]!));
+            });
+
+            expect(repositoryListCancellations.count).toBe(1);
+            expect(repositoryProviders).toEqual(["github"]);
+            expect(startRequests).toHaveLength(1);
+            expect(startRequests[0]?.provider).toBe("azdo");
+        } finally {
+            await act(async () => {
+                await controller?.stop();
+            });
+        }
     });
 
     it("hides shared-source prereleases until requested", async () => {
@@ -619,6 +759,64 @@ describe("useSetupController targets", () => {
         expect(startRequests[0]?.sharedRepositoryRef).toBe("v2.0.0");
         expect(startRequests[0]?.sharedRepositoryProvider).toBe("azdo");
 
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
+    it("uses the selected Azure account when starting setup", async () => {
+        const { host, repositoryRequests, startRequests } = createFakeHost({
+            workerConsentVersion: packageJson.version,
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
+        act(() => {
+            hook.result.current.setProvider("azdo");
+        });
+        await act(async () => {
+            await hook.result.current.loadRepositories();
+        });
+        await act(async () => {
+            await hook.result.current.start(repositoryTarget("azdo", repositoryResult("azdo").repositories[0]!));
+        });
+
+        expect(repositoryRequests[0]?.["preferredUsername"]).toBeUndefined();
+        expect(startRequests[0]?.preferredUsername).toBe("azdo-user");
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
+    it("uses the selected Azure account while repository listing is still pending", async () => {
+        const selectedAccount = "selected-azdo-user";
+        const { host, repositoryRequests, startRequests } = createFakeHost({
+            workerConsentVersion: packageJson.version,
+            blockRepositoryList: true,
+            signInResultAccount: selectedAccount,
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
+        act(() => {
+            hook.result.current.setProvider("azdo");
+        });
+        await act(async () => {
+            await hook.result.current.signIn(true);
+        });
+        await waitFor(() => expect(repositoryRequests).toHaveLength(1));
+
+        await act(async () => {
+            await hook.result.current.start(repositoryTarget("azdo", repositoryResult("azdo").repositories[0]!));
+        });
+
+        expect(startRequests).toHaveLength(2);
+        expect(startRequests[0]).toMatchObject({ provider: "azdo", launcherMode: "signin", switchAccount: true });
+        expect(startRequests[1]?.preferredUsername).toBe(selectedAccount);
         await act(async () => {
             await hook.result.current.stop();
         });

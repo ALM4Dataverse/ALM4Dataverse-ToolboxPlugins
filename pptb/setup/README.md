@@ -75,9 +75,10 @@ The launch screen is target-first:
 The **ALM4Dataverse version** picker selects the source ref used by setup. It defaults to the standard
 ALM4Dataverse GitHub repository. For Azure DevOps pipelines, you can select a custom GitHub source,
 which setup mirrors into the chosen Azure Repos shared repository, or use an Azure Repos repository
-in the selected project. Enable **Use a custom repo** to change the source. Prerelease versions are
-hidden until **Show prereleases** is selected. Prerequisite details appear while the selected release
-is being checked and when manual prerequisites are missing.
+in the selected project. The standard repository appears read-only; enable **Use a custom repo** to
+clear and enter a custom GitHub `owner/repository` or Azure Repos repository. Prerelease versions
+are hidden until **Show prereleases** is selected. Prerequisite details appear while the selected
+release is being checked and when manual prerequisites are missing.
 
 Saved targets are stored in this tool's ToolBox settings. They keep the provider, folder path or
 repository identity, and a favourite flag. Clicking **Start** on a saved target launches setup
@@ -90,9 +91,12 @@ Remote repository browsing needs the provider sign-in:
 - Azure DevOps uses the cached Microsoft sign-in used by setup.
 
 **Sign in** starts setup in a browser-only sign-in mode; after it finishes, the tool returns to the
-target picker and reloads the repository list. A user who cannot sign in can still enter a repository
-manually. Shared-source selection requires a setup release that accepts the `SharedRepository` and
-`SharedRepositoryRef` parameters; older releases show an unsupported-version error instead of
+target picker and reloads the repository list. Use **Switch account** beside the repository browser
+to choose another cached GitHub or Azure DevOps account before starting setup. The selected Azure
+account is used for repository browsing and carried into setup, avoiding a second account prompt.
+A user who cannot sign in can still enter a repository manually. Shared-source selection requires a
+setup release that accepts the `SharedRepository` and `SharedRepositoryRef` parameters; older
+releases show an unsupported-version error instead of
 silently ignoring the selection. The setup release that the tool runs must support the launcher
 operations described in
 [`docs/launcher-integration.md`](../../docs/launcher-integration.md). With an older release, the

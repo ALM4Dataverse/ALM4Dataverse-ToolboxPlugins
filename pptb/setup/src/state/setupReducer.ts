@@ -26,6 +26,7 @@ export interface SetupState {
     prerequisiteCheckError: string | null;
     savedTargets: SavedTarget[];
     signInAccount: string | null;
+    signInAccountProvider: Provider | null;
     operation: LaunchAction | "signin";
     tenantId: string;
     ref: string;
@@ -68,7 +69,7 @@ export type SetupAction =
     | { type: "prerequisiteCheck"; result: SetupPrerequisiteCheck }
     | { type: "prerequisiteCheckError"; message: string }
     | { type: "savedTargets"; targets: SavedTarget[] }
-    | { type: "signInFinished"; account: string | null }
+    | { type: "signInFinished"; account: string | null; provider: Provider }
     | { type: "tenantId"; tenantId: string }
     | { type: "ref"; ref: string }
     | { type: "port"; port: number | null }
@@ -109,6 +110,7 @@ export const initialState: SetupState = {
     prerequisiteCheckError: null,
     savedTargets: [],
     signInAccount: null,
+    signInAccountProvider: null,
     operation: "setup",
     tenantId: "",
     ref: "",
@@ -269,6 +271,7 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 operation: "setup",
                 isStarting: false,
                 signInAccount: action.account,
+                signInAccountProvider: action.provider,
                 setup: null,
                 wizardTarget: null,
                 handshake: null,
@@ -413,6 +416,7 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
                 repositoryListError: state.repositoryListError,
                 savedTargets: state.savedTargets,
                 signInAccount: state.signInAccount,
+                signInAccountProvider: state.signInAccountProvider,
                 tenantId: state.tenantId,
                 ref: state.ref,
             };

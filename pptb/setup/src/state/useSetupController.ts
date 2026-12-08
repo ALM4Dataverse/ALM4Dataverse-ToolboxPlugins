@@ -54,7 +54,7 @@ export interface SetupController {
     loadSharedVersions(): Promise<void>;
     loadPrerequisites(): Promise<void>;
     loadRepositories(): Promise<void>;
-    signIn(): Promise<void>;
+    signIn(switchAccount?: boolean): Promise<void>;
     start(target?: SavedTarget, action?: LaunchAction): Promise<void>;
     launchTarget(target: SavedTarget, action?: LaunchAction): Promise<void>;
     toggleFavorite(id: string): Promise<void>;
@@ -96,6 +96,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const stateRef = useRef(state);
     stateRef.current = state;
     const operationRef = useRef<LaunchAction | "signin">("setup");
+    const signInProviderRef = useRef<Provider | null>(null);
     const mountedRef = useRef(true);
     const workerRef = useRef<SetupWorker | null>(null);
     const pollRef = useRef<number | null>(null);
@@ -103,6 +104,8 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const activeWorkingDirectoryRef = useRef("");
     const repositoryLoadKeyRef = useRef<string | null>(null);
     const repositoryRequestRef = useRef(0);
+    const repositoryWorkerRef = useRef<SetupWorker | null>(null);
+    const setupStartPendingRef = useRef(false);
     const sharedReleaseRequestRef = useRef(0);
     const prerequisiteRequestRef = useRef(0);
     const sourceConfigurationRequestRef = useRef(0);
@@ -566,9 +569,17 @@ export function useSetupController(hostOverride?: Host): SetupController {
         [releaseGuard, stopPolling],
     );
 
+    const cancelRepositoryLoad = useCallback(async (): Promise<void> => {
+        repositoryRequestRef.current += 1;
+        repositoryLoadKeyRef.current = null;
+        const worker = repositoryWorkerRef.current;
+        repositoryWorkerRef.current = null;
+        await worker?.dispose();
+    }, []);
+
     const loadRepositoriesInternal = useCallback(
-        async (provider: Provider, tenantId: string): Promise<void> => {
-            if (!workerAuthorizedRef.current) {
+        async (provider: Provider, tenantId: string, preferredUsername?: string): Promise<void> => {
+            if (!workerAuthorizedRef.current || setupStartPendingRef.current) {
                 return;
             }
             const loadKey = `${provider}:${tenantId}`;
@@ -581,8 +592,22 @@ export function useSetupController(hostOverride?: Host): SetupController {
             let worker: SetupWorker | null = null;
             try {
                 const setupScriptPath = await localScriptFor(provider);
+                if (setupStartPendingRef.current || repositoryRequestRef.current !== requestId) {
+                    return;
+                }
                 worker = await createSetupWorker(host, () => undefined);
-                const result: LauncherOperationResult = await worker.listRepositories(provider, tenantId || undefined, setupScriptPath);
+                if (setupStartPendingRef.current || repositoryRequestRef.current !== requestId) {
+                    await worker.dispose();
+                    worker = null;
+                    return;
+                }
+                repositoryWorkerRef.current = worker;
+                const result: LauncherOperationResult = await worker.listRepositories(
+                    provider,
+                    tenantId || undefined,
+                    setupScriptPath,
+                    preferredUsername,
+                );
                 if (mountedRef.current && repositoryRequestRef.current === requestId) {
                     dispatch({ type: "repositoryList", result });
                 }
@@ -597,6 +622,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
             } finally {
                 if (repositoryLoadKeyRef.current === loadKey) {
                     repositoryLoadKeyRef.current = null;
+                }
+                if (repositoryWorkerRef.current === worker) {
+                    repositoryWorkerRef.current = null;
                 }
                 try {
                     await worker?.dispose();
@@ -620,7 +648,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
             dispatch({ type: "repositoryListError", message: error instanceof Error ? error.message : "The tenant is invalid." });
             return;
         }
-        await loadRepositoriesInternal(current.provider, tenantId);
+        const preferredUsername =
+            current.repositoryList?.provider === current.provider ? current.repositoryList.account ?? undefined : undefined;
+        await loadRepositoriesInternal(current.provider, tenantId, preferredUsername);
     }, [loadRepositoriesInternal]);
 
     const poll = useCallback(async (): Promise<void> => {
@@ -682,12 +712,21 @@ export function useSetupController(hostOverride?: Host): SetupController {
             }
             workerRef.current = null;
             if (result?.signedIn) {
+                const signedInProvider = signInProviderRef.current ?? stateRef.current.provider;
+                signInProviderRef.current = null;
                 if (mountedRef.current) {
-                    dispatch({ type: "signInFinished", account: result.account });
+                    dispatch({ type: "signInFinished", account: result.account, provider: signedInProvider });
                 }
-                await loadRepositoriesInternal(stateRef.current.provider, validateTenantIdQuietly(stateRef.current.tenantId));
-            } else if (mountedRef.current) {
-                dispatch({ type: "error", message: message ?? "Sign-in did not complete. Try again." });
+                await loadRepositoriesInternal(
+                    signedInProvider,
+                    validateTenantIdQuietly(stateRef.current.tenantId),
+                    result.account ?? undefined,
+                );
+            } else {
+                signInProviderRef.current = null;
+                if (mountedRef.current) {
+                    dispatch({ type: "error", message: message ?? "Sign-in did not complete. Try again." });
+                }
             }
             return;
         }
@@ -797,6 +836,13 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     draft.setupScriptPath = setupScriptPath;
                 }
                 request = buildSetupRequest(draft, action);
+                const listedAccount = current.repositoryList?.provider === provider ? current.repositoryList.account : null;
+                const selectedAccount =
+                    current.signInAccountProvider === provider ? current.signInAccount : null;
+                const preferredUsername = listedAccount || selectedAccount;
+                if (provider === "azdo" && preferredUsername) {
+                    request.preferredUsername = preferredUsername;
+                }
                 if (!setupScriptPath && checkedReleaseTag) {
                     request.releaseTag = checkedReleaseTag;
                 }
@@ -818,6 +864,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
             let worker: SetupWorker | null = null;
             try {
+                await cancelRepositoryLoad();
                 worker = await createSetupWorker(host, (progress) => {
                     if (mountedRef.current) {
                         dispatch({ type: "progress", stage: progress.stage, message: progress.message });
@@ -934,10 +981,20 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 }
             }
         },
-        [authorizeWorker, handleWorkerError, host, localScriptFor, rememberNewRepository, releaseGuard, saveUsedTarget, startPolling],
+        [
+            authorizeWorker,
+            cancelRepositoryLoad,
+            handleWorkerError,
+            host,
+            localScriptFor,
+            rememberNewRepository,
+            releaseGuard,
+            saveUsedTarget,
+            startPolling,
+        ],
     );
 
-    const signIn = useCallback(async (): Promise<void> => {
+    const signIn = useCallback(async (switchAccount = false): Promise<void> => {
         if (!host.isAvailable || !host.isDesktop) {
             dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
             return;
@@ -961,6 +1018,9 @@ export function useSetupController(hostOverride?: Host): SetupController {
             workingDirectory: "",
             launcherMode: "signin",
         };
+        if (switchAccount) {
+            request.switchAccount = true;
+        }
         if (tenantId) {
             request.tenantId = tenantId;
         }
@@ -968,6 +1028,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             request.setupScriptPath = setupScriptPath;
         }
 
+        signInProviderRef.current = provider;
         operationRef.current = "signin";
         activeWorkingDirectoryRef.current = "";
         dispatch({ type: "startRequest", operation: "signin" });
@@ -1011,6 +1072,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             dispatch({ type: "started", setup, target });
             startPolling();
         } catch (error) {
+            signInProviderRef.current = null;
             await releaseGuard();
             if (mountedRef.current) {
                 dispatch({ type: "error", message: await handleWorkerError(error) });
@@ -1021,6 +1083,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const stop = useCallback(async (): Promise<void> => {
         dispatch({ type: "stopping" });
         stopPolling();
+        signInProviderRef.current = null;
         const worker = workerRef.current;
         try {
             await worker?.stop();
@@ -1044,6 +1107,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const reset = useCallback(async (): Promise<void> => {
         stopPolling();
+        signInProviderRef.current = null;
         try {
             await workerRef.current?.dispose();
         } catch {
@@ -1105,15 +1169,20 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const launchTarget = useCallback(
         async (target: SavedTarget, action: LaunchAction = "setup"): Promise<void> => {
-            dispatch({ type: "provider", provider: target.provider });
-            dispatch({ type: "targetKind", targetKind: target.kind });
-            if (target.kind === "repository" && target.repository) {
-                dispatch({ type: "repositorySelection", repository: target.repository });
+            setupStartPendingRef.current = true;
+            try {
+                dispatch({ type: "provider", provider: target.provider });
+                dispatch({ type: "targetKind", targetKind: target.kind });
+                if (target.kind === "repository" && target.repository) {
+                    dispatch({ type: "repositorySelection", repository: target.repository });
+                }
+                if (target.workingDirectory) {
+                    dispatch({ type: "workingDirectory", workingDirectory: target.workingDirectory });
+                }
+                await start(target, action);
+            } finally {
+                setupStartPendingRef.current = false;
             }
-            if (target.workingDirectory) {
-                dispatch({ type: "workingDirectory", workingDirectory: target.workingDirectory });
-            }
-            await start(target, action);
         },
         [start],
     );

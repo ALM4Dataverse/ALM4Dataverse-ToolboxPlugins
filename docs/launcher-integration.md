@@ -368,12 +368,20 @@ Two setup entrypoints are used to support repository selection:
 ```text
 -LauncherMode ListRepositories -LauncherResultPath <file>  # no prompts; cached sign-in only
 -LauncherMode SignIn            -LauncherResultPath <file>  # browser sign-in; then exits
+-LauncherMode SignIn -SwitchAccount -LauncherResultPath <file>     # GitHub account chooser
 ```
 
 `ListRepositories` returns `signedIn`, the account and a repository catalog. GitHub entries contain
 `owner/repository`; Azure DevOps entries contain the organization, project and repository. The
 result file is separate from the browser handshake and never contains access tokens. The worker
-exposes it through `repositories/list`.
+exposes it through `repositories/list`. Azure DevOps repository listing accepts an optional
+`PreferredUsername` so PPBT can keep the selected cached identity instead of falling back to the
+first account in the MSAL cache. The full Azure DevOps setup launch carries that identity through
+the `PreferredUsername` parameter and skips a second account prompt.
+
+PPBT's **Switch account** action starts `SignIn` before the full setup launch. Azure DevOps presents
+its cached-account chooser; GitHub uses `-SwitchAccount` to offer cached GitHub CLI accounts or
+sign in with another account. GitHub selection updates the active GitHub CLI account.
 
 For a full run, remote targets pass:
 
