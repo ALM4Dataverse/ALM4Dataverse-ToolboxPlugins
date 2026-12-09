@@ -177,33 +177,17 @@ button:disabled {
     gap: 10px;
 }
 
-.brand-logo {
+.brand-icon {
     display: block;
-    width: auto;
-    height: 40px;
+    width: 30px;
+    height: 30px;
     border-radius: 6px;
 }
 
-:root[data-theme="dark"] .brand-logo {
-    height: 40px;
-    padding: 1px 6px;
-    background: #fff;
-}
-
 .brand-text {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.brand-text strong {
+    font-weight: 600;
     font-size: 15px;
     letter-spacing: -0.01em;
-}
-
-.brand-text span {
-    font-size: 12px;
-    color: var(--muted);
 }
 
 .header-actions {
@@ -2080,7 +2064,4 @@ button:disabled {
         justify-self: start;
     }
 
-    .brand-text span {
-        display: none;
-    }
 }

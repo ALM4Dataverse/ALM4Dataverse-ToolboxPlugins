@@ -139,21 +139,35 @@ version already exists with different contents. GitHub release artifacts are upl
 Screenshots are required product documentation, not optional release artwork. **After every change
 to the tool, inspect and refresh the screenshots in the same change** so they continue to show the
 current UI and behavior, even when the change appears non-visual. Do not merge or release a tool
-change with stale screenshots.
+change with stale screenshots. Do not use a loading, error or incomplete wizard screen as the
+embedded-wizard screenshot.
 
-Keep these files current and referenced from both the root and tool READMEs:
+Keep these files current and referenced from the READMEs:
 
+- `docs/images/worker-permission.png` — the permission notice shown before the native worker starts.
 - `docs/images/setup-launcher.png` — the new-project screen with both **Start setup** and
-  **Open dashboard** actions visible.
+  **Open dashboard** actions visible, with no account or repository data.
+- `docs/images/setup-wizard-in-ppbt.png` — the embedded setup wizard after it has loaded.
 - `docs/images/saved-target-actions.png` — a saved project showing both **Setup** and **Dashboard**.
 - `docs/images/project-dashboard-preview.png` — the upstream ALM4Dataverse demo dashboard preview.
+- `docs/images/setup-preview-github.png` and `docs/images/setup-preview-azure-devops.png` — complete
+  reviewed action plans for both providers.
+- `docs/images/setup-apply-github.png` and `docs/images/setup-apply-azure-devops.png` — Apply
+  confirmations that repeat the plans and show the recovery warnings.
+- `docs/images/setup-results-github.png`, `docs/images/setup-results-azure-devops.png` and
+  `docs/images/setup-results-stopped.png` — successful and stopped outcomes, including work already
+  completed before Preview.
+- `docs/images/setup-backup-confirmation.png` — the optional backup prompt for shared workflow
+  repository history rewrites.
 
 Capture the launcher images from the running Power Platform ToolBox tool or its local development
 host (`npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup`). Use representative
-demo targets, hide personal information and secrets, and make sure the relevant actions are
-readable. Refresh the upstream dashboard preview from the current ALM4Dataverse documentation when
-its UI changes. After updating the images, check their README links and descriptions in the rendered
-Markdown.
+fictional targets, hide personal information and secrets, and make sure the relevant actions are
+readable. Both providers' Preview and Apply screenshots must show the complete plans, including
+variable groups, environment variables, secrets, Entra identities, Dataverse application users and
+roles, and repository files. Refresh the upstream dashboard preview from the current ALM4Dataverse
+documentation when its UI changes. After updating the images, check their README links and
+descriptions in the rendered Markdown.
 
 ## Marketplace submission
 
@@ -172,9 +186,12 @@ are the source of truth. Before submitting a new package version:
 1. Run `npm run check`, `npm run validate`, and `npm audit --audit-level=high` from the repository
    root. `verify-package` also enforces the PPTB build shape: no ES module script, no `crossorigin`,
    and the entry bundle inside the document body.
-2. Confirm `README.md` includes a real screenshot, install and usage instructions, a
-   `## What this tool changes` section, the exact CSP exception rationale, and the AI assistance
-   disclosure.
+2. Confirm the marketplace `README.md` is user-focused and includes screenshots, install and usage
+   instructions, a `## What this tool changes` section, the exact CSP exception rationale, and the
+   AI assistance disclosure. It must repeat the Preview gate, target/scope invalidation,
+   point-of-action changes, Apply details, partial-change and rollback warnings, and backup scope.
+   Put maintainer instructions in `docs/development.md` and link to them at the bottom of the
+   README.
 3. Confirm `package.json` has a descriptive `displayName`, a tool-oriented icon, a complete
    `contributors` list with a reachable maintainer, `configurations.repository` and
    `configurations.readmeUrl`, an approved license, and `features.minAPI` matching the APIs and

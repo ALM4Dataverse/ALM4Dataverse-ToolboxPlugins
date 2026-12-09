@@ -342,6 +342,7 @@ describe("useSetupController targets", () => {
         const { host, settings, workerConnections } = createFakeHost();
         render(<PermissionHarness host={host} />);
 
+        expect(await screen.findByRole("heading", { name: "Your permission is needed to continue" })).toBeVisible();
         const continueButton = await screen.findByRole("button", { name: "Continue" });
         await waitFor(() => expect(continueButton).toBeEnabled());
         expect(screen.getByText(/downloads the required setup tools to temporary ToolBox files/i)).toBeInTheDocument();
@@ -359,7 +360,7 @@ describe("useSetupController targets", () => {
         render(<PermissionHarness host={host} />);
 
         await screen.findByTestId("worker-authorized");
-        expect(screen.queryByRole("heading", { name: "Welcome to ALM4Dataverse" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Your permission is needed to continue" })).not.toBeInTheDocument();
     });
 
     it("keeps the initial startup screen active until the first worker checks finish", async () => {

@@ -43,6 +43,28 @@ the selected setup release. The worker passes the checked release tag to `setup/
 report and wizard use the same release. Older setup releases that do not support this operation
 show an explicit reporting error, but do not prevent setup from starting.
 
+## Minimum supported release and review behavior
+
+The worker enforces a minimum ALM4Dataverse setup version of **1.34.0** for both GitHub Actions
+and Azure DevOps. The launcher is not pinned to one release; it must not start a release below
+that safety minimum.
+
+The embedded wizard must require a successful Preview before applying deferred changes. A change
+to the repository or project, tenant, environments or setup scope invalidates the preview and
+requires the user to review again. The Apply confirmation must repeat the reviewed action plan and
+identify the repository or project, tenant, affected Dataverse environments and number of actions.
+Secret values must remain hidden.
+
+Not every operation is deferred to Apply. Operations performed while the user is choosing setup
+options require their own point-of-action confirmation and must appear in the final results as
+already completed. Results must also distinguish completed actions, failures, actions not run and
+outcomes that could not be confirmed, including when setup is stopped.
+
+An optional backup is appropriate only before a rewrite or reset of history in the shared
+ALM4Dataverse workflow repository. The Apply confirmation must warn that setup can leave partial
+changes if it fails or is stopped and that users are responsible for checking backups and arranging
+rollback.
+
 ## Upstream changes
 
 All paths are in the ALM4Dataverse repository.

@@ -3,6 +3,7 @@ import type { WizardState } from "../api/wizardBridge";
 import { createWizardBridge } from "../api/wizardBridge";
 import type { WizardBridge } from "../api/wizardBridge";
 import { AlertIcon, AzureDevOpsIcon, GitHubIcon, InfoIcon, MoonIcon, RefreshIcon, SunIcon } from "../components/Icons";
+import { ProductBrand } from "../components/ProductBrand";
 import type { SetupController } from "../state/useSetupController";
 
 const SETUP_DOCS = "https://github.com/ALM4Dataverse/ALM4Dataverse/blob/main/docs/setup/automated-setup.md";
@@ -93,12 +94,7 @@ export function SetupView({ controller }: SetupViewProps) {
         <section className="view setup-view" aria-label={`ALM4Dataverse ${dashboard ? "dashboard" : "setup wizard"}`}>
             <div className="wizard-shell">
                 <header className="app-header setup-header">
-                    <div className="brand">
-                        <img className="brand-logo" src="./logo.png" alt="ALM4Dataverse" />
-                        <span className="brand-text">
-                            <span>{signin ? "Connect" : dashboard ? "Dashboard" : "Setup"}</span>
-                        </span>
-                    </div>
+                    <ProductBrand />
 
                     <div className="setup-header-meta">
                         {repository ? (

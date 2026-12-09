@@ -1,274 +1,182 @@
-# ALM4Dataverse Setup and Dashboard
+# ALM Setup and Dashboard
 
-Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) or open its project
-dashboard without leaving Power Platform ToolBox.
+Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) projects and open their
+project dashboard without leaving Power Platform ToolBox.
 
-ALM4Dataverse is a source-controlled application lifecycle framework for Microsoft Dataverse,
-GitHub Actions and Azure DevOps. Its setup script normally opens a local browser wizard. This tool
-hosts that script in a small .NET worker with the bundled PowerShell SDK, embeds the real wizard in a
-ToolBox tab, then keeps the result and the first-export checklist in one place.
+The tool runs ALM4Dataverse's setup wizard in a ToolBox tab. It does not replace the wizard or
+silently apply its planned changes.
 
 > **Host:** Power Platform ToolBox Desktop. The VS Code extension cannot start the native setup
 > worker or embed the loopback wizard.
 
-![Power Platform ToolBox launcher with new repository selected and dashboard disabled until a target exists](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
+![Permission notice shown before the native setup worker starts](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/worker-permission.png)
 
-![Saved project actions for setup and the dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)
-
-![Upstream ALM4Dataverse project dashboard preview](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/project-dashboard-preview.png)
+![ALM Setup and Dashboard main page with a new repository target selected](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)
 
 ## Install
 
-Install **ALM4Dataverse Setup and Dashboard** from the Power Platform ToolBox marketplace. If the marketplace
-listing is not visible yet, install the published package from **Debug > Install from npm** using
-`@alm4dataverse/powerplatformtoolbox-setup`.
+Install **ALM Setup and Dashboard** (published by ALM4Dataverse) from the Power Platform ToolBox
+marketplace. If the marketplace listing is not available yet, install
+`@alm4dataverse/powerplatformtoolbox-setup` from **Debug > Install from npm**.
 
-Before connecting to the setup worker, the tool explains why permission is needed and waits
-for you to continue. Continuing starts downloading the required tools to temporary ToolBox files;
-ToolBox then shows its native-worker consent prompt. After consent, the tool checks your sign-in,
-workspace and setup requirements before showing the main screen. These checks do not start an
-ALM4Dataverse setup run. Successful consent is remembered for this plugin version; an update shows
-the welcome again. No Dataverse connection is required in ToolBox.
+Before connecting to the setup worker, the tool explains why permission is needed and waits for you
+to continue. Continuing downloads the required tools to temporary ToolBox files; ToolBox then shows
+its native-worker consent prompt. After consent, the tool checks your sign-in, workspace and setup
+requirements. These checks do not start a setup run. No Dataverse connection is required in
+ToolBox.
 
-## What it does
+## What setup does
 
-1. Defaults the shared-source repository and ref from a local folder's `alm-config.psd1`, or to
-   the ALM4Dataverse repository on the `stable` ref for a fresh target.
-2. Downloads `setup-github.ps1` or `setup-azdo.ps1` into a working folder and verifies the digest
-   before running it.
-3. Hosts the setup script in-process with the bundled PowerShell SDK and `-NoBrowser`, optionally
-   passing your tenant, shared ref, loopback port and an existing remote repository.
-4. Captures the local wizard URL and embeds the wizard in the tool.
-5. Bridges external links, clipboard actions, state, completion and theme between the wizard and
-   ToolBox.
-6. Shows the outcome, the repository and the next steps: variables/secrets, approvers, EXPORT,
-   BUILD and the first TEST deployment.
-7. Remembers local folders and remote repositories you use, with their provider. Favourite them and
-   launch them again in one click.
+Setup uses the ALM4Dataverse project: it downloads and verifies the provider-specific setup script,
+then embeds that release's wizard in ToolBox. The setup version selector accepts stable releases
+from **1.34.0 or later**; the tool is not pinned to one release.
 
-The embedded wizard is the real ALM4Dataverse wizard from the release you are running. The tool
-does not reimplement or reinterpret setup.
-
-## Project dashboard (preview)
-
-Choose **Dashboard** beside a saved target or **Open dashboard** when an existing folder or
-repository is selected. For a selected remote repository, the dashboard opens that repository;
-with a local folder, it prompts you to select an existing repository. New-repository setup must
-finish before its target can be opened in the dashboard. The upstream dashboard uses the configured
-branches and environments to show commits, deployments, running jobs and pending approvals. It can
-dispatch confirmed EXPORT/IMPORT runs and approve pending deployments. Keep the ToolBox open while
-the dashboard runs. The dashboard is a preview feature provided by the latest ALM4Dataverse setup
-release.
-
-## Saved targets and remote repositories
-
-The launch screen is target-first:
+Choose a target:
 
 - **Existing folder** starts setup in a folder you choose. Use an empty folder for a new application
-  or a clone of an existing application repository. If the folder contains `alm-config.psd1`, its
-  shared source repository and ref are selected by default.
-- **Existing repository** targets a GitHub or Azure DevOps repository that already exists. Setup
-  clones it into its own temporary working tree, so no local checkout is required.
-- **New repository** starts setup in a managed temporary workspace and skips the setup wizard's
-  new/existing choice. The wizard still asks for the destination details needed to create a GitHub
-  or Azure DevOps repository. This requires permission to create repositories. If you do not have
-  permission, ask someone to create the repository first and then choose **Existing repository**.
+  or a clone of an existing application repository.
+- **Existing repository** clones an existing GitHub or Azure DevOps repository into a managed
+  temporary workspace.
+- **New repository** starts setup in a managed temporary workspace and lets the wizard create the
+  destination repository. This requires permission to create repositories.
 
-The **ALM4Dataverse version** picker selects the source ref used by setup. It defaults to the standard
-ALM4Dataverse GitHub repository. For Azure DevOps pipelines, you can select a custom GitHub source,
-which setup mirrors into the chosen Azure Repos shared repository, or use an Azure Repos repository
-in the selected project. The standard repository appears read-only; enable **Use a custom repo** to
-clear and enter a custom GitHub `owner/repository` or Azure Repos repository. Prerelease versions
-are hidden until **Show prereleases** is selected. Prerequisite details appear while the selected
-release is being checked and when manual prerequisites are missing.
+The shared ALM4Dataverse source defaults to its standard GitHub repository and the `stable` ref.
+Azure DevOps setups can instead use a custom GitHub source or an Azure Repos repository in the
+selected project. Saved targets keep their provider and target details for reuse.
 
-Saved targets are stored in this tool's ToolBox settings. They keep the provider, folder path or
-repository identity, and a favourite flag. Clicking **Start** on a saved target launches setup
-immediately with those options. A new repository is saved as soon as setup reports its identity, so
-it remains available for reuse even if later setup steps fail.
+![A saved setup with actions to start setup or open its dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)
 
-Remote repository browsing needs the provider sign-in:
+## Review every change
 
-- GitHub uses the GitHub CLI login and requests the `workflow` scope during sign-in.
-- Azure DevOps uses the cached Microsoft sign-in used by setup.
+Setup can create or update repositories, branches, workflows, pipelines, variable groups,
+environment variables and secrets. It can also configure Entra app registrations and identities,
+create Dataverse application users, grant the System Administrator role, commit files and open pull
+requests.
 
-**Sign in** starts setup in a browser-only sign-in mode; after it finishes, the tool returns to the
-target picker and reloads the repository list. Use **Switch account** beside the repository browser
-to choose another cached GitHub or Azure DevOps account before starting setup. The selected Azure
-account is used for repository browsing and carried into setup, avoiding a second account prompt.
-A user who cannot sign in can still enter a repository manually. Shared-source selection requires a
-setup release that accepts the `SharedRepository` and `SharedRepositoryRef` parameters; older
-releases show an unsupported-version error instead of
-silently ignoring the selection. The setup release that the tool runs must support the launcher
-operations described in
-[`docs/launcher-integration.md`](../../docs/launcher-integration.md). With an older release, the
-repository browser reports that the setup version does not support launcher operations; local
-folder targets continue to work.
+**Preview is required before setup can apply its deferred changes.** Preview lists the actions that
+remain to be made, with the target and relevant values where they are safe to show. Secret values
+are hidden. Changing the repository or project, tenant, environments or setup scope invalidates the
+preview and requires a new review.
+
+The Apply confirmation repeats the same action hierarchy and names the repository or project,
+tenant, affected Dataverse environments and number of actions. Review that list and the recovery
+warnings before choosing **Yes, apply changes**.
+
+Some setup operations happen earlier, after their own point-of-action confirmation and before
+Preview. For example, setup may create a new repository or Entra app registration while collecting
+the setup choices. These completed actions are reported in the results; they are not deferred
+Preview actions.
+
+An optional backup branch is offered only when setup will rewrite or reset history in the shared
+ALM4Dataverse workflow repository. It does not back up the application repository or provider
+resources.
+
+Setup can leave partial changes if it fails or is stopped. ALM4Dataverse does not automatically
+roll back completed work. You are responsible for being able to roll back changes if needed; check
+your backups before proceeding. The results show actions completed during setup, completed actions,
+failures, actions not run and outcomes that could not be confirmed. Inspect the target before
+retrying.
+
+The dashboard can dispatch confirmed EXPORT/IMPORT runs and approve pending deployments. Stopping
+the dashboard does not cancel operations already dispatched to the provider.
+
+## Safety screenshots
+
+These screenshots use fictional example data. The embedded wizard supports both GitHub Actions and
+Azure DevOps.
+
+### GitHub Actions
+
+![GitHub Actions preview listing planned repository, environment, variable, identity, Dataverse and file changes](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-preview-github.png)
+
+![GitHub Actions Apply confirmation repeating the reviewed actions and recovery warnings](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-apply-github.png)
+
+![GitHub Actions setup results showing completed and previously completed actions](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-results-github.png)
+
+### Azure DevOps
+
+![Azure DevOps preview listing planned repository, pipeline, variable group, identity, Dataverse and file changes](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-preview-azure-devops.png)
+
+![Azure DevOps Apply confirmation repeating the reviewed actions and recovery warnings](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-apply-azure-devops.png)
+
+![Azure DevOps setup results showing completed and previously completed actions](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-results-azure-devops.png)
+
+### Recovery and backups
+
+![Optional backup branch confirmation shown only before rewriting shared workflow repository history](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-backup-confirmation.png)
+
+![Stopped setup results showing completed, not-run and unconfirmed actions](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-results-stopped.png)
+
+## Project dashboard
+
+Choose **Dashboard** beside a saved target or **Open dashboard** when an existing folder or
+repository is selected. For a selected remote repository, the dashboard opens that repository; with
+a local folder, it prompts you to select an existing repository. The dashboard shows commits,
+deployments, running jobs and pending approvals for the configured branches and environments.
+
+![ALM4Dataverse project dashboard preview](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/project-dashboard-preview.png)
 
 ## Requirements
 
-- Power Platform ToolBox **Desktop 1.2.8 or later** (Windows or Linux; macOS is not supported).
-- **.NET 10 runtime** or later. ToolBox looks for it in the standard install locations.
-- No Dataverse connection is required to launch the tool; setup runs independently.
-- **Command-line tools:** The selected setup release checks the tools it needs (such as Git or a
-  provider CLI) before launch and shows which are present or missing. This check is informational:
-  Start remains available, and the selected setup release remains responsible for enforcing or
-  installing requirements. Requirements and automatic installation behavior can vary by version
-  and provider. The checked release is pinned for the subsequent setup launch.
-- Setup downloads its PowerShell modules automatically on first run.
-- The worker bundles the PowerShell SDK. A separate PowerShell 7 installation is **not** required.
+- Power Platform ToolBox **Desktop 1.2.8 or later** on Windows or Linux. macOS is not supported.
+- **.NET 10 runtime** or later.
 - Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
-- Permissions to configure the target repository or project, Entra app registrations and
-  environments.
+- Permission to configure the target repository or project, Entra app registrations and
+  Dataverse environments.
 - A development Dataverse environment and, ideally, a first non-production deployment environment.
 
-## What this tool changes
-
-The tool itself:
-
-- Does not read Dataverse. The tool starts setup and embeds its wizard; all environment work happens
-  inside the wizard.
-- Writes the verified setup script, `.alm4dataverse/setup-worker.log` and launcher state inside the
-  working folder. For a remote repository target, the tool creates a per-target workspace under the
-  current user's local application data instead of writing into a checkout. Do not commit the setup
-  script, the `.alm4dataverse` folder or its handshake to source control.
-- Sends no telemetry and no environment data to the publisher.
-
-The embedded setup wizard can make real changes when you apply them:
-
-- create or configure GitHub/Azure DevOps repositories, branches, workflows or pipelines;
-- create Entra application registrations, federated credentials or client secrets;
-- create provider environments, variable groups, secrets and deployment checks;
-- commit generated files and open pull requests;
-- add an application user to Dataverse and assign the System Administrator role;
-- change `alm-config.psd1`, connections, environment values, process ownership and other settings.
-
-Nothing is applied silently. Review the wizard's preview and confirmations. ALM4Dataverse does not
-roll back a partially applied run; if setup fails or you stop it, inspect what was created before
-retrying.
-
-The dashboard can dispatch provider workflows or pipelines and approve pending deployments after
-confirmation. Stopping the dashboard does not cancel operations already dispatched to the provider.
+Setup checks for the command-line tools it needs and reports what is present or missing. Requirements
+and automatic installation behavior can vary by setup release and provider.
 
 ## Security and privacy
 
-- **Verified script.** The worker downloads the release asset and compares its SHA-256 with the
-  digest published by the GitHub API. A mismatch aborts before setup runs.
-- **Native worker consent.** The setup worker is native code and runs as you. The tool explains
-  the permission before connecting; ToolBox asks for consent, which is remembered for this plugin
-  version after a successful connection. An updated plugin asks you to review the permission again.
-  The worker runs only the pinned setup script with validated arguments; it does not expose a
-  general command runner.
-- **Loopback only.** The wizard is served on `http://127.0.0.1:<port>` with a short-lived token. The
-  tool's only content-security-policy exception is `frame-src http://127.0.0.1:*`, required because
-  setup chooses a free port. No remote origin is framed.
-- **Network access.** The .NET worker calls `api.github.com` to resolve the release and `github.com`
-  release assets to download the setup script. ToolBox uses `nuget.org` to install the declared
-  worker. The embedded setup then uses the provider, Microsoft sign-in and Dataverse endpoints you
-  configure inside the wizard. Those native-worker calls are not browser fetches, so they are not
-  CSP exceptions; the only browser exception remains loopback framing.
-- **No secret storage.** The tool never stores the loopback token or setup secrets. The worker log
-  redacts `token=...` values.
-- **No telemetry.** Environment details, solution names and user names stay in the tool.
+- **Verified setup script:** the worker checks the downloaded release asset against the SHA-256
+  digest published by GitHub. A mismatch stops setup before it runs.
+- **Native worker consent:** the worker runs as you. ToolBox asks for permission before it starts;
+  the tool runs the validated setup script, not a general command runner.
+- **Loopback wizard:** the embedded wizard is served from `127.0.0.1` with a short-lived token. No
+  remote page is embedded.
+- **Secret values:** the preview and confirmation identify secret changes without displaying their
+  values. The tool does not store setup secrets or the loopback token.
+- **No telemetry:** the tool sends no telemetry. Environment details and user names are not sent to
+  the publisher.
+- **Dataverse access:** the ToolBox launcher itself does not read Dataverse. The setup wizard uses
+  the provider, Microsoft sign-in and Dataverse endpoints you configure.
 
-## First use and troubleshooting
+The tool writes the verified setup script and a redacted worker log in its working folder. For a
+remote repository target, the tool uses a managed local workspace instead of writing to a checkout.
+Do not commit the `.alm4dataverse` working state to source control.
+
+## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| Worker package not found | `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` must be published on nuget.org at the version in `pptb.config.json` |
-| .NET runtime missing | Install the .NET 10 runtime or later in a standard location |
-| Setup cannot reach GitHub | Check proxy and firewall access to `api.github.com` and `github.com` |
-| Wizard links do nothing | The installed setup release predates the launcher bridge; use a setup release that includes it |
-| Repository list says launcher operations are unsupported | The resolved setup release predates remote targets and launcher operations; publish/use a newer ALM4Dataverse release or use a local folder target |
-| Sign-in closes without an account | Complete the browser sign-in before closing the tab; GitHub sign-in also needs the `workflow` scope |
-| Setup stopped partway | Inspect the repository and provider resources before retrying; changes are not rolled back |
-
-The tool writes a redacted setup log to `<working folder>/.alm4dataverse/setup-worker.log`.
-For a remote repository target, `<working folder>` is the tool-managed workspace under the current
-user's local application data. Do not run two setups against the same folder or repository at the
-same time.
+| Worker package not found | Update to a published tool version whose worker is available from NuGet. |
+| .NET runtime missing | Install the .NET 10 runtime or later. |
+| Setup cannot reach GitHub | Check proxy and firewall access to `api.github.com` and `github.com`. |
+| Repository list is unavailable | Sign in to the selected provider or enter the repository details manually. |
+| Setup stopped partway | Inspect the action results and target resources before retrying; completed changes are not rolled back. |
+| Wizard links do nothing | Update the tool and use an ALM4Dataverse release that supports the embedded launcher. |
 
 ## Support
 
 Report bugs and feature requests in the
 [tool repository issues](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/issues).
-Security reports should follow the [security policy](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/SECURITY.md).
+Security reports should follow the
+[security policy](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/SECURITY.md).
 
-## Development
+## AI assistance
 
-```bash
-# From the repository root
-npm install
-npm run check
-```
-
-The changelog is at [CHANGELOG.md](./CHANGELOG.md). Release steps, required npm and NuGet secrets,
-and marketplace submission are documented in [Releasing](../../docs/releasing.md).
-
-The .NET worker:
-
-```bash
-dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
-npm run --workspace @alm4dataverse/powerplatformtoolbox-setup pack:worker
-```
-
-To run the UI without ToolBox Desktop, use the development host. It starts the real .NET worker,
-which resolves, downloads and verifies the latest ALM4Dataverse release:
-
-```bash
-# Build the worker once
-dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
-
-# From this folder
-npm run dev:mock
-```
-
-The development host opens at `http://127.0.0.1:5173`. It injects a minimal ToolBox API, runs the
-worker over a local bridge, and defaults the working folder to `.alm4dataverse-dev` at the repository
-root. By default it uses the latest ALM4Dataverse release. Set `ALM4D_LOCAL_SETUP_DIRECTORY` to a
-local ALM4Dataverse checkout to use its `setup-github.ps1` and `setup-azdo.ps1` instead. Override
-the other defaults with `ALM4D_WORKING_DIR` or `ALM4D_WORKER_DLL`. Local setup sources are disabled
-unless the worker is started with `ALM4D_ALLOW_LOCAL_SETUP=1`, which the development host sets for
-you. This host is for development only; it does not test ToolBox permissions, consent or packaging.
-
-Packaged ToolBox builds only install workers from nuget.org. To use the local worker package while
-developing, run a ToolBox developer build from source with `PPTB_DEVELOPER_BUILD=1` and
-`PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the feed. Power Platform ToolBox must be a developer build
-for that feed to be accepted. The worker restores `PATH`/`HOME` before hosting setup because
-ToolBox deliberately passes a small, fixed environment to native workers. On Windows, it combines
-the Machine and User `PATH` registry values; the process-specific `PATH` is not used because of
-ToolBox's worker-environment limitation. On Linux, it reads `PATH` from the direct parent process
-through `/proc/<pid>/environ`. If Setup cannot read the configured source, it reports the problem
-instead of querying a login shell or guessing standard tool locations. Linux exposes the parent's
-initial environment, so process-time changes made after ToolBox starts may not be reflected.
-
-To test in ToolBox Desktop:
-
-1. Enable **Settings > Show Debug Menu**.
-2. Build the tool (`npm run build --workspace @alm4dataverse/powerplatformtoolbox-setup`).
-3. Use **Debug > Load Local Tool** and select `pptb/setup`.
-4. Publish the worker to nuget.org, or use a ToolBox developer build with
-   `PPTB_DOTNET_LOCAL_NUGET_FEED` pointing at the `local-nuget-feed` folder produced by
-   `pack:worker`.
-
-## Architecture
-
-- `src/` — React UI, handshake validation, worker client, wizard bridge and Dataverse reference.
-- `worker/Alm4Dataverse.SetupWorker/` — .NET worker that resolves, verifies and hosts the setup
-  script with the PowerShell SDK.
-- [`contracts/`](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/contracts) — handshake and web-message schemas.
-- [`docs/launcher-integration.md`](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/docs/launcher-integration.md) — the upstream setup changes this tool expects.
-
-## AI Assistance
-
-Parts of this tool were generated with GitHub Copilot and reviewed, tested, and maintained by the
+Parts of this tool were generated with GitHub Copilot and reviewed, tested and maintained by the
 contributors listed in `package.json`.
 
-## Credits
+## Credits and license
 
 The setup wizard, script and documentation are part of
 [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse), used under the MIT License.
+This tool is also licensed under the MIT License.
 
-## License
+## Development and maintenance
 
-MIT.
+Maintainer and contributor instructions are in
+[Development and maintenance](../../docs/development.md).

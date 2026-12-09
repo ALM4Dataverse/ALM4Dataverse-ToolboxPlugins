@@ -1,97 +1,56 @@
-# ALM4Dataverse ToolBox plugins
+# ALM Setup and Dashboard
 
-Official tools that bring [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) into
-[Power Platform ToolBox](https://www.powerplatformtoolbox.com/). A future XrmToolBox companion can
-live in the same repository.
+Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) projects and open their
+project dashboard inside [Power Platform ToolBox](https://www.powerplatformtoolbox.com/).
 
-## Tools
+Install **ALM Setup and Dashboard**, published by ALM4Dataverse, from the ToolBox marketplace. For
+installation details, requirements and troubleshooting, see the
+[user guide](./pptb/setup/README.md).
 
-| Tool | Host | Status | Purpose |
-| --- | --- | --- | --- |
-| [ALM4Dataverse Setup and Dashboard](./pptb/setup/README.md) | Power Platform ToolBox Desktop | 1.0.1 | Set up ALM4Dataverse or open its project dashboard inside ToolBox |
+## Review changes before applying
 
-![Power Platform ToolBox launcher with new repository selected and dashboard disabled until a target exists](./docs/images/setup-launcher.png)
+The embedded setup wizard lists the pending changes in **Preview**. It requires a successful
+preview before applying and invalidates that review if the target or setup scope changes. The
+confirmation repeats the repository or project, tenant, affected Dataverse environments and planned
+actions. Secret values are never displayed.
 
-![ALM4Dataverse project dashboard preview](./docs/images/project-dashboard-preview.png)
+Some choices make changes earlier, after their own confirmation and before Preview. The result view
+identifies work completed during setup as well as work that completed, failed, was not run or could
+not be confirmed. A failed or stopped setup can leave completed changes in place; you are
+responsible for checking backups and arranging any rollback.
 
-## Repository layout
+An optional backup branch is offered only when setup will rewrite or reset history in the shared
+ALM4Dataverse workflow repository. It does not back up the application repository or provider
+resources.
 
-```
-contracts/                 Launcher handshake and web-message schemas (shared by launchers)
-docs/                      Integration and implementation guides
-pptb/setup/                The Power Platform ToolBox tool and its .NET setup worker
-xrmtoolbox/                Planned XrmToolBox companion
-```
+## Screenshots
 
-## The launcher contract
+![Permission notice shown before the native setup worker starts](./docs/images/worker-permission.png)
 
-The tool does not reimplement the setup wizard. It starts the released ALM4Dataverse setup script
-and embeds the wizard that setup hosts on the loopback interface. Two small contracts make that
-safe and seamless:
+![ALM Setup and Dashboard main page with a new repository target selected](./docs/images/setup-launcher.png)
 
-- [`contracts/setup-host.schema.json`](./contracts/setup-host.schema.json) — a handshake file that
-  setup writes into the working folder, so a launcher can attach without copying a tokenized URL.
-- [`contracts/web-message.schema.json`](./contracts/web-message.schema.json) — `postMessage` messages
-  for external links, state, completion, heartbeats and theme.
+![The ALM4Dataverse setup wizard embedded under the ALM Setup and Dashboard header](./docs/images/setup-wizard-in-ppbt.png)
 
-See [Launcher integration](./docs/launcher-integration.md) for the upstream changes, acceptance
-criteria and reference snippets.
+![GitHub setup preview showing the reviewed changes](./docs/images/setup-preview-github.png)
 
-## Build and test
+![Azure DevOps setup preview showing the reviewed changes](./docs/images/setup-preview-azure-devops.png)
 
-Requirements: Node.js 22 or later, npm 11 or later, and the .NET 10 SDK for the worker.
+![The GitHub confirmation repeats the reviewed actions and recovery warnings](./docs/images/setup-apply-github.png)
 
-```bash
-npm install
-npm run check
-```
+![The Azure DevOps confirmation repeats the reviewed actions and recovery warnings](./docs/images/setup-apply-azure-devops.png)
 
-`npm run check` type-checks, tests, builds and verifies the package, then runs the Power Platform
-ToolBox validator in offline mode. CI also runs `npm audit --audit-level=high`.
+![Setup results distinguish completed, pending and unconfirmed actions](./docs/images/setup-results-stopped.png)
 
-The worker:
+## Support and license
 
-```bash
-dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
-npm run --workspace @alm4dataverse/powerplatformtoolbox-setup pack:worker
-```
+Report bugs and feature requests in the
+[tool repository issues](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/issues).
+Security reports should follow the
+[security policy](https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/SECURITY.md).
 
-## Release
+This repository is licensed under the MIT License. See [LICENSE](./LICENSE).
 
-The versioned tool is published to npm and its native worker to nuget.org. Tag pushes run the
-release workflow, which validates matching versions, publishes the worker first, waits for NuGet to
-index it, then publishes the tool with provenance and attaches both artifacts to the GitHub release.
+## Development and maintenance
 
-See [Releasing](./docs/releasing.md) for the required npm/NuGet tokens, versioning commands and
-marketplace submission steps. Changes are recorded in the
-[tool changelog](./pptb/setup/CHANGELOG.md).
-
-The tool resolves and verifies the latest ALM4Dataverse release at runtime. To run the tool UI
-without installing ToolBox Desktop:
-
-```bash
-npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup
-```
-
-The development host runs the real worker, which downloads and verifies the latest release's
-`setup-github.ps1` or `setup-azdo.ps1`, and serves the tool at `http://127.0.0.1:5173`. Set
-`ALM4D_LOCAL_SETUP_DIRECTORY` to a checked-out ALM4Dataverse repository to test local setup changes
-instead. The development host is not a substitute for testing ToolBox Desktop consent, packaging or
-permissions. See the [tool README](./pptb/setup/README.md) for overrides and details.
-
-## Status
-
-- The Power Platform ToolBox tool is at 1.0.1 with a tested worker, UI, CI and tag-based release.
-- The launcher contract is defined here and implemented by ALM4Dataverse releases; see
-  [Launcher integration](./docs/launcher-integration.md).
-- The worker supports a development-only local setup source for testing. Production runs still
-  resolve, download and verify a release.
-- The XrmToolBox companion is planned. It can reuse the same handshake and message contract.
-
-## Security
-
-Report suspected vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
-
-## License
-
-MIT. See [LICENSE](./LICENSE).
+Contributor instructions, build and test commands, architecture and release guidance are in
+[Development and maintenance](./docs/development.md).

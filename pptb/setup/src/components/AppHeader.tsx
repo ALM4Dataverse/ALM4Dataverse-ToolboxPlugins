@@ -1,5 +1,6 @@
 import type { Theme } from "../types";
 import { MoonIcon, SunIcon } from "./Icons";
+import { ProductBrand } from "./ProductBrand";
 
 export interface AppHeaderProps {
     theme: Theme;
@@ -9,12 +10,7 @@ export interface AppHeaderProps {
 export function AppHeader({ theme, onToggleTheme }: AppHeaderProps) {
     return (
         <header className="app-header">
-            <div className="brand">
-                <img className="brand-logo" src="./logo.png" alt="ALM4Dataverse" />
-                <span className="brand-text">
-                    <span>Setup</span>
-                </span>
-            </div>
+            <ProductBrand />
 
             <div className="header-actions">
                 <button
