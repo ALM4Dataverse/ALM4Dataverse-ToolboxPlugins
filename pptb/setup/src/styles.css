@@ -897,17 +897,16 @@ button:disabled {
 }
 
 .starting-card {
-    width: min(760px, 100%);
+    width: min(680px, 100%);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 12px;
     box-shadow: var(--shadow-sm);
-    padding: 24px;
+    padding: 28px;
 }
 
 .starting-header {
     display: flex;
-    gap: 16px;
     align-items: flex-start;
 }
 
@@ -919,7 +918,43 @@ button:disabled {
 .starting-header p {
     color: var(--text-secondary);
     font-size: 14px;
-    max-width: 600px;
+    max-width: 560px;
+}
+
+.starting-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    margin-top: 20px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.starting-status .spinner.large {
+    width: 24px;
+    height: 24px;
+    border-width: 3px;
+}
+
+.starting-details {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.starting-details summary {
+    width: fit-content;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
 }
 
 .stage-list {
@@ -927,7 +962,7 @@ button:disabled {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin: 24px 0;
+    margin: 14px 0;
     padding: 0;
 }
 

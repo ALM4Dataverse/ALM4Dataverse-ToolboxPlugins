@@ -7,7 +7,7 @@ import { createHost } from "../api/pptb";
 import type { Host } from "../api/pptb";
 import { parseWizardUrl } from "../api/wizardUrl";
 import { createSetupWorker, describeWorkerError } from "../api/worker";
-import type { SetupWorker } from "../api/worker";
+import type { SetupProgress, SetupWorker } from "../api/worker";
 import { buildSetupRequest } from "../commands/setupRequest";
 import type { SetupDraft } from "../commands/setupRequest";
 import { validateRef, validateSharedRepository, validateTenantId } from "../commands/setupCommand";
@@ -35,6 +35,8 @@ export interface SetupController {
     host: Host;
     workerAuthorizationChecked: boolean;
     workerAuthorized: boolean;
+    startupComplete: boolean;
+    startupMessage: string;
     workerAuthorizationPending: boolean;
     workerAuthorizationError: string | null;
     workerAuthorizationWarning: string | null;
@@ -51,9 +53,9 @@ export interface SetupController {
     setSharedSourceProvider(provider: Provider): void;
     setSharedRepositoryRef(ref: string): void;
     setShowPrereleases(show: boolean): void;
-    loadSharedVersions(): Promise<void>;
-    loadPrerequisites(): Promise<void>;
-    loadRepositories(): Promise<void>;
+    loadSharedVersions(onProgress?: (progress: SetupProgress) => void): Promise<void>;
+    loadPrerequisites(onProgress?: (progress: SetupProgress) => void): Promise<void>;
+    loadRepositories(onProgress?: (progress: SetupProgress) => void): Promise<void>;
     signIn(switchAccount?: boolean): Promise<void>;
     start(target?: SavedTarget, action?: LaunchAction): Promise<void>;
     launchTarget(target: SavedTarget, action?: LaunchAction): Promise<void>;
@@ -89,6 +91,8 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const [state, dispatch] = useReducer(setupReducer, initialState);
     const [workerAuthorizationChecked, setWorkerAuthorizationChecked] = useState(false);
     const [workerAuthorized, setWorkerAuthorized] = useState(false);
+    const [startupComplete, setStartupComplete] = useState(false);
+    const [startupMessage, setStartupMessage] = useState("Preparing the setup worker…");
     const [workerAuthorizationPending, setWorkerAuthorizationPending] = useState(false);
     const [workerAuthorizationError, setWorkerAuthorizationError] = useState<string | null>(null);
     const [workerAuthorizationWarning, setWorkerAuthorizationWarning] = useState<string | null>(null);
@@ -111,6 +115,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const sourceConfigurationRequestRef = useRef(0);
     const workerAuthorizedRef = useRef(false);
     const workerAuthorizationAttemptRef = useRef<Promise<boolean> | null>(null);
+    const startupPromiseRef = useRef<Promise<void> | null>(null);
     const workerAuthorizationReadyRef = useRef<{ promise: Promise<void>; resolve: () => void } | null>(null);
     if (!workerAuthorizationReadyRef.current) {
         let resolve!: () => void;
@@ -175,7 +180,11 @@ export function useSetupController(hostOverride?: Host): SetupController {
         const attempt = (async (): Promise<boolean> => {
             let worker: SetupWorker | null = null;
             try {
-                worker = await createSetupWorker(host, () => undefined);
+                worker = await createSetupWorker(host, (progress) => {
+                    if (mountedRef.current) {
+                        setStartupMessage(progress.message);
+                    }
+                });
                 const connectedWorker = worker;
                 worker = null;
                 await connectedWorker.dispose();
@@ -327,7 +336,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
     );
 
     const loadPrerequisitesFor = useCallback(
-        async (provider: Provider): Promise<void> => {
+        async (provider: Provider, onProgress?: (progress: SetupProgress) => void): Promise<void> => {
             if (!workerAuthorizedRef.current) {
                 return;
             }
@@ -336,7 +345,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
             let worker: SetupWorker | null = null;
             try {
                 const setupScriptPath = await localScriptFor(provider);
-                worker = await createSetupWorker(host, () => undefined);
+                worker = await createSetupWorker(host, onProgress ?? (() => undefined));
                 const result: SetupPrerequisiteCheck = await worker.checkPrerequisites(
                     provider,
                     undefined,
@@ -364,18 +373,36 @@ export function useSetupController(hostOverride?: Host): SetupController {
         [handleWorkerError, host, localScriptFor],
     );
 
-    const loadPrerequisites = useCallback(async (): Promise<void> => {
-        await loadPrerequisitesFor(stateRef.current.provider);
+    const loadPrerequisites = useCallback(async (onProgress?: (progress: SetupProgress) => void): Promise<void> => {
+        await loadPrerequisitesFor(stateRef.current.provider, onProgress);
     }, [loadPrerequisitesFor]);
 
+    const automaticPrerequisiteProviderRef = useRef<Provider | null>(null);
     useEffect(() => {
-        if (!host.isAvailable || !host.isDesktop || !workerAuthorized) {
+        if (!host.isAvailable || !host.isDesktop || !workerAuthorized || !startupComplete) {
             return;
         }
+        if (automaticPrerequisiteProviderRef.current === state.provider) {
+            return;
+        }
+        automaticPrerequisiteProviderRef.current = state.provider;
         void loadPrerequisites();
-    }, [host.isAvailable, host.isDesktop, loadPrerequisites, state.provider, workerAuthorized]);
+    }, [host.isAvailable, host.isDesktop, loadPrerequisites, state.provider, startupComplete, workerAuthorized]);
 
-    const loadSharedVersions = useCallback(async (): Promise<void> => {
+    const sharedVersionLoadKey = (current: SetupState): string =>
+        JSON.stringify([
+            current.provider,
+            current.sharedRepository,
+            current.sharedSourceProvider,
+            current.tenantId,
+            current.targetKind,
+            current.selectedRepository?.organization,
+            current.selectedRepository?.project,
+            current.sourceConfiguration?.targetOrganization,
+            current.sourceConfiguration?.targetProject,
+        ]);
+
+    const loadSharedVersions = useCallback(async (onProgress?: (progress: SetupProgress) => void): Promise<void> => {
         if (!workerAuthorizedRef.current) {
             return;
         }
@@ -405,7 +432,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         dispatch({ type: "sourceReleasesStart" });
         let worker: SetupWorker | null = null;
         try {
-            worker = await createSetupWorker(host, () => undefined);
+            worker = await createSetupWorker(host, onProgress ?? (() => undefined));
             const setupScriptPath = await localScriptFor(targetProvider);
             const releases: ReleaseOption[] = await worker.listSharedVersions(
                 sharedSourceProvider,
@@ -435,13 +462,20 @@ export function useSetupController(hostOverride?: Host): SetupController {
         }
     }, [handleWorkerError, host, localScriptFor]);
 
+    const automaticSharedVersionKeyRef = useRef<string | null>(null);
     useEffect(() => {
-        if (!workerAuthorized) {
+        if (!workerAuthorized || !startupComplete) {
             return;
         }
+        const key = sharedVersionLoadKey(state);
+        if (automaticSharedVersionKeyRef.current === key) {
+            return;
+        }
+        automaticSharedVersionKeyRef.current = key;
         void loadSharedVersions();
     }, [
         loadSharedVersions,
+        startupComplete,
         state.provider,
         state.sharedRepository,
         state.sharedSourceProvider,
@@ -578,7 +612,12 @@ export function useSetupController(hostOverride?: Host): SetupController {
     }, []);
 
     const loadRepositoriesInternal = useCallback(
-        async (provider: Provider, tenantId: string, preferredUsername?: string): Promise<void> => {
+        async (
+            provider: Provider,
+            tenantId: string,
+            preferredUsername?: string,
+            onProgress?: (progress: SetupProgress) => void,
+        ): Promise<void> => {
             if (!workerAuthorizedRef.current || setupStartPendingRef.current) {
                 return;
             }
@@ -595,7 +634,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 if (setupStartPendingRef.current || repositoryRequestRef.current !== requestId) {
                     return;
                 }
-                worker = await createSetupWorker(host, () => undefined);
+                worker = await createSetupWorker(host, onProgress ?? (() => undefined));
                 if (setupStartPendingRef.current || repositoryRequestRef.current !== requestId) {
                     await worker.dispose();
                     worker = null;
@@ -636,7 +675,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         [handleWorkerError, host, localScriptFor],
     );
 
-    const loadRepositories = useCallback(async (): Promise<void> => {
+    const loadRepositories = useCallback(async (onProgress?: (progress: SetupProgress) => void): Promise<void> => {
         const current = stateRef.current;
         if (current.targetKind !== "repository") {
             return;
@@ -650,8 +689,61 @@ export function useSetupController(hostOverride?: Host): SetupController {
         }
         const preferredUsername =
             current.repositoryList?.provider === current.provider ? current.repositoryList.account ?? undefined : undefined;
-        await loadRepositoriesInternal(current.provider, tenantId, preferredUsername);
+        await loadRepositoriesInternal(current.provider, tenantId, preferredUsername, onProgress);
     }, [loadRepositoriesInternal]);
+
+    useEffect(() => {
+        if (!workerAuthorizationChecked || !workerAuthorized) {
+            setStartupComplete(false);
+            startupPromiseRef.current = null;
+            return;
+        }
+
+        let cancelled = false;
+        if (!startupPromiseRef.current) {
+            setStartupComplete(false);
+            startupPromiseRef.current = (async () => {
+                const onProgress = (progress: SetupProgress): void => {
+                    if (mountedRef.current) {
+                        setStartupMessage(progress.message);
+                    }
+                };
+                setStartupMessage("Checking your sign-in and repositories…");
+                await loadRepositories(onProgress);
+                if (!mountedRef.current) {
+                    return;
+                }
+
+                setStartupMessage("Checking setup requirements…");
+                const provider = stateRef.current.provider;
+                await loadPrerequisites(onProgress);
+                automaticPrerequisiteProviderRef.current = provider;
+
+                setStartupMessage("Loading shared setup versions…");
+                const versionKey = sharedVersionLoadKey(stateRef.current);
+                await loadSharedVersions(onProgress);
+                automaticSharedVersionKeyRef.current = versionKey;
+            })();
+        }
+
+        void startupPromiseRef.current.then(
+            () => {
+                if (!cancelled && mountedRef.current) {
+                    setStartupComplete(true);
+                }
+            },
+            (error: unknown) => {
+                if (!cancelled && mountedRef.current) {
+                    dispatch({ type: "error", message: describeWorkerError(error) });
+                    setStartupComplete(true);
+                }
+            },
+        );
+
+        return () => {
+            cancelled = true;
+        };
+    }, [loadPrerequisites, loadRepositories, loadSharedVersions, workerAuthorizationChecked, workerAuthorized]);
 
     const poll = useCallback(async (): Promise<void> => {
         const worker = workerRef.current;
@@ -1229,6 +1321,8 @@ export function useSetupController(hostOverride?: Host): SetupController {
         host,
         workerAuthorizationChecked,
         workerAuthorized,
+        startupComplete,
+        startupMessage,
         workerAuthorizationPending,
         workerAuthorizationError,
         workerAuthorizationWarning,

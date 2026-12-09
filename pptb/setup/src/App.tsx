@@ -26,12 +26,16 @@ export default function App() {
             )}
 
             <main className={`app-main phase-${state.phase}`}>
-                {!controller.workerAuthorizationChecked ? (
+                {controller.workerAuthorizationPending ? (
+                    <StartingView controller={controller} startup />
+                ) : !controller.workerAuthorizationChecked ? (
                     <section className="view prepare-view" aria-label="Checking worker permission">
                         <p className="muted" role="status">Checking saved worker permission…</p>
                     </section>
                 ) : !controller.workerAuthorized ? (
                     <WorkerWelcomeView controller={controller} />
+                ) : !controller.startupComplete ? (
+                    <StartingView controller={controller} startup />
                 ) : (
                     <>
                         {state.phase === "prepare" ? <PrepareView controller={controller} /> : null}
