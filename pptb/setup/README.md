@@ -24,9 +24,11 @@ listing is not visible yet, install the published package from **Debug > Install
 `@alm4dataverse/powerplatformtoolbox-setup`.
 
 Before connecting to the setup worker, the tool explains why permission is needed and waits
-for you to continue. ToolBox then shows its native-worker consent prompt. Successful consent
-is remembered for this plugin version; an update shows the welcome again. No Dataverse
-connection is required in ToolBox.
+for you to continue. Continuing starts downloading the required tools to temporary ToolBox files;
+ToolBox then shows its native-worker consent prompt. After consent, the tool checks your sign-in,
+workspace and setup requirements before showing the main screen. These checks do not start an
+ALM4Dataverse setup run. Successful consent is remembered for this plugin version; an update shows
+the welcome again. No Dataverse connection is required in ToolBox.
 
 ## What it does
 

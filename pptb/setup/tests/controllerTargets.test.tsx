@@ -8,6 +8,7 @@ import { folderTarget, repositoryTarget } from "../src/state/targets";
 import { useSetupController, type SetupController } from "../src/state/useSetupController";
 import { PrepareView } from "../src/views/PrepareView";
 import { SetupView } from "../src/views/SetupView";
+import { StartingView } from "../src/views/StartingView";
 import { WorkerWelcomeView } from "../src/views/WorkerWelcomeView";
 
 afterEach(cleanup);
@@ -343,6 +344,7 @@ describe("useSetupController targets", () => {
 
         const continueButton = await screen.findByRole("button", { name: "Continue" });
         await waitFor(() => expect(continueButton).toBeEnabled());
+        expect(screen.getByText(/downloads the required setup tools to temporary ToolBox files/i)).toBeInTheDocument();
         expect(workerConnections).toHaveLength(0);
 
         fireEvent.click(continueButton);
@@ -358,6 +360,33 @@ describe("useSetupController targets", () => {
 
         await screen.findByTestId("worker-authorized");
         expect(screen.queryByRole("heading", { name: "Welcome to ALM4Dataverse" })).not.toBeInTheDocument();
+    });
+
+    it("keeps the initial startup screen active until the first worker checks finish", async () => {
+        const { host, repositoryProviders, prerequisiteRequests, sharedVersionRequests } = createFakeHost({
+            workerConsentVersion: packageJson.version,
+            blockRepositoryList: true,
+        });
+        const { result } = renderHook(() => useSetupController(host));
+
+        await waitFor(() => expect(result.current.state.repositoryListLoading).toBe(true));
+        expect(result.current.startupComplete).toBe(false);
+
+        await waitFor(() => expect(result.current.startupComplete).toBe(true));
+        expect(repositoryProviders).toEqual(["github"]);
+        expect(prerequisiteRequests).toHaveLength(1);
+        expect(sharedVersionRequests).toHaveLength(1);
+    });
+
+    it("shows the latest startup line while keeping details collapsed by default", () => {
+        const { host } = createFakeHost();
+        const { result } = renderHook(() => useSetupController(host));
+        render(<StartingView controller={result.current} startup />);
+
+        const details = screen.getByText("What we’re checking").closest("details");
+        expect(details).toBeInTheDocument();
+        expect(details).not.toHaveAttribute("open");
+        expect(screen.getByRole("status")).toHaveTextContent("Preparing the setup worker…");
     });
 
     it("shows the welcome again when saved consent belongs to another plugin version", async () => {
@@ -773,6 +802,8 @@ describe("useSetupController targets", () => {
         await act(async () => {
             await hook.result.current.authorizeWorker();
         });
+        await waitFor(() => expect(hook.result.current.startupComplete).toBe(true));
+        repositoryRequests.length = 0;
         act(() => {
             hook.result.current.setProvider("azdo");
         });
@@ -802,6 +833,8 @@ describe("useSetupController targets", () => {
         await act(async () => {
             await hook.result.current.authorizeWorker();
         });
+        await waitFor(() => expect(hook.result.current.startupComplete).toBe(true));
+        repositoryRequests.length = 0;
         act(() => {
             hook.result.current.setProvider("azdo");
         });

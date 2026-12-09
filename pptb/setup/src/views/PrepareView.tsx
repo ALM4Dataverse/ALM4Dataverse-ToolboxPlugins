@@ -73,10 +73,24 @@ export function PrepareView({ controller }: PrepareViewProps) {
         state.sharedSourceProvider !== "github" || state.sharedRepository !== STANDARD_SHARED_REPOSITORY;
 
     useEffect(() => {
-        if (isRepositoryTarget && controller.workerAuthorized) {
+        if (
+            isRepositoryTarget &&
+            controller.workerAuthorized &&
+            !state.repositoryListLoading &&
+            (!state.repositoryList || state.repositoryList.provider !== state.provider) &&
+            !state.repositoryListError
+        ) {
             void controller.loadRepositories();
         }
-    }, [controller.loadRepositories, controller.workerAuthorized, isRepositoryTarget, state.provider]);
+    }, [
+        controller.loadRepositories,
+        controller.workerAuthorized,
+        isRepositoryTarget,
+        state.provider,
+        state.repositoryList,
+        state.repositoryListError,
+        state.repositoryListLoading,
+    ]);
 
     useEffect(() => {
         setRepositorySearch("");

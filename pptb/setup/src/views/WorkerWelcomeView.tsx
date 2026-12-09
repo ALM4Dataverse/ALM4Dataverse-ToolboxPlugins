@@ -32,8 +32,9 @@ export function WorkerWelcomeView({ controller }: WorkerWelcomeViewProps) {
                 </div>
 
                 <p className="muted">
-                    Continuing only connects to the worker. It does not start setup or make repository or Dataverse
-                    changes. ToolBox remembers successful permission for this version.
+                    Continuing downloads the required setup tools to temporary ToolBox files and starts the worker so it
+                    can check your workspace. It does not start an ALM4Dataverse setup run or make repository or
+                    Dataverse changes. ToolBox remembers successful permission for this version.
                 </p>
 
                 {controller.workerAuthorizationError ? (

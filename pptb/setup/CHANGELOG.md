@@ -3,7 +3,10 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.5.0
+
+- Show startup checks before the main screen and clarify the temporary tool downloads started by Continue.
+- Show the latest setup progress output beside the spinner and keep detailed output collapsed by default.
 
 ## 1.4.0
 
