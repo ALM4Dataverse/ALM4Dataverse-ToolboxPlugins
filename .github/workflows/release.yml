@@ -102,18 +102,25 @@ jobs:
         run: |
           version="$(node -p "require('./pptb/setup/package.json').version")"
           local_sha="$(node -p "require('./artifacts/npm/pack.json')[0].shasum")"
+          local_tarball="artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-${version}.tgz"
           if existing_sha="$(npm view "@alm4dataverse/powerplatformtoolbox-setup@${version}" dist.shasum 2>/dev/null)"; then
-            if [ "$existing_sha" != "$local_sha" ]; then
-              echo "::warning::npm already has ${version} with a different tarball; using the published tarball for release artifacts."
-            else
-              echo "npm already has ${version} with the same tarball; skipping publish."
+            if [ "$existing_sha" = "$local_sha" ]; then
+              echo "npm already has ${version} with the same tarball; keeping the local artifact."
+              exit 0
             fi
+            echo "::warning::npm already has ${version} with a different tarball; using the published tarball for release artifacts."
             tarball_url="$(npm view "@alm4dataverse/powerplatformtoolbox-setup@${version}" dist.tarball)"
-            curl --fail --silent --show-error --location "$tarball_url" \
-              --output "artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-${version}.tgz"
-            exit 0
+            for attempt in 1 2 3 4 5 6; do
+              if curl --fail --silent --show-error --location "$tarball_url" --output "$local_tarball"; then
+                exit 0
+              fi
+              echo "Waiting for the published tarball (attempt ${attempt}/6)..."
+              sleep 10
+            done
+            echo "::error::Could not download the published tarball ${tarball_url}"
+            exit 1
           fi
-          npm publish artifacts/npm/alm4dataverse-powerplatformtoolbox-setup-${version}.tgz --access public --tag latest
+          npm publish "$local_tarball" --access public --tag latest
 
       - name: Attach release artifacts
         run: |
