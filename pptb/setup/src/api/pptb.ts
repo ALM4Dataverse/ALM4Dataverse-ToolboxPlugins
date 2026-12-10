@@ -32,6 +32,10 @@ export interface Host {
     kind: "desktop" | "vscode" | "browser";
     isAvailable: boolean;
     isDesktop: boolean;
+    /** Product name for host-specific copy. Defaults to Power Platform ToolBox. */
+    hostName?: string;
+    /** Identifies the embedding host so shared copy can stay accurate. */
+    hostKind?: "pptb" | "xrmtoolbox";
     getTheme(): Promise<Theme>;
     chooseFolder(defaultPath?: string): Promise<string | null>;
     copyText(text: string): Promise<void>;
@@ -67,11 +71,18 @@ function requireApi(): ToolBoxAPI.API {
 export function createHost(): Host {
     const kind = detectKind();
     const isAvailable = typeof window.toolboxAPI !== "undefined";
+    const hostInfo = (
+        window as unknown as {
+            __alm4dHostInfo?: { hostName?: string; hostKind?: "pptb" | "xrmtoolbox" };
+        }
+    ).__alm4dHostInfo;
 
     return {
         kind,
         isAvailable,
         isDesktop: kind === "desktop",
+        hostName: hostInfo?.hostName ?? "Power Platform ToolBox",
+        hostKind: hostInfo?.hostKind ?? "pptb",
         async getTheme(): Promise<Theme> {
             if (!isAvailable) {
                 return "light";

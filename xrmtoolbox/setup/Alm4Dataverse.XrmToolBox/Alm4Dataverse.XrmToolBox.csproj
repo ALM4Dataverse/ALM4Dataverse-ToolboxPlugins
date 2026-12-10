@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net48</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <UseWindowsForms>true</UseWindowsForms>
+        <AssemblyName>Alm4Dataverse.XrmToolBox</AssemblyName>
+        <RootNamespace>Alm4Dataverse.XrmToolBox</RootNamespace>
+        <AssemblyTitle>ALM Setup and Dashboard</AssemblyTitle>
+        <AssemblyCompany>ALM4Dataverse</AssemblyCompany>
+        <AssemblyProduct>Alm4Dataverse.XrmToolBox</AssemblyProduct>
+        <AssemblyCopyright>Copyright © ALM4Dataverse</AssemblyCopyright>
+        <Description>Set up ALM4Dataverse or open its project dashboard inside XrmToolBox.</Description>
+        <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+        <Deterministic>true</Deterministic>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+        <PackageReference Include="XrmToolBoxPackage" Version="1.2026.9.78" ExcludeAssets="runtime" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3351.48" ExcludeAssets="runtime" PrivateAssets="all" />
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" ExcludeAssets="runtime" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\shared\Alm4Dataverse.Toolbox.Core\Alm4Dataverse.Toolbox.Core.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Reference Include="System.ComponentModel.Composition" />
+        <Reference Include="System.IO.Compression" />
+        <Reference Include="System.IO.Compression.FileSystem" />
+        <Reference Include="System.Net.Http" />
+        <Reference Include="System.Runtime.Serialization" />
+        <Reference Include="System.Web.Extensions" />
+        <Reference Include="System.Xml" />
+        <Reference Include="System.Xml.Linq" />
+    </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="HostShim.js" LogicalName="Alm4Dataverse.XrmToolBox.HostShim.js" />
+        <EmbeddedResource Include="Assets\small.png" LogicalName="Alm4Dataverse.XrmToolBox.Assets.small.png" />
+        <EmbeddedResource Include="Assets\big.png" LogicalName="Alm4Dataverse.XrmToolBox.Assets.big.png" />
+        <EmbeddedResource Include="..\..\..\pptb\setup\pptb.config.json" LogicalName="Alm4Dataverse.XrmToolBox.pptb.config.json" />
+        <None Include="README.md" Pack="false" />
+    </ItemGroup>
+</Project>

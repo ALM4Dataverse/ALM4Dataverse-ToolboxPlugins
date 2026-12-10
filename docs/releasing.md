@@ -1,14 +1,16 @@
 # Releasing
 
-The tool is published in two places, in this order:
+The versioned release is published in three places, in this order:
 
 1. `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` on nuget.org.
 2. The `@alm4dataverse/powerplatformtoolbox-setup` tool package on npm. Power Platform ToolBox
    syncs accepted tools from npm into the marketplace.
+3. `Alm4Dataverse.XrmToolBox` on nuget.org for the XrmToolBox companion.
 
-The `Release` GitHub Actions workflow performs both steps from a `v<version>` tag. It publishes the
-worker first and waits until the exact package version is available on nuget.org before publishing
-the tool.
+The `Release` GitHub Actions workflow performs all three steps from a `v<version>` tag. It publishes
+the worker first and waits until the exact package version is available on nuget.org, then publishes
+the npm tool and the XrmToolBox plugin, and attaches all artifacts to the GitHub release. The
+XrmToolBox plugin job runs on Windows because it targets .NET Framework 4.8.
 
 ## One-time setup
 
@@ -16,12 +18,16 @@ the tool.
    public `github.com` and `raw.githubusercontent.com` URLs.
 2. Create or join the `@alm4dataverse` npm organization and confirm the account can publish
    `@alm4dataverse/powerplatformtoolbox-setup`.
-3. Configure NuGet trusted publishing on nuget.org. Create a policy with:
+3. Configure NuGet trusted publishing on nuget.org. Create policies with:
    - **Repository Owner:** `ALM4Dataverse`
    - **Repository:** `ALM4Dataverse-ToolboxPlugins`
    - **Workflow File:** `release.yml`
    - **Environment:** `release`
    - **Package scope:** `Alm4Dataverse.PowerPlatformToolBox.SetupWorker`
+
+   Create a second policy with the same repository/workflow/environment and **Package scope**
+   `Alm4Dataverse.XrmToolBox`. The Windows `publish-xrmtoolbox` job uses this policy to publish the
+   plugin.
 4. Add a repository Actions variable named `NUGET_USER` containing your nuget.org profile name
    (not an email address). The workflow exchanges the GitHub OIDC token for a temporary NuGet API key
    using that policy.
@@ -83,6 +89,16 @@ The npm tarball contains:
 - `README.md`, `CHANGELOG.md` and `LICENSE`;
 - `npm-shrinkwrap.json` for the runtime tool dependencies.
 
+The XrmToolBox NuGet package `Alm4Dataverse.XrmToolBox` contains:
+
+- `lib/net48/Plugins/Alm4Dataverse.XrmToolBox.dll` - the plugin assembly;
+- `lib/net48/Plugins/Alm4Dataverse.XrmToolBox/Alm4Dataverse.Toolbox.Core.dll` - the shared core;
+- `lib/net48/Plugins/Alm4Dataverse.XrmToolBox/ui/**` - the shared React UI;
+- the package README and a dependency on `XrmToolBoxPackage` with the tested minimum version.
+
+The plugin version is read from `pptb/setup/package.json` by `xrmtoolbox/setup/build.ps1`, so the
+worker, PPTB tool and XrmToolBox plugin always share the same repository version.
+
 ## Pick a version
 
 Use stable semantic versions. Marketplace verification requires `1.0.0` or later. Prerelease versions
@@ -118,7 +134,8 @@ The `Release` workflow:
 3. Publishes `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` to nuget.org.
 4. Waits for that NuGet version to resolve.
 5. Builds the standalone npm package and publishes it with OIDC trusted publishing.
-6. Creates or updates the GitHub release with the npm and NuGet artifacts.
+6. Builds and publishes `Alm4Dataverse.XrmToolBox` to nuget.org from the Windows job.
+7. Creates or updates the GitHub release with the npm, worker and XrmToolBox artifacts.
 
 To retry a partially completed release without moving the tag, run the **Release** workflow
 manually and enter the existing tag. NuGet publishing uses `--skip-duplicate`. The npm step compares
@@ -131,8 +148,13 @@ version already exists with different contents. GitHub release artifacts are upl
 1. Install the published version in Power Platform ToolBox Desktop through **Debug > Install from
    npm**.
 2. Launch setup for a local folder and a remote repository.
-3. Confirm the README and icon render in the marketplace preview.
-4. Check `npm audit --audit-level=high` and the release run are green.
+3. Install `Alm4Dataverse.XrmToolBox` from the XrmToolBox Tool Library or NuGet, launch it without a
+   Dataverse connection, list repositories, start and display setup, and confirm a saved target
+   survives a restart.
+4. Run the full live XrmToolBox harness with `pwsh -File scripts/test-xrmtoolbox-e2e.ps1` and the
+   mock harness with `-Mode mock`; both must pass.
+5. Confirm the READMEs and icons render in the marketplace and Tool Library previews.
+6. Check `npm audit --audit-level=high` and the release run are green.
 
 ## Screenshot maintenance
 
@@ -157,8 +179,12 @@ Keep these files current and referenced from the READMEs:
 - `docs/images/setup-results-github.png`, `docs/images/setup-results-azure-devops.png` and
   `docs/images/setup-results-stopped.png` — successful and stopped outcomes, including work already
   completed before Preview.
-- `docs/images/setup-backup-confirmation.png` — the optional backup prompt for shared workflow
+- `docs/images/setup-backup-confirmation.png` - the optional backup prompt for shared workflow
   repository history rewrites.
+- `docs/images/xrmtoolbox-launcher.png` - the XrmToolBox launcher with a demo repository selected.
+- `docs/images/xrmtoolbox-wizard.png` - the real ALM4Dataverse wizard embedded in XrmToolBox.
+- `docs/images/xrmtoolbox-saved-targets.png` - the XrmToolBox saved setups section.
+- `docs/images/xrmtoolbox-icon.png` - the XrmToolBox NuGet package icon.
 
 Capture the launcher images from the running Power Platform ToolBox tool or its local development
 host (`npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup`). Use representative
@@ -168,6 +194,20 @@ variable groups, environment variables, secrets, Entra identities, Dataverse app
 roles, and repository files. Refresh the upstream dashboard preview from the current ALM4Dataverse
 documentation when its UI changes. After updating the images, check their README links and
 descriptions in the rendered Markdown.
+
+Capture the XrmToolBox images with
+`pwsh -File scripts/test-xrmtoolbox-e2e.ps1 -KeepArtifacts`. The harness uses demo repositories in
+mock mode and hides personal repository names.
+
+## XrmToolBox Tool Library submission
+
+Publish and test the NuGet package first. Then register `Alm4Dataverse.XrmToolBox` at
+<https://www.xrmtoolbox.com/plugins/new/>. The portal parses the package id, version, icon URL,
+project URL and README. Keep the `docs/images/xrmtoolbox-icon.png` URL valid on `main` and make sure
+the package version matches the tool assembly version; the build script does this automatically.
+
+The package can also be installed manually from NuGet or a private NuGet source for enterprise
+deployments. XrmToolBox extracts the package's `lib/net48/Plugins` content into its `Plugins` folder.
 
 ## Marketplace submission
 

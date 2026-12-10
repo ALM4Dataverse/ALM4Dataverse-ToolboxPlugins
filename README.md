@@ -1,11 +1,25 @@
 # ALM Setup and Dashboard
 
 Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) projects and open their
-project dashboard inside [Power Platform ToolBox](https://www.powerplatformtoolbox.com/).
+project dashboard inside [Power Platform ToolBox](https://www.powerplatformtoolbox.com/) or
+XrmToolBox.
 
-Install **ALM Setup and Dashboard**, published by ALM4Dataverse, from the ToolBox marketplace. For
-installation details, requirements and troubleshooting, see the
-[user guide](./pptb/setup/README.md).
+Install **ALM Setup and Dashboard**, published by ALM4Dataverse, from the ToolBox marketplace, or
+install **ALM Setup and Dashboard** (`Alm4Dataverse.XrmToolBox`) from the XrmToolBox Tool Library.
+For installation details, requirements and troubleshooting, see the
+[Power Platform ToolBox user guide](./pptb/setup/README.md) or the
+[XrmToolBox user guide](./xrmtoolbox/setup/Alm4Dataverse.XrmToolBox/README.md).
+
+## Hosts
+
+| Host | Tool | Status |
+| --- | --- | --- |
+| Power Platform ToolBox Desktop | [ALM Setup and Dashboard](./pptb/setup/README.md) | 1.5.1 |
+| XrmToolBox (Windows) | [ALM Setup and Dashboard for XrmToolBox](./xrmtoolbox/setup/Alm4Dataverse.XrmToolBox/README.md) | 1.5.1 |
+
+Both hosts reuse the same React launcher, launcher contracts and verified `.NET 10` setup worker.
+The XrmToolBox tool opens without a Dataverse connection and persists saved targets through
+XrmToolBox's settings manager.
 
 ## Review changes before applying
 
@@ -40,6 +54,12 @@ resources.
 ![The Azure DevOps confirmation repeats the reviewed actions and recovery warnings](./docs/images/setup-apply-azure-devops.png)
 
 ![Setup results distinguish completed, pending and unconfirmed actions](./docs/images/setup-results-stopped.png)
+
+![XrmToolBox launcher with a demo repository selected](./docs/images/xrmtoolbox-launcher.png)
+
+![The real ALM4Dataverse setup wizard embedded in XrmToolBox](./docs/images/xrmtoolbox-wizard.png)
+
+![Saved XrmToolBox setups](./docs/images/xrmtoolbox-saved-targets.png)
 
 ## Support and license
 

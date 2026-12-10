@@ -9,6 +9,10 @@ silently apply its planned changes.
 > **Host:** Power Platform ToolBox Desktop. The VS Code extension cannot start the native setup
 > worker or embed the loopback wizard.
 
+> **XrmToolBox companion:** The same launcher and worker are available for XrmToolBox on Windows in
+> [`xrmtoolbox/setup`](../../xrmtoolbox/setup). Both hosts share the contracts, React UI and released
+> setup worker.
+
 ![Permission notice shown before the native setup worker starts](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/worker-permission.png)
 
 ![ALM Setup and Dashboard main page with a new repository target selected](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-launcher.png)

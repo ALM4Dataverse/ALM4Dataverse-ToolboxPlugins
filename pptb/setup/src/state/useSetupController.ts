@@ -88,6 +88,7 @@ function handshakeFromStatus(status: SetupStatus): Handshake | null {
 export function useSetupController(hostOverride?: Host): SetupController {
     const defaultHost = useMemo(() => createHost(), []);
     const host = hostOverride ?? defaultHost;
+    const hostName = host.hostName ?? "Power Platform ToolBox";
     const [state, dispatch] = useReducer(setupReducer, initialState);
     const [workerAuthorizationChecked, setWorkerAuthorizationChecked] = useState(false);
     const [workerAuthorized, setWorkerAuthorized] = useState(false);
@@ -154,7 +155,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     return;
                 }
                 setWorkerAuthorizationWarning(
-                    `The previous worker permission could not be checked: ${describeWorkerError(error)} You can continue and ToolBox will ask again if needed.`,
+                    `The previous worker permission could not be checked: ${describeWorkerError(error)} You can continue and ${hostName} will ask again if needed.`,
                 );
                 setWorkerAuthorizationChecked(true);
             })
@@ -202,7 +203,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 } catch (error) {
                     if (mountedRef.current) {
                         setWorkerAuthorizationWarning(
-                            `Worker permission was granted, but ToolBox could not remember it for version ${WORKER_CONSENT_VERSION}: ${describeWorkerError(error)} The welcome screen may appear again next time.`,
+                            `Worker permission was granted, but ${hostName} could not remember it for version ${WORKER_CONSENT_VERSION}: ${describeWorkerError(error)} The welcome screen may appear again next time.`,
                         );
                     }
                 }
@@ -218,7 +219,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                     } catch (settingError) {
                         if (mountedRef.current) {
                             setWorkerAuthorizationWarning(
-                                `ToolBox could not clear the saved worker permission after consent was declined: ${describeWorkerError(settingError)}`,
+                                `${hostName} could not clear the saved worker permission after consent was declined: ${describeWorkerError(settingError)}`,
                             );
                         }
                     }
@@ -266,7 +267,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
                 } catch (settingError) {
                     if (mountedRef.current) {
                         setWorkerAuthorizationWarning(
-                            `ToolBox could not clear the saved worker permission after consent was declined: ${describeWorkerError(settingError)}`,
+                            `${hostName} could not clear the saved worker permission after consent was declined: ${describeWorkerError(settingError)}`,
                         );
                     }
                 }
@@ -875,11 +876,11 @@ export function useSetupController(hostOverride?: Host): SetupController {
     const start = useCallback(
         async (targetOverride?: SavedTarget, action: LaunchAction = "setup"): Promise<void> => {
             if (!host.isAvailable) {
-                dispatch({ type: "error", message: "Open this tool inside Power Platform ToolBox Desktop." });
+                dispatch({ type: "error", message: `Open this tool inside ${hostName}.` });
                 return;
             }
             if (!host.isDesktop) {
-                dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
+                dispatch({ type: "error", message: `This tool requires ${hostName}.` });
                 return;
             }
             if (isMacOs()) {
@@ -1088,7 +1089,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const signIn = useCallback(async (switchAccount = false): Promise<void> => {
         if (!host.isAvailable || !host.isDesktop) {
-            dispatch({ type: "error", message: "This tool requires Power Platform ToolBox Desktop." });
+            dispatch({ type: "error", message: `This tool requires ${hostName}.` });
             return;
         }
         if (!(await authorizeWorker())) {

@@ -1,45 +1,10 @@
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Newtonsoft.Json;
+using Alm4Dataverse.Toolbox;
 using System.Text.RegularExpressions;
 
 namespace Alm4Dataverse.SetupWorker;
-
-public sealed record ReleaseInfo(
-    [property: JsonProperty("version")] string Version,
-    [property: JsonProperty("tag")] string Tag,
-    [property: JsonProperty("provider")] string Provider,
-    [property: JsonProperty("assetName")] string AssetName,
-    [property: JsonProperty("assetUrl")] string AssetUrl,
-    [property: JsonProperty("sha256")] string Sha256,
-    [property: JsonProperty("publishedAt")] string? PublishedAt);
-
-public sealed record ReleaseOption(
-    [property: JsonProperty("version")] string Version,
-    [property: JsonProperty("tag")] string Tag,
-    [property: JsonProperty("isPrerelease")] bool IsPrerelease,
-    [property: JsonProperty("publishedAt")] string? PublishedAt,
-    [property: JsonProperty("kind")] string Kind = "release");
-
-public sealed record SharedSourceConfiguration(
-    [property: JsonProperty("exists")] bool Exists,
-    [property: JsonProperty("provider")] string? Provider,
-    [property: JsonProperty("repository")] string? Repository,
-    [property: JsonProperty("ref")] string? Ref,
-    [property: JsonProperty("targetOrganization")] string? TargetOrganization = null,
-    [property: JsonProperty("targetProject")] string? TargetProject = null);
-
-public sealed class SetupWorkerException : Exception
-{
-    public SetupWorkerException(string message) : base(message)
-    {
-    }
-
-    public SetupWorkerException(string message, Exception innerException) : base(message, innerException)
-    {
-    }
-}
 
 public sealed partial class ReleaseResolver
 {

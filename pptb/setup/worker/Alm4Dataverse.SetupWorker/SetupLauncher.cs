@@ -1,40 +1,10 @@
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Text.RegularExpressions;
-using Newtonsoft.Json;
+using Alm4Dataverse.Toolbox;
 using Newtonsoft.Json.Linq;
 
 namespace Alm4Dataverse.SetupWorker;
-
-public sealed record SetupStartRequest(
-    [property: JsonProperty("provider")] string Provider,
-    [property: JsonProperty("workingDirectory")] string WorkingDirectory,
-    [property: JsonProperty("tenantId")] string? TenantId = null,
-    [property: JsonProperty("preferredUsername")] string? PreferredUsername = null,
-    [property: JsonProperty("switchAccount")] bool SwitchAccount = false,
-    [property: JsonProperty("ref")] string? Ref = null,
-    [property: JsonProperty("port")] int? Port = null,
-    [property: JsonProperty("releaseTag")] string? ReleaseTag = null,
-    [property: JsonProperty("setupScriptPath")] string? SetupScriptPath = null,
-    [property: JsonProperty("launcherMode")] string? LauncherMode = null,
-    [property: JsonProperty("repositoryFullName")] string? RepositoryFullName = null,
-    [property: JsonProperty("organization")] string? Organization = null,
-    [property: JsonProperty("project")] string? Project = null,
-    [property: JsonProperty("repositoryName")] string? RepositoryName = null,
-    [property: JsonProperty("sharedRepository")] string? SharedRepository = null,
-    [property: JsonProperty("sharedRepositoryRef")] string? SharedRepositoryRef = null,
-    [property: JsonProperty("sharedRepositoryProvider")] string? SharedRepositoryProvider = null,
-    [property: JsonProperty("newRepository")] bool NewRepository = false,
-    [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null,
-    [property: JsonProperty("dashboard")] bool Dashboard = false);
-
-public sealed record SetupStartResponse(
-    [property: JsonProperty("pid")] int Pid,
-    [property: JsonProperty("url")] string Url,
-    [property: JsonProperty("provider")] string Provider,
-    [property: JsonProperty("setupVersion")] string SetupVersion,
-    [property: JsonProperty("scriptPath")] string ScriptPath,
-    [property: JsonProperty("workingDirectory")] string WorkingDirectory);
 
 public sealed partial class SetupLauncher : IDisposable
 {

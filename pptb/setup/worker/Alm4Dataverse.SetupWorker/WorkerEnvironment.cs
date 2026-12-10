@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using Alm4Dataverse.Toolbox;
 
 namespace Alm4Dataverse.SetupWorker;
 

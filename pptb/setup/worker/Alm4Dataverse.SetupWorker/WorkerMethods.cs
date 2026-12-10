@@ -4,6 +4,7 @@ using System.Management.Automation.Runspaces;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Alm4Dataverse.Toolbox;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using StreamJsonRpc;

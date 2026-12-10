@@ -2,8 +2,8 @@
 
 This document describes the small contract the ALM4Dataverse setup host and a launcher need so the
 launcher can start setup, attach to the wizard and keep external links working. The Power Platform
-ToolBox tool in this repository is the first consumer; a planned XrmToolBox companion can reuse the
-same contract.
+ToolBox tool in this repository is the first consumer; the XrmToolBox companion reuses the same
+contract and worker.
 
 The machine-readable definitions are in:
 
