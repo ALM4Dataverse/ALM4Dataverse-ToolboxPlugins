@@ -181,6 +181,7 @@ Keep these files current and referenced from the READMEs:
   completed before Preview.
 - `docs/images/setup-backup-confirmation.png` - the optional backup prompt for shared workflow
   repository history rewrites.
+- `docs/images/xrmtoolbox-tools-list.png` - the tool entry in the XrmToolBox Tools tab.
 - `docs/images/xrmtoolbox-launcher.png` - the XrmToolBox launcher with a demo repository selected.
 - `docs/images/xrmtoolbox-wizard.png` - the real ALM4Dataverse wizard embedded in XrmToolBox.
 - `docs/images/xrmtoolbox-saved-targets.png` - the XrmToolBox saved setups section.

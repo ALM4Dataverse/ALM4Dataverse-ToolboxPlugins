@@ -11,6 +11,8 @@ ALM4Dataverse releases.
 > **Host:** XrmToolBox on Windows. The shared Power Platform ToolBox tool also supports Linux; the
 > XrmToolBox host is Windows-only.
 
+![ALM Setup and Dashboard in the XrmToolBox tools list](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/xrmtoolbox-tools-list.png)
+
 ![XrmToolBox launcher with a demo repository selected](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/xrmtoolbox-launcher.png)
 
 ![The real ALM4Dataverse setup wizard embedded in XrmToolBox](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/xrmtoolbox-wizard.png)
@@ -40,7 +42,8 @@ not reimplement or reinterpret setup.
 ## Install
 
 Install **ALM Setup and Dashboard** from the XrmToolBox Tool Library, or install the
-NuGet package `Alm4Dataverse.XrmToolBox` into XrmToolBox.
+NuGet package `Alm4Dataverse.XrmToolBox` into XrmToolBox. The tool appears in the XrmToolBox
+**Tools** tab as **ALM Setup and Dashboard**.
 
 The package contains the plugin assembly plus the shared web UI under
 `Plugins/Alm4Dataverse.XrmToolBox/`. XrmToolBox extracts the package into its Plugins folder. The
