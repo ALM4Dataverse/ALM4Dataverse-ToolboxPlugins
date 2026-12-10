@@ -159,11 +159,31 @@ jobs:
           user: ${{ vars.NUGET_USER }}
 
       - name: Publish the plugin to NuGet
-        run: >
-          dotnet nuget push artifacts/xrmtoolbox/*.nupkg
-          --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
-          --source https://api.nuget.org/v3/index.json
-          --skip-duplicate
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem -Path artifacts/xrmtoolbox -Filter *.nupkg)
+          if ($packages.Count -eq 0) {
+            throw "No XrmToolBox package found in artifacts/xrmtoolbox."
+          }
+          foreach ($package in $packages) {
+            Write-Host "Publishing $($package.Name)..."
+            & dotnet nuget push $package.FullName `
+              --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) {
+              throw "Publishing $($package.Name) failed with exit code $LASTEXITCODE."
+            }
+          }
 
       - name: Attach the plugin package to the GitHub release
-        run: gh release upload "$RELEASE_TAG" artifacts/xrmtoolbox/*.nupkg --clobber
+        shell: pwsh
+        run: |
+          $packages = @(Get-ChildItem -Path artifacts/xrmtoolbox -Filter *.nupkg)
+          if ($packages.Count -eq 0) {
+            throw "No XrmToolBox package found in artifacts/xrmtoolbox."
+          }
+          & gh release upload "$env:RELEASE_TAG" $packages.FullName --clobber
+          if ($LASTEXITCODE -ne 0) {
+            throw "Attaching the plugin package to the GitHub release failed with exit code $LASTEXITCODE."
+          }
