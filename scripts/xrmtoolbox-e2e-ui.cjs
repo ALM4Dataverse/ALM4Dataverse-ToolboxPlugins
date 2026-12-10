@@ -128,7 +128,9 @@ async function main() {
         console.error("PAGE AFTER RELOAD", page.url());
         await waitForText(page, "ALM4Dataverse", 60000);
 
-        if ((await bodyText(page)).includes("Welcome to ALM4Dataverse")) {
+        if ((await bodyText(page)).includes("Welcome to ALM4Dataverse") ||
+            (await bodyText(page)).includes("Your permission is needed to continue") ||
+            (await bodyText(page)).includes("Why the setup worker needs permission")) {
             await clickButton(page, "Continue");
         }
 

@@ -78,6 +78,85 @@ function Wait-ForHttp([string]$Url, [int]$TimeoutSeconds = 30) {
     throw "Timed out waiting for $Url."
 }
 
+function Initialize-WindowCapture {
+    if ("XrmToolBoxE2EWindow" -as [type]) {
+        return
+    }
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+public static class XrmToolBoxE2EWindow
+{
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+    public struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+}
+"@
+}
+
+function Maximize-XrmToolBoxWindow($Process) {
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+        $Process.Refresh()
+        if ($Process.MainWindowHandle -ne 0) {
+            break
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    if ($Process.MainWindowHandle -eq 0) {
+        return
+    }
+
+    Initialize-WindowCapture
+    [XrmToolBoxE2EWindow]::ShowWindow($Process.MainWindowHandle, 3) | Out-Null
+    [XrmToolBoxE2EWindow]::SetForegroundWindow($Process.MainWindowHandle) | Out-Null
+    Start-Sleep -Seconds 1
+}
+
+function Save-XrmToolBoxWindowScreenshot($Process, [string]$Path) {
+    try {
+        $Process.Refresh()
+        if ($Process.MainWindowHandle -eq 0) {
+            return
+        }
+        Initialize-WindowCapture
+        Add-Type -AssemblyName System.Drawing
+        [XrmToolBoxE2EWindow]::SetForegroundWindow($Process.MainWindowHandle) | Out-Null
+        Start-Sleep -Milliseconds 500
+
+        $rect = New-Object XrmToolBoxE2EWindow+RECT
+        [XrmToolBoxE2EWindow]::GetWindowRect($Process.MainWindowHandle, [ref]$rect) | Out-Null
+        $width = [Math]::Max(1, $rect.Right - $rect.Left)
+        $height = [Math]::Max(1, $rect.Bottom - $rect.Top)
+        $bitmap = [System.Drawing.Bitmap]::new($width, $height)
+        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        try {
+            $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, [System.Drawing.Size]::new($width, $height))
+            $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+        }
+        finally {
+            $graphics.Dispose()
+            $bitmap.Dispose()
+        }
+    }
+    catch {
+        Write-Warning "The XrmToolBox window screenshot could not be captured: $($_.Exception.Message)"
+    }
+}
+
 function Stop-XrmToolBox {
     Get-Process XrmToolBox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     $deadline = (Get-Date).AddSeconds(20)
@@ -120,6 +199,7 @@ function Start-XrmToolBox {
         # The cursor move is only needed to keep automated clicks away from the tool.
     }
     Wait-ForHttp "http://127.0.0.1:$DebugPort/json" 90
+    Maximize-XrmToolBoxWindow $process
     return $process
 }
 
@@ -299,6 +379,7 @@ if (-not (`$library.PerformInstallation(`$library.PendingUpdates, `$null))) {
     }
     Write-Host $firstOutput
     $first = $firstOutput | Select-Object -Last 1 | ConvertFrom-Json
+    Save-XrmToolBoxWindowScreenshot -Process $xrmToolBoxProcess -Path (Join-Path $screenshots "xrmtoolbox-window-first.png")
 
     Write-Host "Restarting XrmToolBox to check saved-target persistence..."
     Stop-XrmToolBox
@@ -309,6 +390,7 @@ if (-not (`$library.PerformInstallation(`$library.PendingUpdates, `$null))) {
     }
     Write-Host $secondOutput
     $second = $secondOutput | Select-Object -Last 1 | ConvertFrom-Json
+    Save-XrmToolBoxWindowScreenshot -Process $xrmToolBoxProcess -Path (Join-Path $screenshots "xrmtoolbox-window-second.png")
 
     if (-not $first.savedTarget -or -not $second.savedTarget) {
         throw "Saved-target persistence was not verified."
