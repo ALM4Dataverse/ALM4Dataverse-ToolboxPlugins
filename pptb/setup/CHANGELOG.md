@@ -3,6 +3,17 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.5.2
+
+- Keep saved setup cards from launching on stray activation; use the explicit Setup button.
+- Use host-aware wording in the shared launcher and worker permission copy.
+- Share launcher contracts, validation and saved-target logic with the XrmToolBox companion.
+
+## 1.5.1
+
+- Align the marketplace branding with the ALM Setup and Dashboard name.
+- Expand the setup safety, Preview/Apply and rollback guidance.
+
 ## 1.5.0
 
 - Show startup checks before the main screen and clarify the temporary tool downloads started by Continue.

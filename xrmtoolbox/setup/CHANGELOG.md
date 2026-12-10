@@ -3,6 +3,12 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.5.2
+
+- Show the corrected tool author (Rob Wood and ALM4Dataverse project contributors) in the
+  XrmToolBox Tools tab.
+- Add the tools-list screenshot and documentation links.
+
 ## 1.5.1
 
 - Add the XrmToolBox companion for the ALM Setup and Dashboard tool.
