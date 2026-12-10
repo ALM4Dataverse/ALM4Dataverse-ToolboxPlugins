@@ -20,7 +20,7 @@
         <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
         <PackageReference Include="XrmToolBoxPackage" Version="1.2026.9.78" ExcludeAssets="runtime" PrivateAssets="all" />
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3351.48" ExcludeAssets="runtime" PrivateAssets="all" />
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.3" ExcludeAssets="runtime" PrivateAssets="all" />
+        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" ExcludeAssets="runtime" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\..\shared\Alm4Dataverse.Toolbox.Core\Alm4Dataverse.Toolbox.Core.csproj" />
