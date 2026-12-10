@@ -4,7 +4,7 @@
         <id>Alm4Dataverse.XrmToolBox</id>
         <version>$version$</version>
         <title>ALM Setup and Dashboard for XrmToolBox</title>
-        <authors>ALM4Dataverse</authors>
+        <authors>Rob Wood and ALM4Dataverse project contributors</authors>
         <owners>ALM4Dataverse</owners>
         <requireLicenseAcceptance>false</requireLicenseAcceptance>
         <license type="expression">MIT</license>

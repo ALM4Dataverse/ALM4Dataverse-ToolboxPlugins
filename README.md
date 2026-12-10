@@ -21,6 +21,10 @@ Both hosts reuse the same React launcher, launcher contracts and verified `.NET 
 The XrmToolBox tool opens without a Dataverse connection and persists saved targets through
 XrmToolBox's settings manager.
 
+The XrmToolBox **Tools** tab lists the companion as **ALM Setup and Dashboard**:
+
+![ALM Setup and Dashboard in the XrmToolBox tools list](./docs/images/xrmtoolbox-tools-list.png)
+
 ## Review changes before applying
 
 The embedded setup wizard lists the pending changes in **Preview**. It requires a successful
