@@ -14,6 +14,9 @@
         "validate": "npm run validate --workspace @alm4dataverse/powerplatformtoolbox-setup",
         "check": "npm run lint && npm run test && npm run build && npm run verify-package && npm run validate:offline",
         "verify-package": "npm run verify-package --workspace @alm4dataverse/powerplatformtoolbox-setup",
+        "build:xrmtoolbox": "pwsh -NoProfile -File xrmtoolbox/setup/build.ps1",
+        "test:xrmtoolbox-shim": "node --test xrmtoolbox/setup/tests/hostShim.test.cjs",
+        "test:xrmtoolbox-e2e": "pwsh -NoProfile -File scripts/test-xrmtoolbox-e2e.ps1",
         "release:prepare": "node scripts/set-version.mjs",
         "release:check": "node scripts/check-release.mjs",
         "dev": "npm run dev --workspace @alm4dataverse/powerplatformtoolbox-setup",
@@ -24,5 +27,8 @@
     },
     "overrides": {
         "tar": "8.1.3"
+    },
+    "devDependencies": {
+        "playwright-core": "^1.65.2"
     }
 }

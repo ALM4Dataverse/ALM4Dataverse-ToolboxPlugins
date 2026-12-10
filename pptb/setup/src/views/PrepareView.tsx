@@ -187,7 +187,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             const ProviderIcon = target.provider === "github" ? GitHubIcon : AzureDevOpsIcon;
                             return (
                                 <article key={target.id} className="saved-card">
-                                    <button type="button" className="saved-card-main" disabled={state.isStarting} onClick={() => launch(target)}>
+                                    <div className="saved-card-main">
                                         <span className={`saved-provider-icon ${target.provider}`}>
                                             <ProviderIcon size={18} />
                                         </span>
@@ -199,7 +199,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                             {target.kind === "folder" ? <FolderIcon size={12} /> : <GlobeIcon size={12} />}
                                             {target.kind === "folder" ? "Folder" : providerLabel(target.provider)}
                                         </span>
-                                    </button>
+                                    </div>
                                     <div className="saved-actions">
                                         <button
                                             type="button"

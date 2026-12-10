@@ -1,15 +1,17 @@
 # Development and maintenance
 
-This guide covers building, testing, packaging and maintaining the Power Platform ToolBox plugin.
-For user instructions and setup safety information, see the
-[tool README](../pptb/setup/README.md).
+This guide covers building, testing, packaging and maintaining the Power Platform ToolBox and
+XrmToolBox plugins. For user instructions and setup safety information, see the
+[Power Platform ToolBox tool README](../pptb/setup/README.md) or the
+[XrmToolBox tool README](../xrmtoolbox/setup/Alm4Dataverse.XrmToolBox/README.md).
 
 ## Repository layout
 
-- `pptb/setup/` — ToolBox plugin, React UI and .NET setup worker.
+- `pptb/setup/` — Power Platform ToolBox plugin, React UI and .NET setup worker.
+- `xrmtoolbox/setup/` — XrmToolBox plugin, WebView2 host, worker client and NuGet packaging.
+- `shared/` — C# contracts, validation and saved-target helpers shared by both hosts.
 - `contracts/` — launcher handshake and web-message schemas.
 - `docs/` — integration, release and maintenance documentation.
-- `xrmtoolbox/` — reserved for a future companion tool.
 
 The plugin hosts the released ALM4Dataverse setup wizard; it does not reimplement that wizard.
 The [launcher integration guide](./launcher-integration.md) describes the upstream contract and
@@ -17,7 +19,8 @@ behavior required by the worker.
 
 ## Requirements and checks
 
-Use Node.js 22 or later, npm 11 or later and the .NET 10 SDK.
+Use Node.js 22 or later, npm 11 or later and the .NET 10 SDK. Building the XrmToolBox plugin also
+requires Windows with the .NET Framework 4.8 targeting pack.
 
 From the repository root:
 
@@ -35,6 +38,36 @@ Build and package the native worker with:
 ```bash
 dotnet build pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj -c Release
 npm run --workspace @alm4dataverse/powerplatformtoolbox-setup pack:worker
+```
+
+## Shared core and XrmToolBox plugin
+
+The worker and XrmToolBox plugin share `shared/Alm4Dataverse.Toolbox.Core`. Run its tests with:
+
+```bash
+dotnet test shared/Alm4Dataverse.Toolbox.Core.Tests/Alm4Dataverse.Toolbox.Core.Tests.csproj -c Release
+```
+
+Build the XrmToolBox plugin and NuGet package on Windows:
+
+```powershell
+npm run test:xrmtoolbox-shim
+pwsh -File xrmtoolbox/setup/build.ps1
+```
+
+The script builds the shared React UI, copies it into the plugin, builds the .NET Framework 4.8
+plugin and creates `artifacts/xrmtoolbox/Alm4Dataverse.XrmToolBox.<version>.nupkg`. The plugin
+version is read from `pptb/setup/package.json`, so both hosts share the release version.
+
+The XrmToolBox end-to-end harness builds a local private NuGet feed and an XrmToolBox custom
+repository, installs the plugin through the real XrmToolBox Tool Library code, launches an isolated
+XrmToolBox and drives the WebView2 UI over CDP. It verifies repository listing, setup start/display,
+stop and saved-target persistence across restart. Use live mode with the current GitHub sign-in, or
+mock mode for deterministic CI:
+
+```powershell
+pwsh -File scripts/test-xrmtoolbox-e2e.ps1
+pwsh -File scripts/test-xrmtoolbox-e2e.ps1 -Mode mock
 ```
 
 ## Local UI development

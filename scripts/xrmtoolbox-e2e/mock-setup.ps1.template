@@ -1,0 +1,190 @@
+param(
+    [switch]$NoBrowser,
+    [string]$LauncherMode,
+    [string]$LauncherResultPath,
+    [string]$TenantId,
+    [string]$PreferredUsername,
+    [switch]$SwitchAccount,
+    [string]$ALM4DataverseRef,
+    [string]$SharedRepository,
+    [string]$SharedRepositoryRef,
+    [string]$SharedSourceProvider,
+    [string]$SharedSourceRepository,
+    [string]$SharedSourceRef,
+    [string]$RepositoryFullName,
+    [string]$OrganizationName,
+    [string]$ProjectName,
+    [string]$RepositoryName,
+    [switch]$NewRepository,
+    [switch]$Dashboard,
+    [int]$Port
+)
+
+$ErrorActionPreference = "Stop"
+$Provider = "__PROVIDER__"
+$MockAccount = "mock-user"
+
+function Write-LauncherResult([hashtable]$Result) {
+    if (-not $LauncherResultPath) {
+        throw "LauncherResultPath is required."
+    }
+    $directory = Split-Path -Parent $LauncherResultPath
+    if ($directory) {
+        [System.IO.Directory]::CreateDirectory($directory) | Out-Null
+    }
+    $json = $Result | ConvertTo-Json -Depth 10
+    [System.IO.File]::WriteAllText($LauncherResultPath, $json, [System.Text.UTF8Encoding]::new($false))
+}
+
+$repository = if ($Provider -eq "azdo") {
+    [ordered]@{
+        id = "mock-org/mock-project/mock-repo"
+        name = "mock-org / mock-project / mock-repo"
+        organization = "mock-org"
+        project = "mock-project"
+        repository = "mock-repo"
+        defaultBranch = "main"
+    }
+} else {
+    [ordered]@{
+        id = "mock-owner/mock-repo"
+        name = "mock-owner/mock-repo"
+        organization = $null
+        project = $null
+        repository = "mock-repo"
+        defaultBranch = "main"
+    }
+}
+
+switch ($LauncherMode) {
+    "ListRepositories" {
+        Write-LauncherResult @{
+            schemaVersion = 1
+            product = "ALM4Dataverse"
+            operation = "ListRepositories"
+            provider = $Provider
+            signedIn = $true
+            account = $MockAccount
+            repositories = @($repository)
+            error = $null
+        }
+        return
+    }
+    "SignIn" {
+        Write-LauncherResult @{
+            schemaVersion = 1
+            product = "ALM4Dataverse"
+            operation = "SignIn"
+            provider = $Provider
+            signedIn = $true
+            account = $MockAccount
+            repositories = @()
+            error = $null
+        }
+        return
+    }
+    "CheckPrerequisites" {
+        Write-LauncherResult @{
+            schemaVersion = 1
+            product = "ALM4Dataverse"
+            operation = "CheckPrerequisites"
+            provider = $Provider
+            prerequisites = @(
+                @{
+                    id = "git"
+                    name = "Git"
+                    command = "git"
+                    present = $true
+                    setupWillInstall = $false
+                }
+            )
+        }
+        return
+    }
+    "ListSharedRefs" {
+        Write-LauncherResult @{
+            schemaVersion = 1
+            product = "ALM4Dataverse"
+            operation = "ListSharedRefs"
+            provider = $Provider
+            signedIn = $true
+            account = $MockAccount
+            refs = @(
+                @{
+                    version = "1.33.0"
+                    tag = "v1.33.0"
+                    isPrerelease = $false
+                    publishedAt = "2026-12-09T08:31:57Z"
+                    kind = "release"
+                },
+                @{
+                    version = "stable"
+                    tag = "stable"
+                    isPrerelease = $false
+                    publishedAt = $null
+                    kind = "branch"
+                }
+            )
+            error = $null
+        }
+        return
+    }
+}
+
+# Full setup: host a tiny loopback wizard so the launcher can embed and display it.
+if ($Port -le 0) {
+    $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    $probe.Start()
+    $Port = ([System.Net.IPEndPoint]$probe.LocalEndpoint).Port
+    $probe.Stop()
+}
+
+$token = [Guid]::NewGuid().ToString("N")
+$listener = [System.Net.HttpListener]::new()
+$listener.Prefixes.Add("http://127.0.0.1:$Port/")
+$listener.Start()
+
+try {
+    Write-Output "ALM4Dataverse setup is available at: http://127.0.0.1:$Port/?token=$token"
+    [Console]::Out.Flush()
+
+    while ($true) {
+        $context = $listener.GetContext()
+        try {
+            $path = $context.Request.Url.AbsolutePath
+            if ($path -eq "/api/shutdown") {
+                $ok = [System.Text.Encoding]::UTF8.GetBytes('{"ok":true}')
+                $context.Response.StatusCode = 200
+                $context.Response.ContentType = "application/json; charset=utf-8"
+                $context.Response.OutputStream.Write($ok, 0, $ok.Length)
+                $context.Response.Close()
+                break
+            }
+
+            $html = @"
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ALM4Dataverse Setup</title></head>
+<body style="font-family:Segoe UI,sans-serif;margin:40px;color:#1f2937">
+<h1>ALM4Dataverse mock setup</h1>
+<p>Provider: $Provider</p>
+<p>Working directory: $(Get-Location)</p>
+<p>This page is served by the end-to-end test harness. No repository or Dataverse changes are made.</p>
+</body>
+</html>
+"@
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($html)
+            $context.Response.StatusCode = 200
+            $context.Response.ContentType = "text/html; charset=utf-8"
+            $context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
+            $context.Response.Close()
+        }
+        catch {
+            try { $context.Response.Abort() } catch { }
+        }
+    }
+}
+finally {
+    try { $listener.Stop() } catch { }
+    try { $listener.Close() } catch { }
+}

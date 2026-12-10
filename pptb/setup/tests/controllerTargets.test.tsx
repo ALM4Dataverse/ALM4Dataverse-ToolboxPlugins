@@ -345,7 +345,7 @@ describe("useSetupController targets", () => {
         expect(await screen.findByRole("heading", { name: "Your permission is needed to continue" })).toBeVisible();
         const continueButton = await screen.findByRole("button", { name: "Continue" });
         await waitFor(() => expect(continueButton).toBeEnabled());
-        expect(screen.getByText(/downloads the required setup tools to temporary ToolBox files/i)).toBeInTheDocument();
+        expect(screen.getByText(/downloads the required setup tools and starts the worker/i)).toBeInTheDocument();
         expect(workerConnections).toHaveLength(0);
 
         fireEvent.click(continueButton);

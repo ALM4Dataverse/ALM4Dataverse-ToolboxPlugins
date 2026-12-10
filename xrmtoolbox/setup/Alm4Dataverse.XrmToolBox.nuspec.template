@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+    <metadata>
+        <id>Alm4Dataverse.XrmToolBox</id>
+        <version>$version$</version>
+        <title>ALM Setup and Dashboard for XrmToolBox</title>
+        <authors>ALM4Dataverse</authors>
+        <owners>ALM4Dataverse</owners>
+        <requireLicenseAcceptance>false</requireLicenseAcceptance>
+        <license type="expression">MIT</license>
+        <projectUrl>https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/xrmtoolbox/setup</projectUrl>
+        <iconUrl>https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/xrmtoolbox-icon.png</iconUrl>
+        <description>Set up ALM4Dataverse or open its project dashboard inside XrmToolBox. The tool reuses the same React launcher and verified ALM4Dataverse setup worker as the Power Platform ToolBox companion.</description>
+        <summary>Set up ALM4Dataverse or open its project dashboard inside XrmToolBox.</summary>
+        <releaseNotes>See the changelog at https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/xrmtoolbox/setup/CHANGELOG.md</releaseNotes>
+        <copyright>Copyright © ALM4Dataverse</copyright>
+        <tags>XrmToolBox ALM4Dataverse Dataverse ALM Setup Dashboard</tags>
+        <readme>README.md</readme>
+        <dependencies>
+            <group targetFramework=".NETFramework4.8">
+                <dependency id="XrmToolBoxPackage" version="[$xrmToolBoxVersion$,)" />
+            </group>
+        </dependencies>
+    </metadata>
+    <files>
+        <file src="Alm4Dataverse.XrmToolBox\bin\$configuration$\Alm4Dataverse.XrmToolBox.dll" target="lib\net48\Plugins" />
+        <file src="Alm4Dataverse.XrmToolBox\bin\$configuration$\Alm4Dataverse.Toolbox.Core.dll" target="lib\net48\Plugins\Alm4Dataverse.XrmToolBox" />
+        <file src="Alm4Dataverse.XrmToolBox\ui\**\*" target="lib\net48\Plugins\Alm4Dataverse.XrmToolBox\ui" />
+        <file src="Alm4Dataverse.XrmToolBox\README.md" target="" />
+    </files>
+</package>

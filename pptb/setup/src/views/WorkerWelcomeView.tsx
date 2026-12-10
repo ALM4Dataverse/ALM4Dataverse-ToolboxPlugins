@@ -7,6 +7,8 @@ export interface WorkerWelcomeViewProps {
 
 export function WorkerWelcomeView({ controller }: WorkerWelcomeViewProps) {
     const checking = !controller.workerAuthorizationChecked;
+    const hostName = controller.host.hostName ?? "Power Platform ToolBox";
+    const isXrmToolBox = controller.host.hostKind === "xrmtoolbox";
 
     return (
         <section className="view prepare-view" aria-label="Setup worker permission">
@@ -23,18 +25,28 @@ export function WorkerWelcomeView({ controller }: WorkerWelcomeViewProps) {
                     <div>
                         <strong>Why the setup worker needs permission</strong>
                         <p>
-                            Setup can't currently run within the Power Platform Toolbox sandbox because it needs to use
-                            Git and other tools on your computer to prepare and launch the setup wizard. A separate
-                            worker handles those tasks, and Power Platform Toolbox will ask your permission before it
-                            runs.
+                            {isXrmToolBox ? (
+                                <>
+                                    Setup cannot run inside the XrmToolBox process because it needs to use Git and other
+                                    tools on your computer to prepare and launch the setup wizard. XrmToolBox starts a
+                                    separate worker only after you choose Continue and stops it when this tool closes.
+                                </>
+                            ) : (
+                                <>
+                                    Setup can't currently run within the Power Platform Toolbox sandbox because it needs
+                                    to use Git and other tools on your computer to prepare and launch the setup wizard.
+                                    A separate worker handles those tasks, and Power Platform Toolbox will ask your
+                                    permission before it runs.
+                                </>
+                            )}
                         </p>
                     </div>
                 </div>
 
                 <p className="muted">
-                    Continuing downloads the required setup tools to temporary ToolBox files and starts the worker so it
-                    can check your workspace. It does not start an ALM4Dataverse setup run or make repository or
-                    Dataverse changes. ToolBox remembers successful permission for this version.
+                    Continuing downloads the required setup tools and starts the worker so it can check your
+                    workspace. It does not start an ALM4Dataverse setup run or make repository or Dataverse changes.{" "}
+                    {hostName} remembers successful permission for this version.
                 </p>
 
                 {controller.workerAuthorizationError ? (
@@ -53,7 +65,7 @@ export function WorkerWelcomeView({ controller }: WorkerWelcomeViewProps) {
                         {checking ? (
                             <span className="muted" role="status">Checking saved permission…</span>
                         ) : controller.workerAuthorizationPending ? (
-                            <span className="muted" role="status">Waiting for Power Platform ToolBox…</span>
+                            <span className="muted" role="status">Waiting for {hostName}…</span>
                         ) : (
                             <span className="muted">You can review each setup action before it changes anything.</span>
                         )}

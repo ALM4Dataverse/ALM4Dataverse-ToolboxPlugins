@@ -1,0 +1,139 @@
+name: XrmToolBox
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "xrmtoolbox/**"
+      - "shared/**"
+      - "pptb/setup/src/**"
+      - "pptb/setup/public/**"
+      - "pptb/setup/index.html"
+      - "pptb/setup/package.json"
+      - "pptb/setup/tsconfig.json"
+      - "pptb/setup/vite.config.ts"
+      - "contracts/**"
+      - "scripts/xrmtoolbox-*"
+      - "scripts/test-xrmtoolbox-e2e.ps1"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/xrmtoolbox-setup.yml"
+  pull_request:
+    paths:
+      - "xrmtoolbox/**"
+      - "shared/**"
+      - "pptb/setup/src/**"
+      - "pptb/setup/public/**"
+      - "pptb/setup/index.html"
+      - "pptb/setup/package.json"
+      - "pptb/setup/tsconfig.json"
+      - "pptb/setup/vite.config.ts"
+      - "contracts/**"
+      - "scripts/xrmtoolbox-*"
+      - "scripts/test-xrmtoolbox-e2e.ps1"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/xrmtoolbox-setup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xrmtoolbox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shared:
+    name: Shared contracts and validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet test shared/Alm4Dataverse.Toolbox.Core.Tests/Alm4Dataverse.Toolbox.Core.Tests.csproj -c Release
+
+  ui:
+    name: Shared web UI and host shim
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run test:xrmtoolbox-shim
+      - run: npm audit --audit-level=high
+
+  plugin:
+    name: Build and pack the XrmToolBox plugin
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: npm ci --no-audit --no-fund
+      - run: pwsh -NoProfile -File xrmtoolbox/setup/build.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xrmtoolbox-package
+          path: artifacts/xrmtoolbox/*.nupkg
+          if-no-files-found: error
+
+  e2e:
+    name: XrmToolBox mock end-to-end
+    # The UI test needs an interactive Windows desktop. Run it on main and on demand,
+    # not on every pull request.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs:
+      - plugin
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Ensure the WebView2 runtime is installed
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $runtime = Get-ItemProperty $key -ErrorAction SilentlyContinue
+          if (-not $runtime) {
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile "$env:TEMP\MicrosoftEdgeWebview2Setup.exe"
+            Start-Process "$env:TEMP\MicrosoftEdgeWebview2Setup.exe" -ArgumentList '/silent','/install' -Wait
+          }
+
+      - run: npm ci --no-audit --no-fund
+      - run: pwsh -NoProfile -File scripts/test-xrmtoolbox-e2e.ps1 -Mode mock
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: xrmtoolbox-e2e-screenshots
+          path: artifacts/xrmtoolbox-e2e/screenshots
+          if-no-files-found: warn

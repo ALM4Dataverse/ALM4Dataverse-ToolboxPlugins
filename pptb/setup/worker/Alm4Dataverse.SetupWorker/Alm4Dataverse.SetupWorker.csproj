@@ -20,6 +20,9 @@
         <RestoreAdditionalProjectSources>https://www.powershellgallery.com/api/v2/</RestoreAdditionalProjectSources>
     </PropertyGroup>
     <ItemGroup>
+        <ProjectReference Include="..\..\..\..\shared\Alm4Dataverse.Toolbox.Core\Alm4Dataverse.Toolbox.Core.csproj" />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="MessagePack" Version="2.5.307" />
         <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" GeneratePathProperty="true" />
         <PackageReference Include="Microsoft.PowerShell.Archive" Version="1.2.7" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
