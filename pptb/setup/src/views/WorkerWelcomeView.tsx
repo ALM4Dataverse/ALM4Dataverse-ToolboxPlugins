@@ -13,7 +13,7 @@ export function WorkerWelcomeView({ controller }: WorkerWelcomeViewProps) {
             <section className="card new-setup-card">
                 <div className="section-heading">
                     <div>
-                        <h2>Welcome to ALM4Dataverse</h2>
+                        <h2>Your permission is needed to continue</h2>
                         <p className="muted">One permission is needed before setup can begin.</p>
                     </div>
                 </div>

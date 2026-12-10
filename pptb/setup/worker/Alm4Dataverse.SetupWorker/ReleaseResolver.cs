@@ -45,7 +45,9 @@ public sealed partial class ReleaseResolver
 {
     private const string Repository = "ALM4Dataverse/ALM4Dataverse";
     private const string ReleaseDownloadPrefix = "https://github.com/ALM4Dataverse/ALM4Dataverse/releases/download/";
+    private const string MinimumSafeReleaseVersion = "1.34.0";
     private const long MaximumScriptBytes = 20 * 1024 * 1024;
+    private static readonly Version MinimumSafeVersion = new(1, 34, 0);
 
     private static readonly HttpClient Http = CreateHttpClient();
 
@@ -54,6 +56,9 @@ public sealed partial class ReleaseResolver
 
     [GeneratedRegex("^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$", RegexOptions.CultureInvariant)]
     private static partial Regex RepositoryPattern();
+
+    [GeneratedRegex("^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", RegexOptions.CultureInvariant)]
+    private static partial Regex StableReleaseVersionPattern();
 
     private static HttpClient CreateHttpClient()
     {
@@ -119,6 +124,26 @@ public sealed partial class ReleaseResolver
             if (string.IsNullOrWhiteSpace(tagName))
             {
                 throw new SetupWorkerException("The GitHub release response did not include a tag name.");
+            }
+
+            if (!root.TryGetProperty("prerelease", out var prereleaseElement) ||
+                prereleaseElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            {
+                throw new SetupWorkerException("The GitHub release response did not include a valid prerelease status.");
+            }
+            if (prereleaseElement.GetBoolean())
+            {
+                throw new SetupWorkerException($"The ALM4Dataverse release '{tagName}' is a prerelease. Choose a stable release version {MinimumSafeReleaseVersion} or later.");
+            }
+
+            var versionMatch = StableReleaseVersionPattern().Match(tagName);
+            if (!versionMatch.Success || !Version.TryParse(tagName.StartsWith('v') ? tagName[1..] : tagName, out var releaseVersion))
+            {
+                throw new SetupWorkerException($"The ALM4Dataverse release tag '{tagName}' is not a stable semantic version. Choose a stable release version {MinimumSafeReleaseVersion} or later.");
+            }
+            if (releaseVersion < MinimumSafeVersion)
+            {
+                throw new SetupWorkerException($"The ALM4Dataverse release '{tagName}' is older than the minimum safe version {MinimumSafeReleaseVersion}. Update ALM4Dataverse and try again.");
             }
 
             var publishedAt = root.TryGetProperty("published_at", out var publishedElement) ? publishedElement.GetString() : null;
