@@ -61,6 +61,7 @@ export interface SetupController {
     copyText(text: string): Promise<void>;
     openExternal(url: string): Promise<void>;
     completeFromWizard(result: SetupResult): Promise<void>;
+    finishCompleted(): Promise<void>;
 }
 
 const POLL_INTERVAL_MS = 2000;
@@ -669,6 +670,16 @@ export function useSetupController(hostOverride?: Host): SetupController {
         }
 
         if (handshake && (handshake.finished || handshake.cancelled || handshake.error)) {
+            if (operationRef.current === "setup" && handshake.finished && !handshake.cancelled && !handshake.error) {
+                // Keep the native completion screen visible so users can review the
+                // applied actions and their outcomes before moving to the checklist.
+                stopPolling();
+                await releaseGuard();
+                if (mountedRef.current) {
+                    dispatch({ type: "completed", result: handshake.result, handshake });
+                }
+                return;
+            }
             await finish(handshake.result, handshake);
             return;
         }
@@ -1086,10 +1097,44 @@ export function useSetupController(hostOverride?: Host): SetupController {
 
     const completeFromWizard = useCallback(
         async (result: SetupResult): Promise<void> => {
-            await finish(result, stateRef.current.handshake);
+            if (operationRef.current !== "setup") {
+                await finish(result, stateRef.current.handshake);
+                return;
+            }
+            stopPolling();
+            await releaseGuard();
+            if (!mountedRef.current) {
+                return;
+            }
+            dispatch({ type: "completed", result, handshake: stateRef.current.handshake });
         },
-        [finish],
+        [finish, releaseGuard, stopPolling],
     );
+
+    const finishCompleted = useCallback(async (): Promise<void> => {
+        const current = stateRef.current;
+        let handshake = current.handshake;
+        const workingDirectory = activeWorkingDirectoryRef.current;
+        if (workingDirectory) {
+            try {
+                const read = await host.readHandshake(workingDirectory);
+                if (read.handshake) {
+                    handshake = read.handshake;
+                }
+            } catch {
+                // The completed handshake already in state is still usable.
+            }
+        }
+        const result = current.result ?? handshake?.result ?? null;
+        const worker = workerRef.current;
+        workerRef.current = null;
+        try {
+            await worker?.dispose();
+        } catch {
+            // Best effort; the setup host has already finished.
+        }
+        await finish(result, handshake);
+    }, [finish, host]);
 
     return {
         state,
@@ -1122,6 +1167,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         copyText,
         openExternal,
         completeFromWizard,
+        finishCompleted,
     };
 }
 

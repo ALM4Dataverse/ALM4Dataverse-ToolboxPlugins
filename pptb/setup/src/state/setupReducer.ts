@@ -63,6 +63,7 @@ export type SetupAction =
     | { type: "started"; setup: SetupStartResult; target: WizardTarget }
     | { type: "status"; status: SetupStatus }
     | { type: "handshake"; handshake: Handshake | null; error: string | null }
+    | { type: "completed"; result: SetupResult | null; handshake: Handshake | null }
     | { type: "finish"; result: SetupResult | null; handshake: Handshake | null }
     | { type: "error"; message: string }
     | { type: "stopping" }
@@ -236,6 +237,14 @@ export function setupReducer(state: SetupState, action: SetupAction): SetupState
             return { ...state, status: action.status };
         case "handshake":
             return { ...state, handshake: action.handshake, handshakeError: action.error };
+        case "completed":
+            return {
+                ...state,
+                isStarting: false,
+                isStopping: false,
+                handshake: action.handshake ?? state.handshake,
+                result: action.result ?? action.handshake?.result ?? state.result,
+            };
         case "finish":
             return {
                 ...state,

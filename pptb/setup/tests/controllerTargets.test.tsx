@@ -520,7 +520,7 @@ describe("useSetupController targets", () => {
         const versionSelect = await screen.findByRole("combobox", { name: "Version" });
         expect(versionSelect).toHaveValue("v1.34.3");
         expect(versionSelect.querySelectorAll("option")).toHaveLength(1);
-        expect(screen.getByText(/This tool release is pinned to ALM4Dataverse 1\.34\.3/)).toBeInTheDocument();
+        expect(screen.getByText(/This version of the tool can install ALM4Dataverse version 1\.34\.3 only/)).toBeInTheDocument();
         expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).toBeNull();
     });
 
@@ -759,6 +759,41 @@ describe("useSetupController targets", () => {
         await act(async () => {
             await hook.result.current.stop();
         });
+    });
+
+    it("keeps the native completion screen visible until the user finishes", async () => {
+        const handshake = {
+            ...setupHandshake("github", "owner/app"),
+            finished: true,
+            result: {
+                repositoryUrl: "https://github.com/owner/app",
+                provider: "github" as const,
+                applied: true,
+                summary: "Setup action results are available.",
+            },
+        };
+        const { host } = createFakeHost({
+            workerConsentVersion: packageJson.version,
+            setupStatus: { running: true, handshake },
+        });
+        const hook = renderHook(() => useSetupController(host));
+
+        await act(async () => {
+            await hook.result.current.authorizeWorker();
+        });
+        await waitFor(() => expect(hook.result.current.startupComplete).toBe(true));
+        await act(async () => {
+            await hook.result.current.start(folderTarget("github", "/tmp/target"));
+        });
+
+        await waitFor(() => expect(hook.result.current.state.result?.applied).toBe(true), { timeout: 5000 });
+        expect(hook.result.current.state.phase).toBe("setup");
+
+        await act(async () => {
+            await hook.result.current.finishCompleted();
+        });
+        expect(hook.result.current.state.phase).toBe("done");
+        expect(hook.result.current.state.result?.summary).toBe("Setup action results are available.");
     });
 
     it("keeps a started setup visible when saving the last plan fails", async () => {
