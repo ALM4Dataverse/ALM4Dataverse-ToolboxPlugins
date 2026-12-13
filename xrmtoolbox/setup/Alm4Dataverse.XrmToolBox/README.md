@@ -21,8 +21,8 @@ setup worker, so both hosts behave the same way and run the same pinned ALM4Data
 
 ## What it does
 
-1. Uses the ALM4Dataverse release pinned by this plugin version. The launch screen shows that
-   version; setup does not follow `latest`, `stable` or a folder's `alm-config.psd1` source override.
+1. Uses the ALM4Dataverse release pinned by this plugin version. The version list contains only that
+   release; setup does not follow `latest`, `stable` or a folder's `alm-config.psd1` source override.
 2. Downloads `setup-github.ps1` or `setup-azdo.ps1` from that exact release and verifies the embedded
    SHA-256 before running it.
 3. Hosts the setup script in the shared `.NET 10` worker with the bundled PowerShell SDK,

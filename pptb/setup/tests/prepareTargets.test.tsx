@@ -173,15 +173,16 @@ describe("PrepareView saved targets", () => {
         expect(controller.signIn).toHaveBeenCalled();
     });
 
-    it("shows the pinned ALM4Dataverse version without custom repository or version controls", () => {
+    it("shows the pinned release in a single-option version selector without custom repository controls", () => {
         const controller = createController();
         controller.state.provider = "azdo";
         render(<PrepareView controller={controller} />);
 
         expect(screen.getByRole("heading", { name: "ALM4Dataverse version" })).toBeInTheDocument();
-        expect(screen.getByText("v1.34.3")).toBeVisible();
+        const versionSelect = screen.getByRole("combobox", { name: "Version" });
+        expect(versionSelect).toHaveValue("v1.34.3");
+        expect(versionSelect.querySelectorAll("option")).toHaveLength(1);
         expect(screen.getByRole("button", { name: "About ALM4Dataverse 1.34.3" })).toBeVisible();
-        expect(screen.queryByRole("combobox", { name: "Version" })).not.toBeInTheDocument();
         expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).not.toBeInTheDocument();
         expect(screen.queryByRole("textbox", { name: "Repository" })).not.toBeInTheDocument();
         expect(screen.queryByText("Advanced options")).not.toBeInTheDocument();

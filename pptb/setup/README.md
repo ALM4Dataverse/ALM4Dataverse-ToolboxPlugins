@@ -33,8 +33,9 @@ ToolBox.
 
 Setup uses the ALM4Dataverse project: it downloads and verifies the pinned setup script, then embeds
 that exact release's wizard in ToolBox. **This tool release is pinned to one ALM4Dataverse release.**
-The launch screen shows the pinned version with an information button. Setup always runs that
-release and verifies its embedded SHA-256 before it starts. It does not follow `latest` or `stable`.
+The launch screen shows the pinned version with an information button, and the version list contains
+only that release. Setup always runs that release and verifies its embedded SHA-256 before it starts.
+It does not follow `latest` or `stable`.
 
 To use a different ALM4Dataverse release, install the Power Platform ToolBox tool version that
 matches it. The pinned release changes only when a new tool version is published, and the tool

@@ -111,8 +111,9 @@ it reports the problem rather than guessing a shell or standard tool locations.
 The worker embeds one ALM4Dataverse release from `pptb/setup/pinned-release.json`: the tag, version
 and the expected SHA-256 for both provider setup scripts. It downloads only that release, verifies
 the script against the embedded digest, and passes the same tag as `ALM4DataverseRef` plus the
-matching shared workflow selection. There is no runtime version selector, no `latest` lookup and no
-custom shared source. The pin moves only when a new tool release is published.
+matching shared workflow selection. The version list is limited to the pinned release; there is no
+`latest` lookup, no custom shared source and no way to select another version. The pin moves only
+when a new tool release is published.
 
 The plugin and worker are published separately: the worker is published to NuGet first, then the
 `@alm4dataverse/powerplatformtoolbox-setup` package is published to npm. Tag pushes run the release

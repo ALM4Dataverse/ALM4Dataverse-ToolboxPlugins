@@ -513,12 +513,14 @@ describe("useSetupController targets", () => {
         }
     });
 
-    it("shows the pinned ALM4Dataverse release without a version selector", async () => {
+    it("shows the pinned release in a single-option version selector with an information button", async () => {
         const { host } = createFakeHost();
         render(<PrepareHarness host={host} />);
 
-        expect(await screen.findByText("v1.34.3")).toBeInTheDocument();
-        expect(screen.queryByRole("combobox", { name: "Version" })).toBeNull();
+        const versionSelect = await screen.findByRole("combobox", { name: "Version" });
+        expect(versionSelect).toHaveValue("v1.34.3");
+        expect(versionSelect.querySelectorAll("option")).toHaveLength(1);
+        expect(screen.getByRole("button", { name: "About ALM4Dataverse 1.34.3" })).toBeVisible();
         expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).toBeNull();
     });
 
