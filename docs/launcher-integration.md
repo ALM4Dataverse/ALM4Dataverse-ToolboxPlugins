@@ -48,7 +48,7 @@ prevent setup from starting.
 The worker embeds one ALM4Dataverse release and its expected SHA-256 values. The launcher must run
 only that release and must not resolve `latest` or accept a caller-supplied version. A version list
 may be shown only when it contains the pinned release. The pin moves only with a new tool release.
-The launch screen shows the pinned version with an information button explaining that a different
+The launch screen shows the pinned version, with an explanation below the list that a different
 ALM4Dataverse release requires the matching tool version.
 
 The embedded wizard must require a successful Preview before applying deferred changes. A change

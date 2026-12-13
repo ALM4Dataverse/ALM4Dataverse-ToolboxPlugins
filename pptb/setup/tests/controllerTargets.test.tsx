@@ -520,7 +520,7 @@ describe("useSetupController targets", () => {
         const versionSelect = await screen.findByRole("combobox", { name: "Version" });
         expect(versionSelect).toHaveValue("v1.34.3");
         expect(versionSelect.querySelectorAll("option")).toHaveLength(1);
-        expect(screen.getByRole("button", { name: "About ALM4Dataverse 1.34.3" })).toBeVisible();
+        expect(screen.getByText(/This tool release is pinned to ALM4Dataverse 1\.34\.3/)).toBeInTheDocument();
         expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).toBeNull();
     });
 

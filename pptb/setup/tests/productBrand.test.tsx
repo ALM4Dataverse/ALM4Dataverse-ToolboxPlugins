@@ -7,6 +7,6 @@ describe("ProductBrand", () => {
         const { container } = render(<ProductBrand />);
 
         expect(screen.getByText("ALM4Dataverse Setup and Dashboard")).toBeInTheDocument();
-        expect(container.querySelector(".brand-icon")).toBeInTheDocument();
+        expect(container.querySelector(".brand-icon")).toHaveAttribute("src", "./icon/alm4dataverse.svg");
     });
 });

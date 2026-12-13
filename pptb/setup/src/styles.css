@@ -228,21 +228,12 @@ button:disabled {
     white-space: nowrap;
 }
 
-.pinned-release-controls {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-    flex-wrap: wrap;
-    width: min(100%, 620px);
-}
-
 .version-field {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    flex: 1 1 260px;
+    width: min(100%, 420px);
     min-width: 0;
-    max-width: 420px;
 }
 
 .version-field select {
@@ -260,64 +251,6 @@ button:disabled {
 .version-field select:focus {
     border-color: var(--accent);
     outline: none;
-}
-
-.pinned-release-controls .info-tip {
-    padding-bottom: 6px;
-}
-
-.info-tip {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-
-.info-tip-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--accent);
-    cursor: help;
-}
-
-.info-tip-trigger:hover,
-.info-tip-trigger:focus-visible {
-    border-color: var(--border-strong);
-    background: var(--surface-2);
-    outline: none;
-}
-
-.info-tip-content {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 30;
-    width: min(360px, 70vw);
-    padding: 10px 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    background: var(--surface-2);
-    color: var(--text);
-    box-shadow: var(--shadow-md);
-    font-size: 12px;
-    line-height: 1.5;
-    visibility: hidden;
-    opacity: 0;
-    transform: translateY(-2px);
-    transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
-}
-
-.info-tip:hover .info-tip-content,
-.info-tip:focus-within .info-tip-content {
-    visibility: visible;
-    opacity: 1;
-    transform: translateY(0);
 }
 
 .app-main {

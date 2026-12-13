@@ -15,7 +15,6 @@ import {
     StarIcon,
     TrashIcon,
 } from "../components/Icons";
-import { InfoTip } from "../components/InfoTip";
 import { PINNED_RELEASE } from "../api/pinnedRelease";
 import type { Provider, SavedTarget, TargetKind } from "../types";
 import type { SetupController } from "../state/useSetupController";
@@ -439,27 +438,21 @@ export function PrepareView({ controller }: PrepareViewProps) {
 
                 <div className="form-section pinned-release-section">
                     <h3>ALM4Dataverse version</h3>
-                    <div className="pinned-release-controls">
-                        <label className="version-field">
-                            <span className="field-label">Version</span>
-                            <select
-                                aria-label="Version"
-                                value={PINNED_RELEASE.tag}
-                                onChange={() => undefined}
-                            >
-                                <option value={PINNED_RELEASE.tag}>{PINNED_RELEASE.version}</option>
-                            </select>
-                        </label>
-                        <InfoTip label={`About ALM4Dataverse ${PINNED_RELEASE.version}`}>
-                            This tool release is pinned to ALM4Dataverse {PINNED_RELEASE.version}. Setup always runs
-                            this exact release and verifies its SHA-256 before it starts. To use a different
-                            ALM4Dataverse version, install the matching ALM4Dataverse Setup and Dashboard tool
-                            version.
-                        </InfoTip>
-                    </div>
+                    <label className="version-field">
+                        <span className="field-label">Version</span>
+                        <select
+                            aria-label="Version"
+                            value={PINNED_RELEASE.tag}
+                            onChange={() => undefined}
+                        >
+                            <option value={PINNED_RELEASE.tag}>{PINNED_RELEASE.version}</option>
+                        </select>
+                    </label>
                     <p className="muted pinned-release-note">
-                        Only the pinned release is available. The setup script and shared workflow are fixed to
-                        this release; setup does not follow latest or stable.
+                        Only the pinned release is available. This tool release is pinned to ALM4Dataverse{" "}
+                        {PINNED_RELEASE.version}; setup always runs this exact release and verifies its SHA-256
+                        before it starts. To use a different ALM4Dataverse version, install the matching
+                        ALM4Dataverse Setup and Dashboard tool version.
                     </p>
                 </div>
 
