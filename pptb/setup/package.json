@@ -6,6 +6,7 @@
     "description": "Set up ALM4Dataverse or open the project dashboard inside Power Platform ToolBox.",
     "main": "index.html",
     "icon": "icon/alm4dataverse.svg",
+    "readme": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/pptb/setup/README.md",
     "author": "ALM4Dataverse",
     "keywords": [
         "powerplatform",
