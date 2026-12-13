@@ -621,7 +621,7 @@ export function useSetupController(hostOverride?: Host): SetupController {
         }
 
         if (operationRef.current === "signin") {
-            if (status.running) {
+            if (status.running && !status.launcherResult) {
                 return;
             }
 

@@ -123,7 +123,7 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
             return session.request<LauncherOperationResult>("repositories/list", params);
         },
         async status(): Promise<SetupStatus> {
-            return session.request<SetupStatus>("setup/status");
+            return session.request<SetupStatus>("setup/status", {});
         },
         async stop(): Promise<void> {
             await session.stop();
