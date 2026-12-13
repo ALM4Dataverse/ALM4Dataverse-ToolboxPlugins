@@ -162,13 +162,18 @@ public sealed partial class SetupLauncher : IDisposable
             if (!string.Equals(release.Version, "local", StringComparison.Ordinal))
             {
                 // The packaged worker always runs its embedded release. Preselect the matching
-                // shared workflow ref so setup cannot follow stable or a caller-supplied version.
+                // shared workflow ref for full setup; launcher operations reject these parameters.
                 shell.AddParameter("ALM4DataverseRef", release.Tag);
-                if (!request.Dashboard)
+                if (!request.Dashboard && string.Equals(launcherMode, "Full", StringComparison.Ordinal))
                 {
                     shell.AddParameter("SharedRepository", ReleaseResolver.SharedRepositoryFor(provider));
                     shell.AddParameter("SharedRepositoryRef", ReleaseResolver.SharedRefFor(provider));
                 }
+            }
+            if (!string.Equals(launcherMode, "Full", StringComparison.Ordinal))
+            {
+                shell.AddParameter("LauncherMode", launcherMode);
+                shell.AddParameter("LauncherResultPath", launcherResultPath);
             }
             var repositoryFullName = ValidateRepositoryFullName(request.RepositoryFullName);
             if (repositoryFullName is not null)
