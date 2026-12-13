@@ -518,9 +518,9 @@ describe("useSetupController targets", () => {
         render(<PrepareHarness host={host} />);
 
         const versionSelect = await screen.findByRole("combobox", { name: "Version" });
-        expect(versionSelect).toHaveValue("v1.34.3");
+        expect(versionSelect).toHaveValue(`v${packageJson.version}`);
         expect(versionSelect.querySelectorAll("option")).toHaveLength(1);
-        expect(screen.getByText(/This version of the tool can install ALM4Dataverse version 1\.34\.3 only/)).toBeInTheDocument();
+        expect(screen.getByText(new RegExp(`This version of the tool can install ALM4Dataverse version ${packageJson.version.replace(/\./g, "\\.")} only`))).toBeInTheDocument();
         expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).toBeNull();
     });
 
@@ -551,7 +551,7 @@ describe("useSetupController targets", () => {
             await hook.result.current.start(folderTarget("github", "/tmp/target"));
         });
 
-        expect(hook.result.current.state.release?.tag).toBe("v1.34.3");
+        expect(hook.result.current.state.release?.tag).toBe(`v${packageJson.version}`);
         expect(startRequests[0]).not.toHaveProperty("releaseTag");
 
         await act(async () => {
