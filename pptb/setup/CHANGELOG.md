@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.35.1
+
+- Expose the README to Power Platform ToolBox local and npm installs by publishing the top-level
+  `readme` URL alongside the documented `configurations.readmeUrl`.
+
 ## 1.35.0
 
 - Pin the setup script and shared workflow to the ALM4Dataverse 1.35.0 release, with both provider
