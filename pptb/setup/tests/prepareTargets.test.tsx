@@ -4,7 +4,7 @@ import type { Host } from "../src/api/pptb";
 import { initialState } from "../src/state/setupReducer";
 import type { SetupController } from "../src/state/useSetupController";
 import { repositoryTarget } from "../src/state/targets";
-import type { ReleaseOption, RepositorySummary } from "../src/types";
+import type { RepositorySummary } from "../src/types";
 import { PrepareView } from "../src/views/PrepareView";
 
 afterEach(cleanup);
@@ -42,12 +42,8 @@ function createController(): SetupController {
         setProvider: vi.fn(),
         setTargetKind: vi.fn(),
         setRepository: vi.fn(),
-        setSharedRepository: vi.fn(),
-        setSharedRepositoryRef: vi.fn(),
-        setSharedSourceProvider: vi.fn(),
         chooseFolder: vi.fn(),
         setTenantId: vi.fn(),
-        setRef: vi.fn(),
         setPort: vi.fn(),
         loadRepositories: vi.fn(),
         signIn: vi.fn(),
@@ -177,76 +173,18 @@ describe("PrepareView saved targets", () => {
         expect(controller.signIn).toHaveBeenCalled();
     });
 
-    it("shows the standard repository in a read-only field above the custom repository toggle", () => {
+    it("shows the pinned ALM4Dataverse version without custom repository or version controls", () => {
         const controller = createController();
         controller.state.provider = "azdo";
-        controller.state.sharedRepository = "ALM4Dataverse/ALM4Dataverse";
-        controller.state.sourceReleases = [
-            { version: "stable", tag: "stable", kind: "branch", isPrerelease: false, publishedAt: null },
-            { version: "1.0.0", tag: "v1.0.0", kind: "tag", isPrerelease: false, publishedAt: null },
-        ] satisfies ReleaseOption[];
         render(<PrepareView controller={controller} />);
 
         expect(screen.getByRole("heading", { name: "ALM4Dataverse version" })).toBeInTheDocument();
-        expect(screen.getByRole("combobox", { name: "Version" })).toBeVisible();
-        expect(screen.getByRole("checkbox", { name: "Show prereleases" })).toBeVisible();
-        const repositoryField = screen.getByRole("textbox", { name: "Repository" });
-        const customRepositoryToggle = screen.getByRole("checkbox", { name: "Use a custom repo" });
-        expect(repositoryField).toHaveValue("ALM4Dataverse/ALM4Dataverse");
-        expect(repositoryField).toHaveAttribute("readonly");
-        expect(repositoryField.compareDocumentPosition(customRepositoryToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByText("v1.34.3")).toBeVisible();
+        expect(screen.getByRole("button", { name: "About ALM4Dataverse 1.34.3" })).toBeVisible();
+        expect(screen.queryByRole("combobox", { name: "Version" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox", { name: "Repository" })).not.toBeInTheDocument();
         expect(screen.queryByText("Advanced options")).not.toBeInTheDocument();
-        expect(screen.getByRole("option", { name: "stable (branch)" })).toBeInTheDocument();
-    });
-
-    it("clears and unlocks the repository field when custom repo is enabled", () => {
-        const controller = createController();
-        controller.state.provider = "azdo";
-        controller.state.sharedRepository = "ALM4Dataverse/ALM4Dataverse";
-        controller.setSharedRepository = vi.fn((repository) => {
-            controller.state.sharedRepository = repository;
-        });
-        controller.setSharedSourceProvider = vi.fn((provider) => {
-            controller.state.sharedSourceProvider = provider;
-        });
-        controller.setSharedRepositoryRef = vi.fn((ref) => {
-            controller.state.sharedRepositoryRef = ref;
-        });
-        const { rerender } = render(<PrepareView controller={controller} />);
-
-        fireEvent.click(screen.getByRole("checkbox", { name: "Use a custom repo" }));
-
-        expect(controller.setSharedSourceProvider).toHaveBeenCalledWith("github");
-        expect(controller.setSharedRepository).toHaveBeenCalledWith("");
-        rerender(<PrepareView controller={controller} />);
-
-        const repositoryField = screen.getByRole("textbox", { name: "Repository" });
-        expect(screen.getByRole("checkbox", { name: "Use a custom repo" })).toBeChecked();
-        expect(repositoryField).toHaveValue("");
-        expect(repositoryField).not.toHaveAttribute("readonly");
-
-        fireEvent.change(repositoryField, { target: { value: "rnwood/ALM4DataverseTest4Shared" } });
-        expect(controller.setSharedRepository).toHaveBeenLastCalledWith("rnwood/ALM4DataverseTest4Shared");
-
-        fireEvent.click(screen.getByRole("checkbox", { name: "Use a custom repo" }));
-        expect(controller.setSharedRepository).toHaveBeenLastCalledWith("ALM4Dataverse/ALM4Dataverse");
-        expect(controller.setSharedRepositoryRef).toHaveBeenCalledWith("stable");
-        rerender(<PrepareView controller={controller} />);
-
-        expect(screen.getByRole("checkbox", { name: "Use a custom repo" })).not.toBeChecked();
-        expect(repositoryField).toHaveValue("ALM4Dataverse/ALM4Dataverse");
-        expect(repositoryField).toHaveAttribute("readonly");
-    });
-
-    it("shows repository host and repository fields when using a custom repo", () => {
-        const controller = createController();
-        controller.state.provider = "azdo";
-        controller.state.sharedSourceProvider = "azdo";
-        controller.state.sharedRepository = "ALM4Dataverse";
-        render(<PrepareView controller={controller} />);
-
-        expect(screen.getByRole("combobox", { name: "Repository provider" })).toBeVisible();
-        expect(screen.getByRole("textbox", { name: "Repository" })).toBeVisible();
     });
 
     it("offers a new repository target with permission guidance", () => {

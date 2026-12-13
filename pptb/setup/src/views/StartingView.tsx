@@ -3,7 +3,7 @@ import { CheckIcon, ShieldIcon } from "../components/Icons";
 
 const STAGES = [
     { id: "worker", label: "Start the setup worker" },
-    { id: "release", label: "Resolve the latest verified release" },
+    { id: "release", label: "Verify the pinned release" },
     { id: "download", label: "Download the setup script" },
     { id: "verify", label: "Verify the script checksum" },
     { id: "start", label: "Start the setup host" },
@@ -38,7 +38,7 @@ export function StartingView({ controller, startup = false }: StartingViewProps)
         : dashboard
           ? [
                 { id: "worker", label: "Start the dashboard worker" },
-                { id: "release", label: "Resolve the latest verified release" },
+                { id: "release", label: "Verify the pinned release" },
                 { id: "download", label: "Download the setup script" },
                 { id: "verify", label: "Verify the script checksum" },
                 { id: "start", label: "Start the dashboard host" },

@@ -1,8 +1,8 @@
 {
     "name": "@alm4dataverse/powerplatformtoolbox-setup",
-    "version": "1.5.2",
+    "version": "1.34.3",
     "type": "module",
-    "displayName": "ALM Setup and Dashboard",
+    "displayName": "ALM4Dataverse Setup and Dashboard",
     "description": "Set up ALM4Dataverse or open the project dashboard inside Power Platform ToolBox.",
     "main": "index.html",
     "icon": "icon/alm4dataverse.svg",
@@ -91,6 +91,7 @@
     "files": [
         "dist",
         "pptb.config.json",
+        "pinned-release.json",
         "README.md",
         "CHANGELOG.md",
         "npm-shrinkwrap.json"

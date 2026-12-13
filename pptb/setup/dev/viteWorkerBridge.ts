@@ -299,7 +299,7 @@ export function workerBridgePlugin(): Plugin {
             server.config.logger.info(
                 setupScriptDirectory
                     ? `[alm4d-dev] Local setup scripts: ${Object.values(setupScripts).join(", ")}`
-                    : "[alm4d-dev] Using the latest ALM4Dataverse release (set ALM4D_LOCAL_SETUP_DIRECTORY to use local scripts).",
+                    : "[alm4d-dev] Using the pinned ALM4Dataverse release (set ALM4D_LOCAL_SETUP_DIRECTORY to use local scripts).",
             );
             server.middlewares.use((request, response, next) => {
                 const pathname = new URL(request.url ?? "/", "http://localhost").pathname;

@@ -17,6 +17,31 @@ function base({ size = 16, ...props }: IconProps) {
     };
 }
 
+export function Alm4DataverseMark({ size = 24, ...props }: IconProps) {
+    return (
+        <svg
+            {...props}
+            width={size}
+            height={size}
+            viewBox="0 0 512 512"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+        >
+            <path
+                d="M256 256C224 196 184 168 140 168 88 168 48 207 48 256s40 88 92 88c44 0 84-28 116-88 32-60 72-88 116-88 52 0 92 39 92 88s-40 88-92 88c-44 0-84-28-116-88Z"
+                strokeWidth={52}
+            />
+            <g transform="translate(331 215) scale(3.4)">
+                <path d="M4 12a8 8 0 0 1 8-8c2.5 0 4.8 1.1 6.3 2.9L21 9" strokeWidth={6} />
+                <path d="M21 3v6h-6" strokeWidth={6} />
+            </g>
+        </svg>
+    );
+}
+
 export function GitHubIcon({ size = 16, ...props }: IconProps) {
     return (
         <svg {...props} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>

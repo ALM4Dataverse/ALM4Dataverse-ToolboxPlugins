@@ -37,6 +37,7 @@ export interface Host {
     /** Identifies the embedding host so shared copy can stay accurate. */
     hostKind?: "pptb" | "xrmtoolbox";
     getTheme(): Promise<Theme>;
+    onThemeChange(callback: (theme: Theme) => void): () => void;
     chooseFolder(defaultPath?: string): Promise<string | null>;
     copyText(text: string): Promise<void>;
     openExternal(url: string): Promise<void>;
@@ -92,6 +93,33 @@ export function createHost(): Host {
             } catch {
                 return "light";
             }
+        },
+        onThemeChange(callback: (theme: Theme) => void): () => void {
+            if (!isAvailable) {
+                return () => undefined;
+            }
+            const api = requireApi();
+            if (typeof api.events?.on !== "function") {
+                return () => undefined;
+            }
+            const handler = (_event: unknown, payload: ToolBoxAPI.ToolBoxEventPayload): void => {
+                if (payload?.event !== "settings:updated") {
+                    return;
+                }
+                const data = payload.data as { theme?: unknown } | string | null | undefined;
+                const theme = typeof data === "string" ? data : data && typeof data === "object" ? data.theme : undefined;
+                if (theme === "light" || theme === "dark") {
+                    callback(theme);
+                }
+            };
+            api.events.on(handler);
+            return () => {
+                try {
+                    api.events.off(handler);
+                } catch {
+                    // The host may already have unloaded the tool.
+                }
+            };
         },
         async chooseFolder(defaultPath?: string): Promise<string | null> {
             const options: ToolBoxAPI.SelectPathOptions = {

@@ -189,7 +189,7 @@ function Start-XrmToolBox {
     }
 
     $process = Start-Process -FilePath (Join-Path $xrmToolBoxDir "XrmToolBox.exe") `
-        -ArgumentList "/overridepath:`"$RootPath`"", "/plugin:`"ALM Setup and Dashboard`"" `
+        -ArgumentList "/overridepath:`"$RootPath`"", "/plugin:`"ALM4Dataverse Setup and Dashboard`"" `
         -PassThru
     try {
         Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
@@ -267,7 +267,7 @@ try {
         value = @(
             @{
                 mctools_pluginid = "Alm4Dataverse.XrmToolBox"
-                mctools_name = "ALM Setup and Dashboard"
+                mctools_name = "ALM4Dataverse Setup and Dashboard"
                 mctools_description = "Set up ALM4Dataverse or open its project dashboard inside XrmToolBox."
                 mctools_authors = "ALM4Dataverse"
                 mctools_categorieslist = "ALM"

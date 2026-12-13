@@ -40,9 +40,6 @@ public sealed partial class SetupLauncher : IDisposable
     [GeneratedRegex(@"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$", RegexOptions.CultureInvariant)]
     private static partial Regex TenantDomainPattern();
 
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$", RegexOptions.CultureInvariant)]
-    private static partial Regex RefPattern();
-
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}/[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant)]
     private static partial Regex RepositoryFullNamePattern();
 
@@ -65,7 +62,6 @@ public sealed partial class SetupLauncher : IDisposable
         }
 
         var tenantId = ValidateTenant(request.TenantId);
-        var setupRef = ValidateRef(request.Ref);
         var port = ValidatePort(request.Port);
         var launcherMode = NormalizeLauncherMode(request.LauncherMode);
 
@@ -163,47 +159,17 @@ public sealed partial class SetupLauncher : IDisposable
             {
                 shell.AddParameter("SwitchAccount", new SwitchParameter(true));
             }
-            if (setupRef is not null)
+            if (!string.Equals(release.Version, "local", StringComparison.Ordinal))
             {
-                shell.AddParameter("ALM4DataverseRef", setupRef);
-            }
-            var sharedRepositoryProvider = request.SharedRepositoryProvider?.Trim().ToLowerInvariant() ?? provider;
-            if (sharedRepositoryProvider is not ("github" or "azdo"))
-            {
-                throw new SetupWorkerException("The shared repository provider must be github or azdo.");
-            }
-            if (provider == "github" && sharedRepositoryProvider != "github")
-            {
-                throw new SetupWorkerException("GitHub setup requires a GitHub shared source repository.");
-            }
-            var sharedRepository = sharedRepositoryProvider == "github"
-                ? ValidateRepositoryFullName(request.SharedRepository)
-                : ValidateRepositoryPart(request.SharedRepository, "shared repository");
-            if (sharedRepository is not null)
-            {
-                if (provider == "azdo" && sharedRepositoryProvider == "github")
+                // The packaged worker always runs its embedded release. Preselect the matching
+                // shared workflow ref so setup cannot follow stable or a caller-supplied version.
+                shell.AddParameter("ALM4DataverseRef", release.Tag);
+                if (!request.Dashboard)
                 {
-                    shell.AddParameter("SharedSourceProvider", "GitHub");
-                    shell.AddParameter("SharedSourceRepository", sharedRepository);
-                }
-                else
-                {
-                    shell.AddParameter("SharedRepository", sharedRepository);
+                    shell.AddParameter("SharedRepository", ReleaseResolver.SharedRepositoryFor(provider));
+                    shell.AddParameter("SharedRepositoryRef", ReleaseResolver.SharedRefFor(provider));
                 }
             }
-            var sharedRepositoryRef = ValidateRef(request.SharedRepositoryRef);
-            if (sharedRepositoryRef is not null)
-            {
-                shell.AddParameter(
-                    provider == "azdo" && sharedRepositoryProvider == "github" ? "SharedSourceRef" : "SharedRepositoryRef",
-                    sharedRepositoryRef);
-            }
-            if (!string.Equals(launcherMode, "Full", StringComparison.Ordinal))
-            {
-                shell.AddParameter("LauncherMode", launcherMode);
-                shell.AddParameter("LauncherResultPath", launcherResultPath);
-            }
-
             var repositoryFullName = ValidateRepositoryFullName(request.RepositoryFullName);
             if (repositoryFullName is not null)
             {
@@ -790,24 +756,6 @@ public sealed partial class SetupLauncher : IDisposable
             return trimmed;
         }
         throw new SetupWorkerException("The tenant must be a GUID or a domain name such as contoso.onmicrosoft.com.");
-    }
-
-    private static string? ValidateRef(string? value)
-    {
-        var trimmed = value?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            return null;
-        }
-        if (!RefPattern().IsMatch(trimmed) ||
-            trimmed.Contains("..", StringComparison.Ordinal) ||
-            trimmed.Contains("@{", StringComparison.Ordinal) ||
-            trimmed.EndsWith('/') ||
-            trimmed.EndsWith('.'))
-        {
-            throw new SetupWorkerException("The ALM4Dataverse ref is not a valid branch, tag or commit.");
-        }
-        return trimmed;
     }
 
     private static int? ValidatePort(int? value)

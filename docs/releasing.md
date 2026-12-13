@@ -83,9 +83,10 @@ publishing.
 
 The npm tarball contains:
 
-- `dist/index.html`, a single IIFE JavaScript bundle, CSS, the bundled SVG icon and logo;
-- `dist/**/*.map` source maps;
+- `dist/index.html`, a single IIFE JavaScript bundle, CSS, the vector SVG icon and source maps;
 - `package.json` and `pptb.config.json`;
+- `pinned-release.json`, the exact ALM4Dataverse tag and provider SHA-256 values embedded in the
+  worker;
 - `README.md`, `CHANGELOG.md` and `LICENSE`;
 - `npm-shrinkwrap.json` for the runtime tool dependencies.
 
@@ -101,41 +102,74 @@ worker, PPTB tool and XrmToolBox plugin always share the same repository version
 
 ## Pick a version
 
-Use stable semantic versions. Marketplace verification requires `1.0.0` or later. Prerelease versions
-are rejected because the marketplace reads npm's `latest` tag.
+The tool version matches the ALM4Dataverse release it pins. We publish stable semantic versions;
+marketplace verification requires `1.0.0` or later and rejects prereleases because the marketplace
+reads npm's `latest` tag.
+
+The `Sync ALM4Dataverse release` workflow handles the normal path. It looks for the newest stable
+ALM4Dataverse release, updates `pinned-release.json` with the tag and both provider SHA-256 values,
+runs `release:prepare` with the matching version, commits the change, creates the `v<version>` tag
+and starts the release workflow. A maintainer can run the same update locally:
 
 ```bash
-npm run release:prepare -- 1.1.0
+npm run pin:release
 npm install
 npm run release:check
 ```
 
-`release:prepare` updates the tool package, `pptb.config.json`, the worker project and the root
-lockfile together. Review the change and commit it:
+To pin a specific upstream release instead of the newest stable one:
 
 ```bash
-git add package.json package-lock.json pptb/setup
-git commit -m "chore: release 1.1.0"
+npm run pin:release -- --tag v1.34.3
+```
+
+`pin:release` updates `pinned-release.json`, `package.json`, `pptb.config.json`, the worker project,
+the root lockfile and both changelogs together. Review the change and commit it when running the
+workflow manually:
+
+```bash
+git add package.json package-lock.json pptb/setup xrmtoolbox/setup/CHANGELOG.md
+git commit -m "chore: release 1.34.3"
 ```
 
 ## Publish
 
-Create and push the matching tag. The tag must be `v` followed by the exact package version.
+For a manual release, create and push the matching tag. The tag must be `v` followed by the exact
+package version. The automated sync normally does this for you.
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.34.3
+git push origin v1.34.3
 ```
 
 The `Release` workflow:
 
-1. Checks that the tag, npm package, NuGet package and `pptb.config.json` versions match.
+1. Checks that the tag, npm package, NuGet package, `pptb.config.json` versions and pinned
+   ALM4Dataverse release match.
 2. Runs the tool tests, worker build, PPTB validator, package verification and npm audit.
 3. Publishes `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` to nuget.org.
 4. Waits for that NuGet version to resolve.
 5. Builds the standalone npm package and publishes it with OIDC trusted publishing.
 6. Builds and publishes `Alm4Dataverse.XrmToolBox` to nuget.org from the Windows job.
 7. Creates or updates the GitHub release with the npm, worker and XrmToolBox artifacts.
+
+## Automated ALM4Dataverse pin and release
+
+`.github/workflows/sync-alm4dataverse-release.yml` keeps the tool in step with upstream:
+
+1. Runs on a schedule (**Actions > Sync ALM4Dataverse release > Run workflow** also works, with an
+   optional `tag` input).
+2. Finds the newest stable ALM4Dataverse release and computes the SHA-256 of both provider setup
+   scripts.
+3. Updates `pinned-release.json`, sets the matching tool version and changelog entry, and runs the
+   normal checks.
+4. Skips the run when that tool version is already tagged.
+5. Commits to `main`, creates the matching `v<version>` tag and starts the `Release` workflow with
+   `workflow_dispatch`.
+
+The workflow needs `contents: write` and `actions: write`. If `main` is protected, allow the Actions
+bot to push or the sync will stop before tagging. Pushing a tag with the default `GITHUB_TOKEN` does
+not trigger another workflow, so the sync explicitly dispatches `release.yml`.
 
 To retry a partially completed release without moving the tag, run the **Release** workflow
 manually and enter the existing tag. NuGet publishing uses `--skip-duplicate`. The npm step compares
@@ -167,8 +201,8 @@ embedded-wizard screenshot.
 Keep these files current and referenced from the READMEs:
 
 - `docs/images/worker-permission.png` — the permission notice shown before the native worker starts.
-- `docs/images/setup-launcher.png` — the new-project screen with both **Start setup** and
-  **Open dashboard** actions visible, with no account or repository data.
+- `docs/images/setup-launcher.png` — the launcher showing the pinned ALM4Dataverse version and both
+  **Start setup** and **Open dashboard** actions, with no account or repository data.
 - `docs/images/setup-wizard-in-ppbt.png` — the embedded setup wizard after it has loaded.
 - `docs/images/saved-target-actions.png` — a saved project showing both **Setup** and **Dashboard**.
 - `docs/images/project-dashboard-preview.png` — the upstream ALM4Dataverse demo dashboard preview.
@@ -226,7 +260,8 @@ are the source of truth. Before submitting a new package version:
 
 1. Run `npm run check`, `npm run validate`, and `npm audit --audit-level=high` from the repository
    root. `verify-package` also enforces the PPTB build shape: no ES module script, no `crossorigin`,
-   and the entry bundle inside the document body.
+   and the entry bundle inside the document body. Confirm `pptb/setup/pinned-release.json` names the
+   intended ALM4Dataverse release and that its SHA-256 values match the published assets.
 2. Confirm the marketplace `README.md` is user-focused and includes screenshots, install and usage
    instructions, a `## What this tool changes` section, the exact CSP exception rationale, and the
    AI assistance disclosure. It must repeat the Preview gate, target/scope invalidation,

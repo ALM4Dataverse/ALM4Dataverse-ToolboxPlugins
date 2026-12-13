@@ -1,18 +1,13 @@
 import type { LaunchAction, Provider, RepositorySummary, SetupStartRequest, TargetKind } from "../types";
-import { validatePort, validateRef, validateSharedRepository, validateTenantId } from "./setupCommand";
+import { validatePort, validateTenantId } from "./setupCommand";
 
 export interface SetupDraft {
     provider: Provider;
-    sharedSourceProvider?: Provider;
     targetKind: TargetKind;
     workingDirectory: string;
     repository: RepositorySummary | null;
     tenantId: string;
-    ref: string;
     port: number | null;
-    sharedRepository?: string;
-    sharedRepositoryRef?: string;
-    releaseTag?: string;
     setupScriptPath?: string;
 }
 
@@ -31,10 +26,6 @@ export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "set
     if (targetKind === "repository" && !repository) {
         throw new Error("Choose or enter the repository setup should target.");
     }
-    const sharedSourceProvider = draft.sharedSourceProvider ?? "github";
-    if (draft.provider === "github" && sharedSourceProvider !== "github") {
-        throw new Error("GitHub setup requires a GitHub shared source repository.");
-    }
 
     const request: SetupStartRequest = {
         provider: draft.provider,
@@ -52,31 +43,12 @@ export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "set
     if (tenantId) {
         request.tenantId = tenantId;
     }
-    const ref = validateRef(draft.ref);
-    if (ref) {
-        request.ref = ref;
-    }
-    const sharedRepository = validateSharedRepository(sharedSourceProvider, draft.sharedRepository ?? "");
-    if (sharedRepository) {
-        request.sharedRepository = sharedRepository;
-        request.sharedRepositoryProvider = sharedSourceProvider;
-    }
-    const sharedRepositoryRef = validateRef(draft.sharedRepositoryRef ?? "");
-    if (sharedRepositoryRef && !sharedRepository) {
-        throw new Error("Enter a shared source repository before setting its ref.");
-    }
-    if (sharedRepositoryRef) {
-        request.sharedRepositoryRef = sharedRepositoryRef;
-    }
     const port = validatePort(draft.port);
     if (port !== undefined) {
         request.port = port;
     }
     if (draft.setupScriptPath) {
         request.setupScriptPath = draft.setupScriptPath;
-    }
-    if (draft.releaseTag) {
-        request.releaseTag = draft.releaseTag;
     }
 
     if (targetKind === "repository" && repository) {

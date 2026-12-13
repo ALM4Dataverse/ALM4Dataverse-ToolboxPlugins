@@ -1,8 +1,10 @@
+import { Alm4DataverseMark } from "./Icons";
+
 export function ProductBrand() {
     return (
         <div className="brand">
-            <img className="brand-icon" src="./icon/alm4dataverse.svg" alt="" />
-            <span className="brand-text">ALM Setup and Dashboard</span>
+            <Alm4DataverseMark className="brand-icon" />
+            <span className="brand-text">ALM4Dataverse Setup and Dashboard</span>
         </div>
     );
 }

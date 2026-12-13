@@ -12,8 +12,6 @@ namespace Alm4Dataverse.Toolbox
     {
         public string Provider { get; set; } = Providers.GitHub;
 
-        public string? SharedSourceProvider { get; set; }
-
         public string TargetKind { get; set; } = TargetKinds.Repository;
 
         public string WorkingDirectory { get; set; } = string.Empty;
@@ -22,15 +20,7 @@ namespace Alm4Dataverse.Toolbox
 
         public string TenantId { get; set; } = string.Empty;
 
-        public string Ref { get; set; } = string.Empty;
-
         public int? Port { get; set; }
-
-        public string? SharedRepository { get; set; }
-
-        public string? SharedRepositoryRef { get; set; }
-
-        public string? ReleaseTag { get; set; }
 
         public string? SetupScriptPath { get; set; }
     }
@@ -65,14 +55,6 @@ namespace Alm4Dataverse.Toolbox
                 throw new SetupWorkerException("Choose or enter the repository setup should target.");
             }
 
-            var sharedSourceProvider = string.IsNullOrWhiteSpace(draft.SharedSourceProvider)
-                ? Providers.GitHub
-                : ToolboxValidation.NormalizeProvider(draft.SharedSourceProvider);
-            if (provider == Providers.GitHub && sharedSourceProvider != Providers.GitHub)
-            {
-                throw new SetupWorkerException("GitHub setup requires a GitHub shared source repository.");
-            }
-
             var request = new SetupStartRequest(provider, workingDirectory, LauncherMode: "full");
             if (targetKind == TargetKinds.NewRepository && action == LaunchAction.Setup)
             {
@@ -89,34 +71,6 @@ namespace Alm4Dataverse.Toolbox
                 request = request with { TenantId = tenantId };
             }
 
-            var reference = ToolboxValidation.ValidateRef(draft.Ref);
-            if (reference.Length > 0)
-            {
-                request = request with { Ref = reference };
-            }
-
-            var sharedRepository = ToolboxValidation.ValidateSharedRepository(
-                sharedSourceProvider,
-                draft.SharedRepository ?? string.Empty);
-            if (sharedRepository.Length > 0)
-            {
-                request = request with
-                {
-                    SharedRepository = sharedRepository,
-                    SharedRepositoryProvider = sharedSourceProvider,
-                };
-            }
-
-            var sharedRepositoryRef = ToolboxValidation.ValidateRef(draft.SharedRepositoryRef);
-            if (sharedRepositoryRef.Length > 0 && sharedRepository.Length == 0)
-            {
-                throw new SetupWorkerException("Enter a shared source repository before setting its ref.");
-            }
-            if (sharedRepositoryRef.Length > 0)
-            {
-                request = request with { SharedRepositoryRef = sharedRepositoryRef };
-            }
-
             var port = ToolboxValidation.ValidatePort(draft.Port);
             if (port.HasValue)
             {
@@ -126,10 +80,6 @@ namespace Alm4Dataverse.Toolbox
             if (!string.IsNullOrWhiteSpace(draft.SetupScriptPath))
             {
                 request = request with { SetupScriptPath = draft.SetupScriptPath!.Trim() };
-            }
-            if (!string.IsNullOrWhiteSpace(draft.ReleaseTag))
-            {
-                request = request with { ReleaseTag = draft.ReleaseTag!.Trim() };
             }
 
             if (targetKind == TargetKinds.Repository && repository != null)

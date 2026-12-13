@@ -6,7 +6,7 @@
         <UseWindowsForms>true</UseWindowsForms>
         <AssemblyName>Alm4Dataverse.XrmToolBox</AssemblyName>
         <RootNamespace>Alm4Dataverse.XrmToolBox</RootNamespace>
-        <AssemblyTitle>ALM Setup and Dashboard</AssemblyTitle>
+        <AssemblyTitle>ALM4Dataverse Setup and Dashboard</AssemblyTitle>
         <Company>Rob Wood and ALM4Dataverse project contributors</Company>
         <AssemblyProduct>Alm4Dataverse.XrmToolBox</AssemblyProduct>
         <AssemblyCopyright>Copyright © ALM4Dataverse</AssemblyCopyright>

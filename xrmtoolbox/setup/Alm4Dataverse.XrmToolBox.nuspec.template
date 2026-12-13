@@ -3,7 +3,7 @@
     <metadata>
         <id>Alm4Dataverse.XrmToolBox</id>
         <version>$version$</version>
-        <title>ALM Setup and Dashboard for XrmToolBox</title>
+        <title>ALM4Dataverse Setup and Dashboard for XrmToolBox</title>
         <authors>Rob Wood and ALM4Dataverse project contributors</authors>
         <owners>ALM4Dataverse</owners>
         <requireLicenseAcceptance>false</requireLicenseAcceptance>

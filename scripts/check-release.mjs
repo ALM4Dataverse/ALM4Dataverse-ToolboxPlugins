@@ -10,10 +10,26 @@ const project = readFileSync(
     "utf8",
 );
 const packageLock = JSON.parse(readFileSync(join(repositoryRoot, "package-lock.json"), "utf8"));
+const pinned = JSON.parse(readFileSync(join(repositoryRoot, "pptb/setup/pinned-release.json"), "utf8"));
 
 if (!/^\d+\.\d+\.\d+$/.test(packageJson.version ?? "")) {
     console.error(`Package version "${packageJson.version}" must be a stable major.minor.patch version.`);
     process.exit(1);
+}
+
+if (pinned.version !== packageJson.version || pinned.tag !== `v${packageJson.version}`) {
+    console.error(
+        `The pinned ALM4Dataverse release (${pinned.tag ?? "missing"}) does not match tool version ${packageJson.version}. ` +
+        "Run npm run pin:release.",
+    );
+    process.exit(1);
+}
+for (const provider of ["github", "azdo"]) {
+    const asset = pinned.assets?.[provider];
+    if (!asset || typeof asset.name !== "string" || !/^[0-9a-f]{64}$/.test(asset.sha256 ?? "")) {
+        console.error(`The pinned ${provider} setup asset is missing a name or SHA-256.`);
+        process.exit(1);
+    }
 }
 
 const projectVersion = /<Version>([^<]+)<\/Version>/.exec(project)?.[1];
@@ -60,4 +76,4 @@ if (requestedTag) {
     }
 }
 
-console.log(`Release version ${packageJson.version} is consistent across npm, NuGet and pptb.config.json.`);
+console.log(`Release version ${packageJson.version} is consistent across npm, NuGet, pptb.config.json and the pinned ALM4Dataverse release.`);

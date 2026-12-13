@@ -15,10 +15,11 @@ import {
     StarIcon,
     TrashIcon,
 } from "../components/Icons";
+import { InfoTip } from "../components/InfoTip";
+import { PINNED_RELEASE } from "../api/pinnedRelease";
 import type { Provider, SavedTarget, TargetKind } from "../types";
 import type { SetupController } from "../state/useSetupController";
 import { providerLabel, repositoryDetail, repositoryLabel, savedTargetDescription } from "../state/targets";
-import { STANDARD_SHARED_REPOSITORY } from "../state/setupReducer";
 
 export interface PrepareViewProps {
     controller: SetupController;
@@ -50,27 +51,16 @@ export function PrepareView({ controller }: PrepareViewProps) {
     const account =
         state.repositoryList?.account ??
         (state.signInAccountProvider === state.provider ? state.signInAccount : null);
-    const visibleSourceReleases = state.sourceReleases.filter((release) => !release.isPrerelease || state.showPrereleases);
-    const selectedSourceRelease = state.sourceReleases.some((release) => release.tag === state.sharedRepositoryRef)
-        ? state.sharedRepositoryRef
-        : "";
-    const hasAzureRefContext =
-        state.targetKind === "folder"
-            ? Boolean(state.sourceConfiguration?.targetOrganization && state.sourceConfiguration.targetProject)
-            : Boolean(selectedRepository?.organization && selectedRepository.project);
     const canStart =
         controller.host.isDesktop &&
         !macOs &&
         !state.isStarting &&
-        !state.sourceConfigurationLoading &&
         (state.targetKind === "folder"
             ? Boolean(state.workingDirectory)
             : state.targetKind === "newRepository" || Boolean(selectedRepository));
     const canOpenDashboard = canStart && state.targetKind !== "newRepository";
     const unmetPrerequisites =
         state.prerequisiteCheck?.prerequisites.filter((item) => !item.present && !item.setupWillInstall) ?? [];
-    const isCustomSharedRepository =
-        state.sharedSourceProvider !== "github" || state.sharedRepository !== STANDARD_SHARED_REPOSITORY;
 
     useEffect(() => {
         if (
@@ -447,128 +437,27 @@ export function PrepareView({ controller }: PrepareViewProps) {
                     )}
                 </div>
 
-                <div className="form-section shared-source-section">
+                <div className="form-section pinned-release-section">
                     <h3>ALM4Dataverse version</h3>
-                    <div className="shared-source-controls">
-                        {isCustomSharedRepository && state.provider === "azdo" ? (
-                            <div className="shared-source-custom-fields">
-                                <label className="shared-source-field">
-                                    <span className="field-label">Repository host</span>
-                                    <select
-                                        aria-label="Repository provider"
-                                        value={state.sharedSourceProvider}
-                                        onChange={(event) => {
-                                            if (event.target.value === "github" || event.target.value === "azdo") {
-                                                controller.setSharedSourceProvider(event.target.value);
-                                            }
-                                        }}
-                                    >
-                                        <option value="github">GitHub</option>
-                                        <option value="azdo">Azure DevOps</option>
-                                    </select>
-                                </label>
-                            </div>
-                        ) : null}
-                        <label className="shared-source-field">
-                            <span className="field-label">
-                                {isCustomSharedRepository ? "Repository" : "Standard ALM4Dataverse repo"}
-                            </span>
-                            <input
-                                aria-label="Repository"
-                                value={isCustomSharedRepository ? state.sharedRepository : STANDARD_SHARED_REPOSITORY}
-                                readOnly={!isCustomSharedRepository}
-                                onChange={(event) => controller.setSharedRepository(event.target.value)}
-                                placeholder={
-                                    state.sharedSourceProvider === "github"
-                                        ? "owner/repository"
-                                        : "Repository name in the selected Azure DevOps project"
-                                }
-                                autoComplete="off"
-                                spellCheck={false}
-                            />
-                        </label>
-                        <label className="custom-repository-toggle">
-                            <input
-                                type="checkbox"
-                                aria-label="Use a custom repo"
-                                checked={isCustomSharedRepository}
-                                onChange={(event) => {
-                                    if (event.target.checked) {
-                                        controller.setSharedSourceProvider("github");
-                                        controller.setSharedRepository("");
-                                    } else {
-                                        controller.setSharedSourceProvider("github");
-                                        controller.setSharedRepository(STANDARD_SHARED_REPOSITORY);
-                                        controller.setSharedRepositoryRef("stable");
-                                    }
-                                }}
-                            />
-                            <span>Use a custom repo</span>
-                        </label>
-                        <div className="shared-source-version-field">
-                            <label className="shared-source-field">
-                                <span className="field-label">Version</span>
-                                <select
-                                    aria-label="Version"
-                                    value={selectedSourceRelease}
-                                    disabled={state.sourceReleasesLoading || state.sourceReleases.length === 0}
-                                    onChange={(event) => {
-                                        if (event.target.value) {
-                                            controller.setSharedRepositoryRef(event.target.value);
-                                        }
-                                    }}
-                                >
-                                    <option value="">Select a version</option>
-                                    {visibleSourceReleases.map((release) => (
-                                        <option key={`${release.kind}:${release.tag}`} value={release.tag}>
-                                            {release.version}{release.kind === "release" ? "" : ` (${release.kind})`}
-                                            {release.isPrerelease ? " (prerelease)" : ""}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <small className="muted">
-                                    Select the version to use for setup: the current version this project is using, or a newer
-                                    version if you want to upgrade.
-                            </small>
-                            <label className="release-prerelease-toggle">
-                                <input
-                                    type="checkbox"
-                                    checked={state.showPrereleases}
-                                    onChange={(event) => controller.setShowPrereleases(event.target.checked)}
-                                />
-                                Show prereleases
-                            </label>
-                            {state.sourceReleasesLoading ? <small className="muted">Loading versions for {state.sharedRepository}…</small> : null}
-                            {state.sharedSourceProvider === "azdo" && !hasAzureRefContext ? (
-                                <small className="muted">
-                                    Select an existing Azure DevOps repository or a folder with an Azure DevOps remote to browse versions.
-                                </small>
-                            ) : null}
-                        </div>
+                    <div className="pinned-release">
+                        <span className="version-chip">v{PINNED_RELEASE.version}</span>
+                        <InfoTip label={`About ALM4Dataverse ${PINNED_RELEASE.version}`}>
+                            This tool release is pinned to ALM4Dataverse {PINNED_RELEASE.version}. Setup always runs
+                            this exact release and verifies its SHA-256 before it starts. To use a different
+                            ALM4Dataverse version, install the matching ALM4Dataverse Setup and Dashboard tool
+                            version.
+                        </InfoTip>
                     </div>
-                    {state.sourceConfigurationLoading ? <small className="muted">Reading alm-config.psd1…</small> : null}
-                    {state.sourceConfigurationError ? (
-                        <div className="notice warning compact-inline" role="alert">
-                            <AlertIcon size={14} />
-                            <span>{state.sourceConfigurationError} You can still enter the repository and ref manually.</span>
-                        </div>
-                    ) : null}
-                    {state.sourceReleasesError ? (
-                        <div className="notice warning compact-inline" role="alert">
-                            <AlertIcon size={14} />
-                            <span>{state.sourceReleasesError}</span>
-                            <button type="button" className="link-button" onClick={() => void controller.loadSharedVersions()}>
-                                Try again
-                            </button>
-                        </div>
-                    ) : null}
+                    <p className="muted pinned-release-note">
+                        The setup script and shared workflow are fixed to this release; setup does not follow latest
+                        or stable.
+                    </p>
                 </div>
 
                 {state.prerequisiteCheckLoading ? (
                     <div className="form-section setup-prerequisites" aria-labelledby="setup-prerequisites-title">
                         <h3 id="setup-prerequisites-title">Setup prerequisites</h3>
-                        <p className="muted" role="status">Checking prerequisites for the selected setup release…</p>
+                        <p className="muted" role="status">Checking prerequisites for the pinned setup release…</p>
                     </div>
                 ) : null}
                 {unmetPrerequisites.length > 0 ? (
@@ -615,15 +504,13 @@ export function PrepareView({ controller }: PrepareViewProps) {
                             </span>
                         ) : !isRepositoryTarget && !state.workingDirectory ? (
                             <span className="muted">Choose a working folder to continue.</span>
-                        ) : state.sourceConfigurationLoading ? (
-                            <span className="muted">Reading this folder's ALM4Dataverse source settings…</span>
                         ) : isRepositoryTarget ? (
                             <span className="muted">
                                 <ShieldIcon size={14} /> Setup clones the remote repository into a temporary workspace; no local checkout is required.
                             </span>
                         ) : (
                             <span className="muted">
-                                <ShieldIcon size={14} /> The script is downloaded from the ALM4Dataverse release and verified before it runs.
+                                <ShieldIcon size={14} /> The pinned ALM4Dataverse script is downloaded and verified before it runs.
                             </span>
                         )}
                     </div>

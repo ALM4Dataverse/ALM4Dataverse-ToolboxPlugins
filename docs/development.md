@@ -81,7 +81,7 @@ npm run dev:mock --workspace @alm4dataverse/powerplatformtoolbox-setup
 ```
 
 The host serves the tool at `http://127.0.0.1:5173`, defaults its working folder to
-`.alm4dataverse-dev` at the repository root and resolves a released ALM4Dataverse setup script.
+`.alm4dataverse-dev` at the repository root and uses the pinned ALM4Dataverse setup script.
 To test local upstream changes, set `ALM4D_LOCAL_SETUP_DIRECTORY` to an ALM4Dataverse checkout.
 The host enables that development-only source override; packaged ToolBox builds accept released
 scripts only. `ALM4D_WORKING_DIR` and `ALM4D_WORKER_DLL` can override the default working folder
@@ -108,15 +108,18 @@ it reports the problem rather than guessing a shell or standard tool locations.
 
 ## Runtime and release contract
 
-The worker resolves ALM4Dataverse releases at runtime and verifies the downloaded setup script
-against the GitHub-published SHA-256 digest. It does not pin the launcher to a single upstream
-release. `ReleaseResolver` enforces **1.34.0 or later**; both GitHub Actions and Azure DevOps setup
-scripts must continue to meet this minimum safety bar.
+The worker embeds one ALM4Dataverse release from `pptb/setup/pinned-release.json`: the tag, version
+and the expected SHA-256 for both provider setup scripts. It downloads only that release, verifies
+the script against the embedded digest, and passes the same tag as `ALM4DataverseRef` plus the
+matching shared workflow selection. There is no runtime version selector, no `latest` lookup and no
+custom shared source. The pin moves only when a new tool release is published.
 
 The plugin and worker are published separately: the worker is published to NuGet first, then the
 `@alm4dataverse/powerplatformtoolbox-setup` package is published to npm. Tag pushes run the release
-workflow. See [Releasing](./releasing.md) for version preparation, trusted publishing, screenshot
-maintenance and marketplace submission requirements.
+workflow. The `Sync ALM4Dataverse release` workflow checks for a newer stable ALM4Dataverse release,
+updates the pin and SHA-256 values, sets the matching tool version, and starts the release workflow.
+See [Releasing](./releasing.md) for version preparation, trusted publishing, screenshot maintenance
+and marketplace submission requirements.
 
 ## Screenshot and documentation maintenance
 

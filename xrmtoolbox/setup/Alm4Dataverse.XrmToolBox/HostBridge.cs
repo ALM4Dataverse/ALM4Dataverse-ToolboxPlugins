@@ -24,9 +24,6 @@ namespace Alm4Dataverse.XrmToolBox
     {
         private static readonly HashSet<string> AllowedWorkerMethods = new HashSet<string>(StringComparer.Ordinal)
         {
-            WorkerProtocol.ResolveRelease,
-            WorkerProtocol.ListSharedRefs,
-            WorkerProtocol.ReadSharedSourceConfiguration,
             WorkerProtocol.CheckPrerequisites,
             WorkerProtocol.StartSetup,
             WorkerProtocol.ListRepositories,
@@ -331,6 +328,21 @@ namespace Alm4Dataverse.XrmToolBox
                 : action();
         }
 
+        internal void NotifyThemeChanged(string theme)
+        {
+            PostMessage(new JObject
+            {
+                ["type"] = "notification",
+                ["method"] = "events.notification",
+                ["params"] = new JObject
+                {
+                    ["event"] = "settings:updated",
+                    ["data"] = new JObject { ["theme"] = theme },
+                    ["timestamp"] = DateTimeOffset.UtcNow.ToString("o"),
+                },
+            });
+        }
+
         private void SendWorkerNotification(string target, string method, JToken? payload)
         {
             PostMessage(new JObject
@@ -400,7 +412,7 @@ namespace Alm4Dataverse.XrmToolBox
             }
         }
 
-        private static string ReadTheme()
+        internal static string ReadTheme()
         {
             try
             {

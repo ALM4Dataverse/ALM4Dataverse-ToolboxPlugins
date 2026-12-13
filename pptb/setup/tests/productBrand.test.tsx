@@ -6,7 +6,7 @@ describe("ProductBrand", () => {
     it("shows the marketplace name alongside the square product icon", () => {
         const { container } = render(<ProductBrand />);
 
-        expect(screen.getByText("ALM Setup and Dashboard")).toBeInTheDocument();
-        expect(container.querySelector(".brand-icon")).toHaveAttribute("src", "./icon/alm4dataverse.svg");
+        expect(screen.getByText("ALM4Dataverse Setup and Dashboard")).toBeInTheDocument();
+        expect(container.querySelector(".brand-icon")).toBeInTheDocument();
     });
 });

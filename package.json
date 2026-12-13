@@ -19,6 +19,7 @@
         "test:xrmtoolbox-e2e": "pwsh -NoProfile -File scripts/test-xrmtoolbox-e2e.ps1",
         "release:prepare": "node scripts/set-version.mjs",
         "release:check": "node scripts/check-release.mjs",
+        "pin:release": "node scripts/pin-alm4dataverse.mjs",
         "dev": "npm run dev --workspace @alm4dataverse/powerplatformtoolbox-setup",
         "validate:offline": "npm run validate:offline --workspace @alm4dataverse/powerplatformtoolbox-setup"
     },

@@ -16,18 +16,12 @@ public sealed class SetupRequestBuilderTests
             TargetKind = TargetKinds.Folder,
             WorkingDirectory = "  C:\\work  ",
             TenantId = "contoso.onmicrosoft.com",
-            Ref = "stable",
-            SharedRepository = "ALM4Dataverse/ALM4Dataverse",
-            SharedRepositoryRef = "stable",
         });
 
         Assert.Equal(Providers.GitHub, request.Provider);
         Assert.Equal("C:\\work", request.WorkingDirectory);
         Assert.Equal("full", request.LauncherMode);
         Assert.Equal("contoso.onmicrosoft.com", request.TenantId);
-        Assert.Equal("stable", request.Ref);
-        Assert.Equal("ALM4Dataverse/ALM4Dataverse", request.SharedRepository);
-        Assert.Equal("stable", request.SharedRepositoryRef);
         Assert.Null(request.RepositoryFullName);
     }
 
@@ -101,28 +95,6 @@ public sealed class SetupRequestBuilderTests
         {
             Provider = Providers.GitHub,
             TargetKind = TargetKinds.Folder,
-        }));
-    }
-
-    [Fact]
-    public void GitHub_rejects_azure_shared_source()
-    {
-        Assert.Throws<SetupWorkerException>(() => SetupRequestBuilder.Build(new SetupDraft
-        {
-            Provider = Providers.GitHub,
-            TargetKind = TargetKinds.NewRepository,
-            SharedSourceProvider = Providers.AzureDevOps,
-        }));
-    }
-
-    [Fact]
-    public void Shared_ref_requires_shared_repository()
-    {
-        Assert.Throws<SetupWorkerException>(() => SetupRequestBuilder.Build(new SetupDraft
-        {
-            Provider = Providers.GitHub,
-            TargetKind = TargetKinds.NewRepository,
-            SharedRepositoryRef = "stable",
         }));
     }
 }

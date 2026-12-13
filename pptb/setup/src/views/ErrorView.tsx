@@ -55,7 +55,7 @@ export function ErrorView({ controller }: ErrorViewProps) {
                             <TerminalIcon size={14} /> The worker bundles PowerShell through the PowerShell SDK; a separate PowerShell 7 install is not required.
                         </li>
                         <li>Install the .NET 10 runtime (or later) required by the setup worker.</li>
-                        <li>Check the selected setup release's output or log for its version-specific tool requirements.</li>
+                        <li>Check the pinned setup release's output or log for its version-specific tool requirements.</li>
                         <li>Allow the native setup worker when ToolBox asks for consent.</li>
                         <li>{networkRequirement}</li>
                         <li>Check that the selected folder is writable and not inside a protected location.</li>
