@@ -3,6 +3,10 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.35.1
+
+- Align the companion package version with the Power Platform ToolBox tool. No functional changes.
+
 ## 1.35.0
 
 - Run the pinned ALM4Dataverse 1.35.0 setup script and shared workflow.

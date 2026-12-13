@@ -12,15 +12,45 @@ const project = readFileSync(
 const packageLock = JSON.parse(readFileSync(join(repositoryRoot, "package-lock.json"), "utf8"));
 const pinned = JSON.parse(readFileSync(join(repositoryRoot, "pptb/setup/pinned-release.json"), "utf8"));
 
-if (!/^\d+\.\d+\.\d+$/.test(packageJson.version ?? "")) {
+function parseStableVersion(value) {
+    const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value ?? "");
+    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+}
+
+function compareVersions(left, right) {
+    return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+}
+
+const toolVersion = parseStableVersion(packageJson.version);
+if (!toolVersion) {
     console.error(`Package version "${packageJson.version}" must be a stable major.minor.patch version.`);
     process.exit(1);
 }
 
-if (pinned.version !== packageJson.version || pinned.tag !== `v${packageJson.version}`) {
+const pinnedVersion = parseStableVersion(pinned.version);
+if (!pinnedVersion) {
+    console.error(`Pinned ALM4Dataverse version "${pinned.version}" must be a stable major.minor.patch version.`);
+    process.exit(1);
+}
+
+if (pinned.tag !== `v${pinned.version}`) {
     console.error(
-        `The pinned ALM4Dataverse release (${pinned.tag ?? "missing"}) does not match tool version ${packageJson.version}. ` +
-        "Run npm run pin:release.",
+        `The pinned ALM4Dataverse release tag (${pinned.tag ?? "missing"}) does not match pinned version ${pinned.version}.`,
+    );
+    process.exit(1);
+}
+
+if (compareVersions(toolVersion, pinnedVersion) < 0) {
+    console.error(
+        `Tool version ${packageJson.version} cannot be older than the pinned ALM4Dataverse release ${pinned.version}.`,
+    );
+    process.exit(1);
+}
+
+if (toolVersion[0] !== pinnedVersion[0] || toolVersion[1] !== pinnedVersion[1]) {
+    console.error(
+        `Tool version ${packageJson.version} must share the pinned ALM4Dataverse major.minor version ${pinned.version}. ` +
+        "Run npm run pin:release to move to a new upstream release.",
     );
     process.exit(1);
 }
@@ -76,4 +106,4 @@ if (requestedTag) {
     }
 }
 
-console.log(`Release version ${packageJson.version} is consistent across npm, NuGet, pptb.config.json and the pinned ALM4Dataverse release.`);
+console.log(`Release version ${packageJson.version} is consistent across npm, NuGet, pptb.config.json and targets pinned ALM4Dataverse ${pinned.version}.`);

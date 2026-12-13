@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { StrictMode, useEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import packageJson from "../package.json";
+import { PINNED_RELEASE } from "../src/api/pinnedRelease";
 import type { Host, HostWorkerSession } from "../src/api/pptb";
 import type { LauncherOperationResult, Provider, SetupStartRequest, SetupStatus } from "../src/types";
 import { folderTarget, repositoryTarget } from "../src/state/targets";
@@ -518,9 +519,9 @@ describe("useSetupController targets", () => {
         render(<PrepareHarness host={host} />);
 
         const versionSelect = await screen.findByRole("combobox", { name: "Version" });
-        expect(versionSelect).toHaveValue(`v${packageJson.version}`);
+        expect(versionSelect).toHaveValue(PINNED_RELEASE.tag);
         expect(versionSelect.querySelectorAll("option")).toHaveLength(1);
-        expect(screen.getByText(new RegExp(`This version of the tool can install ALM4Dataverse version ${packageJson.version.replace(/\./g, "\\.")} only`))).toBeInTheDocument();
+        expect(screen.getByText(new RegExp(`This version of the tool can install ALM4Dataverse version ${PINNED_RELEASE.version.replace(/\./g, "\\.")} only`))).toBeInTheDocument();
         expect(screen.queryByRole("checkbox", { name: "Use a custom repo" })).toBeNull();
     });
 
@@ -551,7 +552,7 @@ describe("useSetupController targets", () => {
             await hook.result.current.start(folderTarget("github", "/tmp/target"));
         });
 
-        expect(hook.result.current.state.release?.tag).toBe(`v${packageJson.version}`);
+        expect(hook.result.current.state.release?.tag).toBe(PINNED_RELEASE.tag);
         expect(startRequests[0]).not.toHaveProperty("releaseTag");
 
         await act(async () => {
