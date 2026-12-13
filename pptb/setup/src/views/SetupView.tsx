@@ -78,6 +78,7 @@ export function SetupView({ controller }: SetupViewProps) {
     const version = rawVersion.replace(/^v/i, "");
     const signin = state.operation === "signin";
     const dashboard = state.operation === "dashboard";
+    const completed = !signin && !dashboard && (wizardState?.finished === true || state.handshake?.finished === true);
     const providerLabel = state.provider === "github" ? "GitHub Actions" : "Azure DevOps";
     const ProviderIcon = state.provider === "github" ? GitHubIcon : AzureDevOpsIcon;
 
@@ -110,13 +111,17 @@ export function SetupView({ controller }: SetupViewProps) {
                     </div>
 
                     <div className="header-actions setup-header-actions">
-                        <button type="button" className="icon-button" onClick={reload} title={`Reload the ${dashboard ? "dashboard" : "wizard"}`} aria-label={`Reload the ${dashboard ? "dashboard" : "wizard"}`}>
+                        <button type="button" className="icon-button" onClick={reload} disabled={completed} title={completed ? "Setup is complete" : `Reload the ${dashboard ? "dashboard" : "wizard"}`} aria-label={`Reload the ${dashboard ? "dashboard" : "wizard"}`}>
                             <RefreshIcon />
                         </button>
                         <button type="button" className="icon-button" onClick={() => void controller.openExternal(dashboard ? `${SETUP_DOCS}#project-dashboard-preview` : SETUP_DOCS)} title={dashboard ? "Open the dashboard guide" : "Open the setup guide"} aria-label={dashboard ? "Open the dashboard guide" : "Open the setup guide"}>
                             <InfoIcon />
                         </button>
-                        {!confirmStop ? (
+                        {completed ? (
+                            <button type="button" className="button primary small-button" onClick={() => void controller.finishCompleted()}>
+                                Finish
+                            </button>
+                        ) : !confirmStop ? (
                             <button type="button" className="button danger small-button" onClick={() => setConfirmStop(true)}>
                                 {signin ? "Stop connecting" : dashboard ? "Close dashboard" : "Stop setup"}
                             </button>
@@ -131,7 +136,14 @@ export function SetupView({ controller }: SetupViewProps) {
                     </div>
                 ) : null}
 
-                {confirmStop ? (
+                {completed ? (
+                    <div className="notice info compact-inline">
+                        <InfoIcon size={14} />
+                        <span>Setup finished. Review the applied actions and their statuses below, then choose Finish.</span>
+                    </div>
+                ) : null}
+
+                {confirmStop && !completed ? (
                     <div className="notice danger stop-banner">
                         <AlertIcon />
                         <div>

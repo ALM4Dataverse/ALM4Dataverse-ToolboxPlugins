@@ -184,10 +184,6 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                             <span className="saved-title">{target.label}</span>
                                             <span className="saved-target">{savedTargetDescription(target)}</span>
                                         </span>
-                                        <span className={`saved-kind ${target.kind}`}>
-                                            {target.kind === "folder" ? <FolderIcon size={12} /> : <GlobeIcon size={12} />}
-                                            {target.kind === "folder" ? "Folder" : providerLabel(target.provider)}
-                                        </span>
                                     </div>
                                     <div className="saved-actions">
                                         <button
@@ -238,9 +234,9 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="form-section">
                     <div className="field-label">Project target</div>
                     <div className="target-tabs" role="tablist" aria-label="Setup target type">
-                        {targetKindButton("folder", "Existing folder", "Use an existing project folder or clone.", FolderIcon)}
                         {targetKindButton("repository", "Existing repository", "Choose a repository that already exists.", GlobeIcon)}
                         {targetKindButton("newRepository", "New repository", "Create a new GitHub or Azure DevOps repository.", GlobeIcon)}
+                        {targetKindButton("folder", "Existing folder", "Use an existing project folder or clone.", FolderIcon)}
                     </div>
 
                     {state.targetKind === "folder" ? (
@@ -449,10 +445,9 @@ export function PrepareView({ controller }: PrepareViewProps) {
                         </select>
                     </label>
                     <p className="muted pinned-release-note">
-                        Only the pinned release is available. This tool release is pinned to ALM4Dataverse{" "}
-                        {PINNED_RELEASE.version}; setup always runs this exact release and verifies its SHA-256
-                        before it starts. To use a different ALM4Dataverse version, install the matching
-                        ALM4Dataverse Setup and Dashboard tool version.
+                        This version of the tool can install ALM4Dataverse version {PINNED_RELEASE.version} only due to policy
+                        restrictions that prevent us from allowing you to select. To use a different ALM4Dataverse version,
+                        install the matching tool version.
                     </p>
                 </div>
 
