@@ -649,6 +649,27 @@ public sealed partial class SetupLauncher : IDisposable
             Environment.SetEnvironmentVariable("USERPROFILE", home);
         }
 
+        // ToolBox starts native workers with a minimal environment. GitHub CLI keeps its
+        // login in %APPDATA%\GitHub CLI on Windows, so without these values it cannot see
+        // an existing sign-in and falls into an interactive device flow.
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (!string.IsNullOrWhiteSpace(appData))
+        {
+            Environment.SetEnvironmentVariable("APPDATA", appData);
+            var gitHubConfig = Path.Combine(appData, "GitHub CLI");
+            if (Directory.Exists(gitHubConfig) &&
+                string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GH_CONFIG_DIR")))
+            {
+                Environment.SetEnvironmentVariable("GH_CONFIG_DIR", gitHubConfig);
+            }
+        }
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData))
+        {
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", localAppData);
+        }
+
         Environment.SetEnvironmentVariable("PATH", WorkerEnvironment.ResolvePath());
         Environment.SetEnvironmentVariable("PSModulePath", WorkerEnvironment.ResolvePowerShellModulePath());
         var credentialStore = WorkerEnvironment.ResolveGitCredentialStore();
