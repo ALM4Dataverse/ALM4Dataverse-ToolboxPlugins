@@ -18,12 +18,7 @@ export default function App() {
 
     return (
         <div className="app-shell">
-            {state.phase === "setup" ? null : (
-                <AppHeader
-                    theme={state.theme}
-                    onToggleTheme={() => controller.setTheme(state.theme === "dark" ? "light" : "dark")}
-                />
-            )}
+            {state.phase === "setup" ? null : <AppHeader />}
 
             <main className={`app-main phase-${state.phase}`}>
                 {controller.workerAuthorizationPending ? (

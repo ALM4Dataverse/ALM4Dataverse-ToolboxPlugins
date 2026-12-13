@@ -5,8 +5,10 @@ Native .NET worker for the **ALM4Dataverse Setup** Power Platform ToolBox tool.
 It is a NuGet .NET tool launched by Power Platform ToolBox over the documented
 `jsonrpc-stdio-v1` worker protocol. It:
 
-1. lists ALM4Dataverse GitHub releases and resolves the selected release and its published SHA-256 asset digest;
-2. downloads and verifies `setup-github.ps1` or `setup-azdo.ps1` into a working folder;
+1. loads the ALM4Dataverse release tag and both provider asset SHA-256 digests embedded from
+   `pinned-release.json`;
+2. downloads and verifies that exact release's `setup-github.ps1` or `setup-azdo.ps1` into a working
+   folder;
 3. hosts PowerShell in-process with the bundled PowerShell SDK, using `-NoBrowser`, and captures the
    loopback wizard URL;
 4. keeps the hosted setup alive for the tool session, with token-redacted logging;
@@ -50,11 +52,9 @@ Framed JSON-RPC over stdin/stdout (`Content-Length` headers, UTF-8). Methods:
 | Method | Purpose |
 | --- | --- |
 | `platform/initialize` | Handshake required by Power Platform ToolBox |
-| `shared-source/list-refs` | List GitHub releases or Azure Repos branches and tags for the selected shared source |
-| `release/resolve` | Resolve the latest or a pinned ALM4Dataverse release and asset digest |
 | `repositories/list` | Run setup's headless `ListRepositories` launcher operation and return the result |
-| `setup/check-prerequisites` | Run the selected release's `CheckPrerequisites` operation and return its structured requirements |
-| `setup/start` | Download, verify, and start setup; returns the wizard URL. Supports full setup, sign-in-only mode and remote repository targets. Development-only `setupScriptPath` skips the download. |
+| `setup/check-prerequisites` | Run the pinned release's `CheckPrerequisites` operation and return its structured requirements |
+| `setup/start` | Download, verify, and start the pinned setup script; returns the wizard URL. Supports full setup, sign-in-only mode and remote repository targets. Development-only `setupScriptPath` skips the download. |
 | `setup/status` | Report hosted setup state, URL, log errors, launcher result and the handshake |
 | `setup/stop` | Stop setup and its hosted runspace |
 
@@ -73,6 +73,7 @@ The package is `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` and the command 
 ## Security
 
 The worker is native code running as the current user. Power Platform ToolBox requires explicit
-consent. It verifies the setup script against the GitHub release digest before executing it, uses an
-argument list rather than a command string, rejects option-injection attempts, and redacts loopback
-tokens from its log. See the tool README for the full security model.
+consent. It runs only the release pinned in its own assembly, verifies the downloaded setup script
+against the embedded SHA-256 before executing it, uses an argument list rather than a command string,
+rejects option-injection attempts, and redacts loopback tokens from its log. See the tool README for
+the full security model.

@@ -6,9 +6,6 @@ namespace Alm4Dataverse.Toolbox
         public const int ProtocolVersion = 1;
 
         public const string Initialize = "platform/initialize";
-        public const string ResolveRelease = "release/resolve";
-        public const string ListSharedRefs = "shared-source/list-refs";
-        public const string ReadSharedSourceConfiguration = "shared-source/read-config";
         public const string CheckPrerequisites = "setup/check-prerequisites";
         public const string StartSetup = "setup/start";
         public const string ListRepositories = "repositories/list";

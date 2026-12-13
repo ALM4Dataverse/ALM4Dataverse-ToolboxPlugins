@@ -23,8 +23,11 @@ namespace Alm4Dataverse.XrmToolBox
         private WebView2? _webView;
         private WebUiServer? _server;
         private HostBridge? _bridge;
+        private System.Windows.Forms.Timer? _themeTimer;
         private bool _loaded;
         private bool _disposed;
+
+        private string _lastTheme = HostBridge.ReadTheme();
 
         public SetupControl()
         {
@@ -206,6 +209,7 @@ namespace Alm4Dataverse.XrmToolBox
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(shim);
                 _bridge.Attach(core);
                 core.Navigate(_server.RootUrl);
+                StartThemeWatcher();
             }
             catch (Exception error)
             {
@@ -217,6 +221,22 @@ namespace Alm4Dataverse.XrmToolBox
         private void WebView_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             _bridge?.Handle(e.WebMessageAsJson);
+        }
+
+        private void StartThemeWatcher()
+        {
+            _themeTimer = new System.Windows.Forms.Timer { Interval = 1500 };
+            _themeTimer.Tick += (_, _) =>
+            {
+                var theme = HostBridge.ReadTheme();
+                if (string.Equals(theme, _lastTheme, StringComparison.Ordinal))
+                {
+                    return;
+                }
+                _lastTheme = theme;
+                _bridge?.NotifyThemeChanged(theme);
+            };
+            _themeTimer.Start();
         }
 
         private void ShowUiMissingError()
@@ -301,6 +321,17 @@ namespace Alm4Dataverse.XrmToolBox
 
         private void DisposeHostedResources()
         {
+            try
+            {
+                _themeTimer?.Stop();
+                _themeTimer?.Dispose();
+            }
+            catch
+            {
+                // Best effort.
+            }
+            _themeTimer = null;
+
             try
             {
                 _bridge?.Dispose();

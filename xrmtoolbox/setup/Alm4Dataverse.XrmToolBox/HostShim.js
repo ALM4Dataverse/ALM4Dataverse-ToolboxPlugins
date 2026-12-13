@@ -9,6 +9,7 @@
 
     var pending = new Map();
     var workerHandlers = new Map();
+    var eventHandlers = [];
     var nextId = 1;
     var connectSequence = 0;
 
@@ -49,6 +50,19 @@
                 entry.reject(new Error(message.error));
             } else {
                 entry.resolve(message.result);
+            }
+            return;
+        }
+
+        if (message.type === "notification" && message.method === "events.notification") {
+            var eventPayload = message.params || {};
+            for (var index = 0; index < eventHandlers.length; index += 1) {
+                var eventHandler = eventHandlers[index];
+                try {
+                    eventHandler(null, eventPayload);
+                } catch (error) {
+                    console.error("ALM4Dataverse host event handler failed.", error);
+                }
             }
             return;
         }
@@ -158,6 +172,19 @@
             },
             set: function (key, value) {
                 return rpc("settings.set", { key: key, value: value });
+            },
+        },
+        events: {
+            on: function (callback) {
+                if (typeof callback === "function" && eventHandlers.indexOf(callback) < 0) {
+                    eventHandlers.push(callback);
+                }
+            },
+            off: function (callback) {
+                var index = eventHandlers.indexOf(callback);
+                if (index >= 0) {
+                    eventHandlers.splice(index, 1);
+                }
             },
         },
         utils: {

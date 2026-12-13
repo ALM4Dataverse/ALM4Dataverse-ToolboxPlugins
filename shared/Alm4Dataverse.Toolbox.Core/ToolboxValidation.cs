@@ -13,14 +13,6 @@ namespace Alm4Dataverse.Toolbox
             "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$",
             RegexOptions.CultureInvariant);
 
-        private static readonly Regex RefPattern = new Regex(
-            "^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$",
-            RegexOptions.CultureInvariant);
-
-        private static readonly Regex GitHubSharedRepositoryPattern = new Regex(
-            "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
-            RegexOptions.CultureInvariant);
-
         private static readonly Regex RepositoryFullNamePattern = new Regex(
             "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}/[A-Za-z0-9._-]{1,100}$",
             RegexOptions.CultureInvariant);
@@ -35,50 +27,6 @@ namespace Alm4Dataverse.Toolbox
             if (trimmed.Length > 253 || (!GuidPattern.IsMatch(trimmed) && !TenantDomainPattern.IsMatch(trimmed)))
             {
                 throw new SetupWorkerException("Tenant must be a GUID or a domain name such as contoso.onmicrosoft.com.");
-            }
-            return trimmed;
-        }
-
-        public static string ValidateRef(string? value)
-        {
-            var trimmed = (value ?? string.Empty).Trim();
-            if (trimmed.Length == 0)
-            {
-                return string.Empty;
-            }
-            if (!RefPattern.IsMatch(trimmed) ||
-                trimmed.IndexOf("..", StringComparison.Ordinal) >= 0 ||
-                trimmed.IndexOf("@{", StringComparison.Ordinal) >= 0 ||
-                trimmed.EndsWith("/", StringComparison.Ordinal) ||
-                trimmed.EndsWith(".", StringComparison.Ordinal))
-            {
-                throw new SetupWorkerException("The ALM4Dataverse ref is not a valid branch, tag or commit.");
-            }
-            return trimmed;
-        }
-
-        public static string ValidateSharedRepository(string provider, string? value)
-        {
-            var trimmed = (value ?? string.Empty).Trim();
-            if (trimmed.Length == 0)
-            {
-                return string.Empty;
-            }
-            if (trimmed.Length > 200 || ContainsControlCharacters(trimmed))
-            {
-                throw new SetupWorkerException("The shared repository name is not valid.");
-            }
-            if (string.Equals(provider, Providers.GitHub, StringComparison.Ordinal) &&
-                !GitHubSharedRepositoryPattern.IsMatch(trimmed))
-            {
-                throw new SetupWorkerException("GitHub shared repositories must use owner/repository format.");
-            }
-            if (string.Equals(provider, Providers.AzureDevOps, StringComparison.Ordinal) &&
-                (trimmed.IndexOf("/", StringComparison.Ordinal) >= 0 ||
-                 trimmed.IndexOf("\\", StringComparison.Ordinal) >= 0 ||
-                 trimmed.IndexOf("..", StringComparison.Ordinal) >= 0))
-            {
-                throw new SetupWorkerException("Azure DevOps shared repositories must use a repository name.");
             }
             return trimmed;
         }

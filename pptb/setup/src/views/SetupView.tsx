@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WizardState } from "../api/wizardBridge";
 import { createWizardBridge } from "../api/wizardBridge";
 import type { WizardBridge } from "../api/wizardBridge";
-import { AlertIcon, AzureDevOpsIcon, GitHubIcon, InfoIcon, MoonIcon, RefreshIcon, SunIcon } from "../components/Icons";
+import { AlertIcon, AzureDevOpsIcon, GitHubIcon, InfoIcon, RefreshIcon } from "../components/Icons";
 import { ProductBrand } from "../components/ProductBrand";
 import type { SetupController } from "../state/useSetupController";
 
@@ -115,15 +115,6 @@ export function SetupView({ controller }: SetupViewProps) {
                         </button>
                         <button type="button" className="icon-button" onClick={() => void controller.openExternal(dashboard ? `${SETUP_DOCS}#project-dashboard-preview` : SETUP_DOCS)} title={dashboard ? "Open the dashboard guide" : "Open the setup guide"} aria-label={dashboard ? "Open the dashboard guide" : "Open the setup guide"}>
                             <InfoIcon />
-                        </button>
-                        <button
-                            type="button"
-                            className="icon-button"
-                            onClick={() => controller.setTheme(state.theme === "dark" ? "light" : "dark")}
-                            aria-label={state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-                            title={state.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-                        >
-                            {state.theme === "dark" ? <SunIcon /> : <MoonIcon />}
                         </button>
                         {!confirmStop ? (
                             <button type="button" className="button danger small-button" onClick={() => setConfirmStop(true)}>

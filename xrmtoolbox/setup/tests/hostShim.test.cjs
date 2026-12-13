@@ -121,6 +121,39 @@ test("routes worker progress during connect and after the session starts", async
     await disposePromise;
 });
 
+test("delivers host theme changes through the events API", () => {
+    const { window, dispatch } = createHost();
+    const received = [];
+    const listener = (_event, payload) => received.push(payload);
+
+    window.toolboxAPI.events.on(listener);
+    dispatch({
+        type: "notification",
+        method: "events.notification",
+        params: {
+            event: "settings:updated",
+            data: { theme: "dark" },
+            timestamp: "2026-12-13T00:00:00Z",
+        },
+    });
+
+    assert.deepEqual(received, [
+        {
+            event: "settings:updated",
+            data: { theme: "dark" },
+            timestamp: "2026-12-13T00:00:00Z",
+        },
+    ]);
+
+    window.toolboxAPI.events.off(listener);
+    dispatch({
+        type: "notification",
+        method: "events.notification",
+        params: { event: "settings:updated", data: { theme: "light" }, timestamp: "2026-12-13T00:00:01Z" },
+    });
+    assert.equal(received.length, 1);
+});
+
 test("maps file system and close guard calls", async () => {
     const { window, sent, dispatch } = createHost();
 

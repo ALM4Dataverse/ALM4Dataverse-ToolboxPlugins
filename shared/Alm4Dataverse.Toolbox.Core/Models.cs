@@ -49,39 +49,19 @@ namespace Alm4Dataverse.Toolbox
         [property: JsonProperty("sha256")] string Sha256,
         [property: JsonProperty("publishedAt")] string? PublishedAt);
 
-    public sealed record ReleaseOption(
-        [property: JsonProperty("version")] string Version,
-        [property: JsonProperty("tag")] string Tag,
-        [property: JsonProperty("isPrerelease")] bool IsPrerelease,
-        [property: JsonProperty("publishedAt")] string? PublishedAt,
-        [property: JsonProperty("kind")] string Kind = "release");
-
-    public sealed record SharedSourceConfiguration(
-        [property: JsonProperty("exists")] bool Exists,
-        [property: JsonProperty("provider")] string? Provider,
-        [property: JsonProperty("repository")] string? Repository,
-        [property: JsonProperty("ref")] string? Ref,
-        [property: JsonProperty("targetOrganization")] string? TargetOrganization = null,
-        [property: JsonProperty("targetProject")] string? TargetProject = null);
-
     public sealed record SetupStartRequest(
         [property: JsonProperty("provider")] string Provider,
         [property: JsonProperty("workingDirectory")] string WorkingDirectory,
         [property: JsonProperty("tenantId")] string? TenantId = null,
         [property: JsonProperty("preferredUsername")] string? PreferredUsername = null,
         [property: JsonProperty("switchAccount")] bool SwitchAccount = false,
-        [property: JsonProperty("ref")] string? Ref = null,
         [property: JsonProperty("port")] int? Port = null,
-        [property: JsonProperty("releaseTag")] string? ReleaseTag = null,
         [property: JsonProperty("setupScriptPath")] string? SetupScriptPath = null,
         [property: JsonProperty("launcherMode")] string? LauncherMode = null,
         [property: JsonProperty("repositoryFullName")] string? RepositoryFullName = null,
         [property: JsonProperty("organization")] string? Organization = null,
         [property: JsonProperty("project")] string? Project = null,
         [property: JsonProperty("repositoryName")] string? RepositoryName = null,
-        [property: JsonProperty("sharedRepository")] string? SharedRepository = null,
-        [property: JsonProperty("sharedRepositoryRef")] string? SharedRepositoryRef = null,
-        [property: JsonProperty("sharedRepositoryProvider")] string? SharedRepositoryProvider = null,
         [property: JsonProperty("newRepository")] bool NewRepository = false,
         [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null,
         [property: JsonProperty("dashboard")] bool Dashboard = false);
@@ -224,18 +204,6 @@ namespace Alm4Dataverse.Toolbox
 
         [JsonProperty("tenantId")]
         public string TenantId { get; set; } = string.Empty;
-
-        [JsonProperty("ref")]
-        public string Ref { get; set; } = string.Empty;
-
-        [JsonProperty("sharedRepository")]
-        public string? SharedRepository { get; set; }
-
-        [JsonProperty("sharedRepositoryRef")]
-        public string? SharedRepositoryRef { get; set; }
-
-        [JsonProperty("sharedSourceProvider")]
-        public string? SharedSourceProvider { get; set; }
     }
 
     public sealed class SettingValue
@@ -252,8 +220,6 @@ namespace Alm4Dataverse.Toolbox
     /// </summary>
     public sealed class PluginSettings
     {
-        public string? Theme { get; set; }
-
         public string? WorkerConsentAcknowledgedVersion { get; set; }
 
         public List<SavedTarget> SavedTargets { get; set; } = new List<SavedTarget>();

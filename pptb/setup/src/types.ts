@@ -74,37 +74,15 @@ export interface ReleaseInfo {
     publishedAt: string | null;
 }
 
-export interface ReleaseOption {
-    version: string;
-    tag: string;
-    isPrerelease: boolean;
-    publishedAt: string | null;
-    kind: "release" | "branch" | "tag";
-}
-
-export interface SharedSourceConfiguration {
-    exists: boolean;
-    provider: string | null;
-    repository: string | null;
-    ref: string | null;
-    targetOrganization?: string | null;
-    targetProject?: string | null;
-}
-
 export interface SetupStartRequest {
     provider: Provider;
     workingDirectory: string;
     tenantId?: string;
     preferredUsername?: string;
     switchAccount?: boolean;
-    ref?: string;
     port?: number;
-    releaseTag?: string;
-    sharedRepository?: string;
-    sharedRepositoryRef?: string;
-    sharedRepositoryProvider?: Provider;
     newRepository?: boolean;
-    /** Development-only local setup script; when set, the worker skips the release download. */
+    /** Development-only local setup script; when set, the worker skips the pinned release download. */
     setupScriptPath?: string;
     launcherMode?: LauncherMode;
     /** GitHub only. Supplying this with full setup targets an existing repository. */

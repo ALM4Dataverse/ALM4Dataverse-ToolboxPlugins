@@ -1,5 +1,5 @@
 import type { Host, HostWorkerSession } from "./pptb";
-import type { LauncherOperationResult, Provider, ReleaseInfo, ReleaseOption, SetupPrerequisiteCheck, SetupStartRequest, SetupStartResult, SetupStatus, SharedSourceConfiguration } from "../types";
+import type { LauncherOperationResult, Provider, SetupPrerequisiteCheck, SetupStartRequest, SetupStartResult, SetupStatus } from "../types";
 
 export interface SetupProgress {
     stage: string;
@@ -7,17 +7,7 @@ export interface SetupProgress {
 }
 
 export interface SetupWorker {
-    resolveRelease(provider: Provider, tag?: string): Promise<ReleaseInfo>;
-    listSharedVersions(
-        provider: Provider,
-        repository: string,
-        organization?: string,
-        project?: string,
-        tenantId?: string,
-        setupScriptPath?: string,
-    ): Promise<ReleaseOption[]>;
-    readSharedSourceConfiguration(workingDirectory: string): Promise<SharedSourceConfiguration>;
-    checkPrerequisites(provider: Provider, releaseTag?: string, setupScriptPath?: string): Promise<SetupPrerequisiteCheck>;
+    checkPrerequisites(provider: Provider, setupScriptPath?: string): Promise<SetupPrerequisiteCheck>;
     start(request: SetupStartRequest): Promise<SetupStartResult>;
     listRepositories(
         provider: Provider,
@@ -77,9 +67,6 @@ export function describeWorkerError(error: unknown): string {
     if (message.includes("launchermode") || message.includes("launcherresultpath")) {
         return "This ALM4Dataverse setup release does not support repository browsing. Use a newer setup release, or enter the repository manually.";
     }
-    if (message.includes("parameter") && (message.includes("sharedrepository") || message.includes("sharedrepositoryref"))) {
-        return "This ALM4Dataverse setup release does not support shared-source selection. Update to a setup release that accepts SharedRepository and SharedRepositoryRef.";
-    }
     return raw || "The ALM4Dataverse setup worker failed to start.";
 }
 
@@ -107,40 +94,8 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
     }
 
     return {
-        async resolveRelease(provider: Provider, tag?: string): Promise<ReleaseInfo> {
-            return session.request<ReleaseInfo>("release/resolve", tag ? { provider, tag } : { provider });
-        },
-        async listSharedVersions(
-            provider: Provider,
-            repository: string,
-            organization?: string,
-            project?: string,
-            tenantId?: string,
-            setupScriptPath?: string,
-        ): Promise<ReleaseOption[]> {
-            const params: Record<string, string> = { provider, repository };
-            if (organization) {
-                params["organization"] = organization;
-            }
-            if (project) {
-                params["project"] = project;
-            }
-            if (tenantId) {
-                params["tenantId"] = tenantId;
-            }
-            if (setupScriptPath) {
-                params["setupScriptPath"] = setupScriptPath;
-            }
-            return session.request<ReleaseOption[]>("shared-source/list-refs", params);
-        },
-        async readSharedSourceConfiguration(workingDirectory: string): Promise<SharedSourceConfiguration> {
-            return session.request<SharedSourceConfiguration>("shared-source/read-config", { workingDirectory });
-        },
-        async checkPrerequisites(provider: Provider, releaseTag?: string, setupScriptPath?: string): Promise<SetupPrerequisiteCheck> {
+        async checkPrerequisites(provider: Provider, setupScriptPath?: string): Promise<SetupPrerequisiteCheck> {
             const params: Record<string, string> = { provider };
-            if (releaseTag) {
-                params["releaseTag"] = releaseTag;
-            }
             if (setupScriptPath) {
                 params["setupScriptPath"] = setupScriptPath;
             }
@@ -168,7 +123,7 @@ export async function createSetupWorker(host: Host, onProgress: (progress: Setup
             return session.request<LauncherOperationResult>("repositories/list", params);
         },
         async status(): Promise<SetupStatus> {
-            return session.request<SetupStatus>("setup/status");
+            return session.request<SetupStatus>("setup/status", {});
         },
         async stop(): Promise<void> {
             await session.stop();

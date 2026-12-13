@@ -7,8 +7,6 @@ namespace Alm4Dataverse.Toolbox
 {
     public static class SavedTargets
     {
-        public const string StandardSharedRepository = "ALM4Dataverse/ALM4Dataverse";
-
         public static string ProviderLabel(string provider)
         {
             return string.Equals(provider, Providers.AzureDevOps, StringComparison.Ordinal)

@@ -7,7 +7,7 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>alm4d-setup-worker</ToolCommandName>
         <PackageId>Alm4Dataverse.PowerPlatformToolBox.SetupWorker</PackageId>
-        <Version>1.5.2</Version>
+        <Version>1.34.3</Version>
         <Authors>ALM4Dataverse</Authors>
         <Description>Launches the ALM4Dataverse setup script for the Power Platform ToolBox ALM4Dataverse Setup tool.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -67,5 +67,8 @@
     </ItemGroup>
     <ItemGroup>
         <None Include="../README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="../../pinned-release.json" LogicalName="Alm4Dataverse.SetupWorker.pinned-release.json" />
     </ItemGroup>
 </Project>

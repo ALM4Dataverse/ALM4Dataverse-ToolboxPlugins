@@ -1,29 +1,29 @@
-# ALM Setup and Dashboard
+# ALM4Dataverse Setup and Dashboard
 
 Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) projects and open their
 project dashboard inside [Power Platform ToolBox](https://www.powerplatformtoolbox.com/) or
 XrmToolBox.
 
-Install **ALM Setup and Dashboard**, published by ALM4Dataverse, from the ToolBox marketplace, or
-install **ALM Setup and Dashboard** (`Alm4Dataverse.XrmToolBox`) from the XrmToolBox Tool Library.
-For installation details, requirements and troubleshooting, see the
+Install **ALM4Dataverse Setup and Dashboard**, published by ALM4Dataverse, from the ToolBox
+marketplace, or install **ALM4Dataverse Setup and Dashboard** (`Alm4Dataverse.XrmToolBox`) from the
+XrmToolBox Tool Library. For installation details, requirements and troubleshooting, see the
 [Power Platform ToolBox user guide](./pptb/setup/README.md) or the
 [XrmToolBox user guide](./xrmtoolbox/setup/Alm4Dataverse.XrmToolBox/README.md).
 
 ## Hosts
 
-| Host | Tool | Status |
+| Host | Tool | Pinned release |
 | --- | --- | --- |
-| Power Platform ToolBox Desktop | [ALM Setup and Dashboard](./pptb/setup/README.md) | 1.5.1 |
-| XrmToolBox (Windows) | [ALM Setup and Dashboard for XrmToolBox](./xrmtoolbox/setup/Alm4Dataverse.XrmToolBox/README.md) | 1.5.1 |
+| Power Platform ToolBox Desktop | [ALM4Dataverse Setup and Dashboard](./pptb/setup/README.md) | Same version as the tool |
+| XrmToolBox (Windows) | [ALM4Dataverse Setup and Dashboard for XrmToolBox](./xrmtoolbox/setup/Alm4Dataverse.XrmToolBox/README.md) | Same version as the tool |
 
-Both hosts reuse the same React launcher, launcher contracts and verified `.NET 10` setup worker.
-The XrmToolBox tool opens without a Dataverse connection and persists saved targets through
-XrmToolBox's settings manager.
+Both hosts reuse the same React launcher, launcher contracts and verified `.NET 10` setup worker,
+pinned to the same ALM4Dataverse release. The XrmToolBox tool opens without a Dataverse connection
+and persists saved targets through XrmToolBox's settings manager.
 
-The XrmToolBox **Tools** tab lists the companion as **ALM Setup and Dashboard**:
+The XrmToolBox **Tools** tab lists the companion as **ALM4Dataverse Setup and Dashboard**:
 
-![ALM Setup and Dashboard in the XrmToolBox tools list](./docs/images/xrmtoolbox-tools-list.png)
+![ALM4Dataverse Setup and Dashboard in the XrmToolBox tools list](./docs/images/xrmtoolbox-tools-list.png)
 
 ## Review changes before applying
 
@@ -45,9 +45,9 @@ resources.
 
 ![Permission notice shown before the native setup worker starts](./docs/images/worker-permission.png)
 
-![ALM Setup and Dashboard main page with a new repository target selected](./docs/images/setup-launcher.png)
+![ALM4Dataverse Setup and Dashboard main page with the pinned release](./docs/images/setup-launcher.png)
 
-![The ALM4Dataverse setup wizard embedded under the ALM Setup and Dashboard header](./docs/images/setup-wizard-in-ppbt.png)
+![The ALM4Dataverse setup wizard embedded under the ALM4Dataverse Setup and Dashboard header](./docs/images/setup-wizard-in-ppbt.png)
 
 ![GitHub setup preview showing the reviewed changes](./docs/images/setup-preview-github.png)
 

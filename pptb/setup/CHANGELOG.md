@@ -3,6 +3,19 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.34.3
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.34.3 release, with both provider
+  SHA-256 values embedded in the worker.
+- Show the pinned ALM4Dataverse version with an information button; setup no longer follows latest
+  or stable and has no version selector.
+- Remove custom ALM4Dataverse source repository selection and Azure Repos ref browsing.
+- Follow Power Platform ToolBox and XrmToolBox theme changes without a reload and remove the in-tool
+  theme toggle.
+- Add a vector SVG icon, remove the unused logo, list network endpoints and refresh the marketplace
+  documentation.
+- Automate tool releases from new stable ALM4Dataverse releases.
+
 ## 1.5.2
 
 - Keep saved setup cards from launching on stray activation; use the explicit Setup button.

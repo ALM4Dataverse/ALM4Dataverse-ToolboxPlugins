@@ -1,0 +1,93 @@
+name: Sync ALM4Dataverse release
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional ALM4Dataverse release tag to pin, for example v1.34.3. Defaults to the newest stable release.
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-alm4dataverse-release
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Pin and release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Pin the ALM4Dataverse release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/pin-alm4dataverse.mjs ${{ github.event.inputs.tag && format('--tag {0}', github.event.inputs.tag) || '' }}
+
+      - name: Read the tool version
+        id: version
+        run: echo "value=$(node -p "require('./pptb/setup/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether the version is already tagged
+        id: existing
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${{ steps.version.outputs.value }}" >/dev/null 2>&1; then
+            echo "tagged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tagged=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        if: steps.existing.outputs.tagged == 'false'
+        run: npm ci --no-audit --no-fund
+
+      - name: Run the tool checks
+        if: steps.existing.outputs.tagged == 'false'
+        run: npm run check
+
+      - name: Test the XrmToolBox host shim
+        if: steps.existing.outputs.tagged == 'false'
+        run: npm run test:xrmtoolbox-shim
+
+      - name: Test the shared core
+        if: steps.existing.outputs.tagged == 'false'
+        run: dotnet test shared/Alm4Dataverse.Toolbox.Core.Tests/Alm4Dataverse.Toolbox.Core.Tests.csproj -c Release
+
+      - name: Commit, tag and push
+        if: steps.existing.outputs.tagged == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json pptb/setup xrmtoolbox/setup/CHANGELOG.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: release ${{ steps.version.outputs.value }}"
+            git push origin HEAD:main
+          fi
+          git tag "v${{ steps.version.outputs.value }}"
+          git push origin "refs/tags/v${{ steps.version.outputs.value }}"
+
+      - name: Start the release workflow
+        if: steps.existing.outputs.tagged == 'false'
+        run: >-
+          gh workflow run release.yml
+          --ref "v${{ steps.version.outputs.value }}"
+          -f tag="v${{ steps.version.outputs.value }}"

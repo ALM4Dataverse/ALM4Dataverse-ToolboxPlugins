@@ -3,6 +3,13 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.34.3
+
+- Run the pinned ALM4Dataverse 1.34.3 setup script and shared workflow.
+- Show the pinned version with an information button and remove shared source/version selection.
+- Follow XrmToolBox theme changes while the tool is open and remove the in-tool theme toggle.
+- Update the marketplace name, documentation and network endpoint disclosure.
+
 ## 1.5.2
 
 - Show the corrected tool author (Rob Wood and ALM4Dataverse project contributors) in the

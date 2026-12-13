@@ -55,8 +55,6 @@ namespace Alm4Dataverse.XrmToolBox
             {
                 switch (key)
                 {
-                    case "theme":
-                        return ToToken(_settings.Theme);
                     case "workerConsentAcknowledgedVersion":
                         return ToToken(_settings.WorkerConsentAcknowledgedVersion);
                     case "lastPlan":
@@ -85,9 +83,6 @@ namespace Alm4Dataverse.XrmToolBox
             {
                 switch (key)
                 {
-                    case "theme":
-                        _settings.Theme = ReadString(value);
-                        break;
                     case "workerConsentAcknowledgedVersion":
                         _settings.WorkerConsentAcknowledgedVersion = ReadString(value);
                         break;
