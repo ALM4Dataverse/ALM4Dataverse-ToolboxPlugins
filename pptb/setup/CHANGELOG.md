@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.37.1
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.37.1 release, with both provider
+  SHA-256 values embedded in the worker.
+
 ## 1.35.1
 
 - Expose the README to Power Platform ToolBox local and npm installs by publishing the top-level
