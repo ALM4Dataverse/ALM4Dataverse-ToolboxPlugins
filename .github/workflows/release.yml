@@ -131,6 +131,26 @@ jobs:
               --verify-tag --generate-notes --title "$RELEASE_TAG"
           fi
 
+      - name: Add versioned documentation link to release notes
+        run: |
+          marker="<!-- alm4dataverse-toolbox-docs-links -->"
+          docs_url="https://alm4dataverse.github.io/alm4dataverse-toolbox/${RELEASE_TAG}/"
+          body="$(gh release view "$RELEASE_TAG" --json body --jq '.body // ""')"
+          if [[ "$body" == *"$marker"* ]]; then
+            exit 0
+          fi
+          notes_file="$(mktemp)"
+          {
+            echo "$marker"
+            echo "## Documentation"
+            echo
+            echo "Read the [ALM4Dataverse Setup and Dashboard ${RELEASE_TAG} documentation](${docs_url})."
+            echo
+            printf '%s\n' "$body"
+          } > "$notes_file"
+          gh release edit "$RELEASE_TAG" --notes-file "$notes_file"
+          rm -f "$notes_file"
+
   publish-xrmtoolbox:
     name: Publish the XrmToolBox plugin
     needs: publish
