@@ -23,8 +23,16 @@ const configPath = "pptb/setup/pptb.config.json";
 const projectPath = "pptb/setup/worker/Alm4Dataverse.SetupWorker/Alm4Dataverse.SetupWorker.csproj";
 const lockPath = "package-lock.json";
 
+const docsUrl = `https://alm4dataverse.github.io/alm4dataverse-toolbox/v${requestedVersion}/`;
+const readmeUrl = `https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v${requestedVersion}/pptb/setup/README.md`;
+
 const packageJson = readJson(packagePath);
 packageJson.version = requestedVersion;
+packageJson.homepage = docsUrl;
+packageJson.readme = readmeUrl;
+packageJson.configurations.website = docsUrl;
+packageJson.configurations.repository = `https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/v${requestedVersion}/pptb/setup`;
+packageJson.configurations.readmeUrl = readmeUrl;
 writeJson(packagePath, packageJson);
 
 const pptbConfig = readJson(configPath);

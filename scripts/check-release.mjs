@@ -95,6 +95,24 @@ if (!workerCommand || workerCommand !== projectCommand) {
     process.exit(1);
 }
 
+const expectedDocsUrl = `https://alm4dataverse.github.io/alm4dataverse-toolbox/v${packageJson.version}/`;
+const expectedReadmeUrl = `https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v${packageJson.version}/pptb/setup/README.md`;
+const expectedRepositoryUrl = `https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/v${packageJson.version}/pptb/setup`;
+const invalidDocumentationLinks = [
+    ["homepage", packageJson.homepage, expectedDocsUrl],
+    ["configurations.website", packageJson.configurations?.website, expectedDocsUrl],
+    ["readme", packageJson.readme, expectedReadmeUrl],
+    ["configurations.readmeUrl", packageJson.configurations?.readmeUrl, expectedReadmeUrl],
+    ["configurations.repository", packageJson.configurations?.repository, expectedRepositoryUrl],
+].filter(([, actual, expected]) => actual !== expected);
+if (invalidDocumentationLinks.length > 0) {
+    console.error(`Documentation links must use the URLs for version ${packageJson.version}.`);
+    for (const [field, actual, expected] of invalidDocumentationLinks) {
+        console.error(`  ${field}: ${actual ?? "missing"} (expected ${expected})`);
+    }
+    process.exit(1);
+}
+
 if (requestedTag) {
     if (!/^v\d+\.\d+\.\d+$/.test(requestedTag)) {
         console.error(`Release tag "${requestedTag}" must use v<major.minor.patch> format.`);

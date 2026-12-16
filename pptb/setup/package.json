@@ -6,7 +6,7 @@
     "description": "Set up ALM4Dataverse or open the project dashboard inside Power Platform ToolBox.",
     "main": "index.html",
     "icon": "icon/alm4dataverse.svg",
-    "readme": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/pptb/setup/README.md",
+    "readme": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v1.37.1/pptb/setup/README.md",
     "author": "ALM4Dataverse",
     "keywords": [
         "powerplatform",
@@ -30,9 +30,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/pptb/setup",
-        "website": "https://github.com/ALM4Dataverse/ALM4Dataverse",
-        "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/pptb/setup/README.md"
+        "repository": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/v1.37.1/pptb/setup",
+        "website": "https://alm4dataverse.github.io/alm4dataverse-toolbox/v1.37.1/",
+        "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v1.37.1/pptb/setup/README.md"
     },
     "features": {
         "minAPI": "1.2.8",
@@ -46,7 +46,7 @@
             }
         ]
     },
-    "homepage": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/main/pptb/setup",
+    "homepage": "https://alm4dataverse.github.io/alm4dataverse-toolbox/v1.37.1/",
     "bugs": {
         "url": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/issues"
     },
