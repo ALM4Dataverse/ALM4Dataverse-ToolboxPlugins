@@ -122,6 +122,15 @@ updates the pin and SHA-256 values, sets the matching tool version, and starts t
 See [Releasing](./releasing.md) for version preparation, trusted publishing, screenshot maintenance
 and marketplace submission requirements.
 
+## Custom worker package source
+
+By default the XrmToolBox plugin downloads `Alm4Dataverse.PowerPlatformToolBox.SetupWorker` from
+nuget.org. The XrmToolBox **Settings** button for the tool lets you set a different NuGet v3 service
+index or a local folder feed. The environment variable `ALM4D_WORKER_NUGET_SOURCE` also overrides the
+source for CI or enterprise deployments. The source is used only to resolve and download the worker
+package; the worker still verifies the ALM4Dataverse setup script against the digest embedded in that
+worker.
+
 ## Screenshot and documentation maintenance
 
 Screenshots are user documentation. When the UI or safety flow changes, refresh the permission,
