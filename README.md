@@ -4,6 +4,8 @@ Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) projects 
 project dashboard inside [Power Platform ToolBox](https://www.powerplatformtoolbox.com/) or
 XrmToolBox.
 
+Read the versioned documentation at [alm4dataverse.github.io/alm4dataverse-toolbox](https://alm4dataverse.github.io/alm4dataverse-toolbox/).
+
 Install **ALM4Dataverse Setup and Dashboard**, published by ALM4Dataverse, from the ToolBox
 marketplace, or install **ALM4Dataverse Setup and Dashboard** (`Alm4Dataverse.XrmToolBox`) from the
 XrmToolBox Tool Library. For installation details, requirements and troubleshooting, see the
