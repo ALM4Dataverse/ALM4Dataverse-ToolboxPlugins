@@ -8,29 +8,48 @@ Read the versioned documentation at [alm4dataverse.github.io/alm4dataverse-toolb
 
 ## Install
 
-- **Power Platform ToolBox Desktop:** install **ALM4Dataverse Setup and Dashboard** from the
-  ToolBox marketplace.
+- **Power Platform ToolBox Desktop (Windows or Linux):** install **ALM4Dataverse Setup and
+  Dashboard** from the ToolBox marketplace.
 - **XrmToolBox (Windows):** install **ALM4Dataverse Setup and Dashboard** from the XrmToolBox
   Tool Library. You can open the tool without connecting to Dataverse first.
 
 Both apps use the same setup wizard. Your saved targets are kept between sessions.
 
+## Requirements
+
+- **Power Platform ToolBox Desktop 1.2.8 or later** on Windows or Linux (macOS is not supported),
+  or **XrmToolBox 1.2026.9.78 or later** on Windows.
+- **.NET 10 runtime** or later.
+- Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
+- Permission to configure the target repository or project, Microsoft Entra app registrations and
+  Dataverse environments.
+- A development Dataverse environment and, ideally, a first non-production deployment environment.
+- For XrmToolBox, the Microsoft Edge WebView2 Runtime.
+
 ## Review changes before applying
 
-Setup shows the planned changes in **Preview** before anything is applied. You must review the
-preview before applying, and the review is cleared if the target or setup scope changes.
+Setup asks for the choices it needs and then shows the remaining planned changes in **Preview**
+before applying them. A few actions, such as creating a repository or Microsoft Entra app
+registration, happen earlier after their own confirmation; those completed actions are reported
+in the results. You must review Preview before applying deferred changes, and the review is cleared
+if the target or setup scope changes.
+
+## Confirm and apply
 
 The confirmation repeats the repository or project, tenant, affected Dataverse environments and
 planned actions. Secret values are never displayed.
 
-Some choices take effect after their own confirmation, before the final Preview. The results show
-what completed, failed, was skipped or could not be confirmed. A failed or stopped setup can leave
-changes in place. Setup does not automatically roll them back, so check what changed and restore
-from backups or your provider if needed.
+When setup needs to rewrite or reset history in the shared repository that holds ALM4Dataverse's
+workflow or pipeline files (separate from your application repository), it offers an optional backup
+branch in that shared repository first. The backup does not include your application repository or
+provider resources.
 
-When setup needs to rewrite or reset the shared ALM4Dataverse workflow repository, it offers an
-optional backup branch first. The backup does not include your application repository or provider
-resources.
+## Setup results
+
+The results show actions completed earlier during setup, actions completed when you applied,
+failures, skipped actions and outcomes that could not be confirmed. A failed or stopped setup can
+leave changes in place. Setup does not automatically roll them back, so inspect the target and
+restore from backups or your provider if needed before retrying.
 
 ## Screenshots
 
@@ -55,6 +74,17 @@ resources.
 ![The setup wizard embedded in XrmToolBox](./docs/images/xrmtoolbox-wizard.png)
 
 ![Saved XrmToolBox setups](./docs/images/xrmtoolbox-saved-targets.png)
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| .NET runtime missing | Install the .NET 10 runtime or later and restart the app. |
+| Setup cannot reach GitHub or Azure DevOps | Check proxy and firewall access to the provider endpoints, Microsoft sign-in and your Dataverse environment. |
+| Repository list is unavailable | Sign in to the selected provider or enter the repository details manually. |
+| Setup stopped partway | Inspect the results and target resources before retrying; completed changes are not rolled back. |
+| Links in the wizard do not open | Update to the latest tool version, or copy the URL from the wizard and open it in your browser. |
+| The tool does not start or reports a missing component | Update to the latest published tool version. If it still fails, report the issue and include the worker log path. |
 
 ## Support and license
 
