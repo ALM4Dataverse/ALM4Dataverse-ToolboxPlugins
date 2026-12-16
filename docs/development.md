@@ -136,8 +136,10 @@ worker.
 Screenshots are user documentation. When the UI or safety flow changes, refresh the permission,
 launcher, embedded wizard, preview, Apply confirmation and results screenshots in the same change.
 Use fictional example data; never capture personal repository lists, account identifiers, tenant
-details or secret values. The marketplace README should remain user-focused and link here for
-maintainer and contributor instructions.
+details or secret values. Keep the root, Power Platform ToolBox and XrmToolBox READMEs user-focused
+and link here for maintainer and contributor instructions. Follow the
+[user documentation style](../AGENTS.md#user-documentation-style) when updating READMEs, landing
+page copy and package/release documentation.
 
 ## Security reports
 
