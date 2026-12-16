@@ -12,7 +12,7 @@
         <Description>Launches the ALM4Dataverse setup script for the Power Platform ToolBox ALM4Dataverse Setup tool.</Description>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageProjectUrl>https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins</PackageProjectUrl>
+        <PackageProjectUrl>https://alm4dataverse.github.io/alm4dataverse-toolbox/v$(Version)/</PackageProjectUrl>
         <PackageTags>alm4dataverse;dataverse;power-platform-toolbox;setup</PackageTags>
         <RepositoryUrl>https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
