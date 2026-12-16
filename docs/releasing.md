@@ -151,7 +151,8 @@ The `Release` workflow:
 4. Waits for that NuGet version to resolve.
 5. Builds the standalone npm package and publishes it with OIDC trusted publishing.
 6. Builds and publishes `Alm4Dataverse.XrmToolBox` to nuget.org from the Windows job.
-7. Creates or updates the GitHub release with the npm, worker and XrmToolBox artifacts.
+7. Creates or updates the GitHub release with the npm, worker and XrmToolBox artifacts, and
+   prepends a link to the versioned documentation for the release tag.
 
 ## Automated ALM4Dataverse pin and release
 
