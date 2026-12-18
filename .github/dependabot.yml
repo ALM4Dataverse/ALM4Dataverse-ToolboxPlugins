@@ -24,6 +24,12 @@ updates:
     open-pull-requests-limit: 5
 
   - package-ecosystem: nuget
+    directory: /shared/Alm4Dataverse.Toolbox.Core.Tests
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: nuget
     directory: /xrmtoolbox/setup/Alm4Dataverse.XrmToolBox
     schedule:
       interval: weekly
