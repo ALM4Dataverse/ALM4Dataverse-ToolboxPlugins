@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.44.1
+
+- Explain what ALM4Dataverse is in the marketplace description and user-facing documentation.
+- Refresh the Power Platform ToolBox icon from the ALM4Dataverse icon for consistent centring and padding.
+
 ## 1.44.0
 
 - Pin the setup script and shared workflow to the ALM4Dataverse 1.44.0 release, with both provider

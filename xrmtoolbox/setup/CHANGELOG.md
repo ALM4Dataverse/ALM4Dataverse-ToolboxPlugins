@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.44.1
+
+- Explain what ALM4Dataverse is in the XrmToolBox description and user-facing documentation.
+- Refresh the XrmToolBox icons, package icon and tools-list screenshot from the ALM4Dataverse icon without right-edge clipping.
+
 ## 1.44.0
 
 - Run the pinned ALM4Dataverse 1.44.0 setup script and shared workflow.

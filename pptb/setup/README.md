@@ -3,6 +3,10 @@
 Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) projects and open their
 project dashboard without leaving Power Platform ToolBox.
 
+ALM4Dataverse provides source-controlled application lifecycle management for Microsoft Dataverse
+using GitHub Actions or Azure DevOps. It exports changes from a development environment, builds
+versioned deployment packages and promotes them through your environments.
+
 The tool runs ALM4Dataverse's setup wizard in a ToolBox tab. It does not replace the wizard or
 silently apply its planned changes.
 

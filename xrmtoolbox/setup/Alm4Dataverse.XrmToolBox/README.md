@@ -3,6 +3,10 @@
 Set up [ALM4Dataverse](https://github.com/ALM4Dataverse/ALM4Dataverse) or open its project
 dashboard without leaving XrmToolBox.
 
+ALM4Dataverse provides source-controlled application lifecycle management for Microsoft Dataverse
+using GitHub Actions or Azure DevOps. It exports changes from a development environment, builds
+versioned deployment packages and promotes them through your environments.
+
 This is the XrmToolBox version of ALM4Dataverse Setup and Dashboard. It runs the same setup wizard
 and dashboard as the Power Platform ToolBox tool and uses the ALM4Dataverse release that matches
 this plugin version.
