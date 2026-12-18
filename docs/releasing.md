@@ -165,12 +165,13 @@ The `Release` workflow:
 3. Updates `pinned-release.json`, sets the matching tool version and changelog entry, and runs the
    normal checks.
 4. Skips the run when that tool version is already tagged.
-5. Commits to `main`, creates the matching `v<version>` tag and starts the `Release` workflow with
-   `workflow_dispatch`.
+5. Opens and merges a pull request to `main` when files changed, creates the matching `v<version>`
+   tag and starts the `Release` workflow with `workflow_dispatch`.
 
-The workflow needs `contents: write` and `actions: write`. If `main` is protected, allow the Actions
-bot to push or the sync will stop before tagging. Pushing a tag with the default `GITHUB_TOKEN` does
-not trigger another workflow, so the sync explicitly dispatches `release.yml`.
+The workflow needs `contents: write` and `actions: write`, and the repository must allow GitHub
+Actions to create pull requests so the sync can merge its update through the protected `main`
+branch. Pushing a tag with the default `GITHUB_TOKEN` does not trigger another workflow, so the
+sync explicitly dispatches `release.yml`.
 
 To retry a partially completed release without moving the tag, run the **Release** workflow
 manually and enter the existing tag. NuGet publishing uses `--skip-duplicate`. The npm step compares

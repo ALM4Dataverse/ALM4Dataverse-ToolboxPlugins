@@ -13,6 +13,7 @@ on:
 permissions:
   contents: write
   actions: write
+  pull-requests: write
 
 concurrency:
   group: sync-alm4dataverse-release
@@ -80,7 +81,13 @@ jobs:
           git add package.json package-lock.json pptb/setup xrmtoolbox/setup/CHANGELOG.md
           if ! git diff --cached --quiet; then
             git commit -m "chore: release ${{ steps.version.outputs.value }}"
-            git push origin HEAD:main
+            branch="chore/sync-alm4dataverse-release-${{ github.run_id }}"
+            git push origin "HEAD:refs/heads/$branch"
+            gh pr create --base main --head "$branch" --title "chore: sync ALM4Dataverse release v${{ steps.version.outputs.value }}" --body "Automated ALM4Dataverse release pin and version update."
+            sleep 5
+            gh pr merge "$branch" --squash --delete-branch
+            git fetch origin main
+            git checkout -B main origin/main
           fi
           git tag "v${{ steps.version.outputs.value }}"
           git push origin "refs/tags/v${{ steps.version.outputs.value }}"
