@@ -3,6 +3,12 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.48.1
+
+- Run the pinned ALM4Dataverse 1.48.1 setup script and shared workflow.
+- Link to the XrmToolBox Tool Library listing and the Power Platform ToolBox sideloading guide while
+  the Power Platform ToolBox marketplace listing waits for approval.
+
 ## 1.44.1
 
 - Explain what ALM4Dataverse is in the XrmToolBox description and user-facing documentation.

@@ -3,6 +3,13 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.48.1
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.48.1 release, with both provider
+  SHA-256 values embedded in the worker.
+- Note that the Power Platform ToolBox marketplace listing is waiting for approval and link to
+  instructions for sideloading the published tool in the meantime.
+
 ## 1.44.1
 
 - Explain what ALM4Dataverse is in the marketplace description and user-facing documentation.
