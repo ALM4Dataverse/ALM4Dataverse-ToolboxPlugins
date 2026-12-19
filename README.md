@@ -12,17 +12,21 @@ Read the versioned documentation at [alm4dataverse.github.io/alm4dataverse-toolb
 
 ## Install
 
-- **Power Platform ToolBox Desktop (Windows or Linux):** install **ALM4Dataverse Setup and
-  Dashboard** from the ToolBox marketplace.
 - **XrmToolBox (Windows):** install **ALM4Dataverse Setup and Dashboard** from the XrmToolBox
   Tool Library. You can open the tool without connecting to Dataverse first.
+- **Power Platform ToolBox Desktop (Windows or Linux, coming soon):** **ALM4Dataverse Setup and
+  Dashboard** is waiting for approval for the ToolBox marketplace. Until it is approved, you can
+  [sideload the tool](docs/power-platform-toolbox-sideload.md) into Power Platform ToolBox
+  Desktop.
 
-Both apps use the same setup wizard. Your saved targets are kept between sessions.
+Both apps use the same setup wizard and project dashboard. Your saved targets are kept between
+sessions.
 
 ## Requirements
 
-- **Power Platform ToolBox Desktop 1.2.8 or later** on Windows or Linux (macOS is not supported),
-  or **XrmToolBox 1.2026.9.78 or later** on Windows.
+- **XrmToolBox 1.2026.9.78 or later** on Windows, or **Power Platform ToolBox Desktop 1.2.8 or
+  later** on Windows or Linux (macOS is not supported). Side-loading in Power Platform ToolBox
+  Desktop also needs Node.js with npm or pnpm.
 - **.NET 10 runtime** or later.
 - Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
 - Permission to configure the target repository or project, Microsoft Entra app registrations and

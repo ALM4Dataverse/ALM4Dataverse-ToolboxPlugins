@@ -11,7 +11,8 @@ The tool runs ALM4Dataverse's setup wizard in a ToolBox tab. It does not replace
 silently apply its planned changes.
 
 > **Host:** Power Platform ToolBox Desktop on Windows or Linux. For XrmToolBox on Windows, install
-> the ALM4Dataverse Setup and Dashboard companion from the XrmToolBox Tool Library.
+> [ALM4Dataverse Setup and Dashboard](https://www.xrmtoolbox.com/plugins/Alm4Dataverse.XrmToolBox/)
+> from the XrmToolBox Tool Library.
 
 ![Permission notice shown before the native setup worker starts](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/worker-permission.png)
 
@@ -19,8 +20,10 @@ silently apply its planned changes.
 
 ## Install
 
-Install **ALM4Dataverse Setup and Dashboard** (published by ALM4Dataverse) from the Power Platform
-ToolBox marketplace.
+**Power Platform ToolBox Desktop is coming soon.** **ALM4Dataverse Setup and Dashboard** (published
+by ALM4Dataverse) has been submitted to the Power Platform ToolBox marketplace and is waiting for
+approval. Until it is approved, [sideload the tool](https://alm4dataverse.github.io/alm4dataverse-toolbox/stable/power-platform-toolbox-sideload/)
+into Power Platform ToolBox Desktop. Sideloading needs Node.js with npm or pnpm on your `PATH`.
 
 Before the setup wizard opens, the tool explains why permission is needed and waits for you to
 continue. ToolBox then shows its native-worker consent prompt. After consent, the tool checks your
@@ -150,6 +153,7 @@ is a preview feature.
 
 - Power Platform ToolBox **Desktop 1.2.8 or later** on Windows or Linux. macOS is not supported.
 - **.NET 10 runtime** or later.
+- For sideloading before marketplace approval, Node.js with npm or pnpm on your `PATH`.
 - Network access to GitHub or Azure DevOps, Microsoft sign-in and Dataverse services.
 - Permission to configure the target repository or project, Microsoft Entra app registrations and
   Dataverse environments.
