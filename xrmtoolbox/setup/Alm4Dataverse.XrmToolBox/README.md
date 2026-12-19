@@ -37,9 +37,13 @@ version. Tool versions use the same number as the ALM4Dataverse release they use
 
 ## Install
 
-Install **ALM4Dataverse Setup and Dashboard** from the XrmToolBox Tool Library, or install the
-NuGet package `Alm4Dataverse.XrmToolBox` into XrmToolBox. The tool appears in the XrmToolBox
-**Tools** tab as **ALM4Dataverse Setup and Dashboard**.
+Install [ALM4Dataverse Setup and Dashboard](https://www.xrmtoolbox.com/plugins/Alm4Dataverse.XrmToolBox/)
+from the XrmToolBox Tool Library, or install the NuGet package `Alm4Dataverse.XrmToolBox` into
+XrmToolBox. The tool appears in the XrmToolBox **Tools** tab as **ALM4Dataverse Setup and
+Dashboard**.
+
+The Power Platform ToolBox Desktop version is coming soon while waiting for marketplace approval.
+See [Sideload in Power Platform ToolBox](https://alm4dataverse.github.io/alm4dataverse-toolbox/stable/power-platform-toolbox-sideload/).
 
 You do not need to connect to Dataverse before opening the tool.
 
