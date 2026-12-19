@@ -1,12 +1,12 @@
 {
     "name": "@alm4dataverse/powerplatformtoolbox-setup",
-    "version": "1.48.1",
+    "version": "1.48.2",
     "type": "module",
     "displayName": "ALM4Dataverse Setup and Dashboard",
     "description": "Set up ALM4Dataverse or open its project dashboard inside Power Platform ToolBox. ALM4Dataverse provides source-controlled application lifecycle management for Microsoft Dataverse using GitHub Actions or Azure DevOps.",
     "main": "index.html",
     "icon": "icon/alm4dataverse.svg",
-    "readme": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v1.48.1/pptb/setup/README.md",
+    "readme": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v1.48.2/pptb/setup/README.md",
     "author": "ALM4Dataverse",
     "keywords": [
         "powerplatform",
@@ -30,9 +30,9 @@
         }
     ],
     "configurations": {
-        "repository": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/v1.48.1/pptb/setup",
-        "website": "https://alm4dataverse.github.io/alm4dataverse-toolbox/v1.48.1/",
-        "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v1.48.1/pptb/setup/README.md"
+        "repository": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/tree/v1.48.2/pptb/setup",
+        "website": "https://alm4dataverse.github.io/alm4dataverse-toolbox/v1.48.2/",
+        "readmeUrl": "https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/v1.48.2/pptb/setup/README.md"
     },
     "features": {
         "minAPI": "1.2.8",
@@ -46,7 +46,7 @@
             }
         ]
     },
-    "homepage": "https://alm4dataverse.github.io/alm4dataverse-toolbox/v1.48.1/",
+    "homepage": "https://alm4dataverse.github.io/alm4dataverse-toolbox/v1.48.2/",
     "bugs": {
         "url": "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/issues"
     },

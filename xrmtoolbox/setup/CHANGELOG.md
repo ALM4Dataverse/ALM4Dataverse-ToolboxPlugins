@@ -3,6 +3,10 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.48.2
+
+- Run the pinned ALM4Dataverse 1.48.2 setup script and shared workflow.
+
 ## 1.48.1
 
 - Run the pinned ALM4Dataverse 1.48.1 setup script and shared workflow.
