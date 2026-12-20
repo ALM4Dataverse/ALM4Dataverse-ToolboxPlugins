@@ -1,14 +1,14 @@
 {
-    "tag": "v1.48.2",
-    "version": "1.48.2",
+    "tag": "v1.49.0",
+    "version": "1.49.0",
     "assets": {
         "github": {
             "name": "setup-github.ps1",
-            "sha256": "2ebec5e7bc79c579ef5418ed7a39b31d906c8bf48b3c9da662c3fa79e4653dbe"
+            "sha256": "246d9010125b73f2b8964d3eb0c4ea083b2c00580014528acea0002a0b7be557"
         },
         "azdo": {
             "name": "setup-azdo.ps1",
-            "sha256": "adaa60813357cacee46bdb015115d255c51b263f1370836408b0609a3d070f2b"
+            "sha256": "bd7edddcdb066d2d1f0c1f33726b83871bdb3cb9267072791531a97eecc28426"
         }
     }
 }
