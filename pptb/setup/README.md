@@ -53,9 +53,12 @@ Setup runs the ALM4Dataverse wizard for the release matched to this tool version
 keep their provider and target details for reuse.
 
 Shared repository only modes do not open or change an application repository or regenerate its
-workflow and pipeline files. After they finish, each consuming application repository must point
-`alm-config.psd1` at the shared repository and ref and run setup and apply. Repositories following
-a floating branch use `APPLY-CONFIG` after later shared updates; repositories pinned to a fixed
+workflow and pipeline files. After they finish, open setup in each consuming application repository
+and choose **Configure an existing repository** (or **Set up a new application repository** for a
+new one). Select the shared repository and the branch or version to follow when setup asks for the
+shared workflow repository, then preview and apply. Setup saves the choice in `alm-config.psd1` and
+regenerates the workflow and pipeline files. Repositories following a floating branch use
+`APPLY-CONFIG`, or setup and apply, after later shared updates; repositories pinned to a fixed
 version ref must run setup, move the ref forwards to the new version, and apply.
 
 ![A saved setup with actions to start setup or open its dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)

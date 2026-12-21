@@ -429,8 +429,9 @@ export function PrepareView({ controller }: PrepareViewProps) {
                         <div className="target-panel new-repository-panel">
                             <p>
                                 Setup creates and seeds a shared ALM4Dataverse repository copy from upstream. No application
-                                repository or local checkout is needed. After it finishes, each application repository must use the
-                                new shared repository and apply the changes.
+                                repository or local checkout is needed. After it finishes, run setup in each application
+                                repository, select the new shared repository and the branch or version to follow, then
+                                preview and apply.
                             </p>
                         </div>
                     ) : state.targetKind === "updateSharedRepository" ? (

@@ -35,6 +35,7 @@ export function DoneView({ controller }: DoneViewProps) {
     const sharedRepositoryOnly =
         state.operation === "setup" &&
         (state.targetKind === "createSharedRepository" || state.targetKind === "updateSharedRepository");
+    const creatingSharedRepository = state.targetKind === "createSharedRepository";
     const result = state.result ?? handshake?.result ?? null;
     const cancelled = handshake?.cancelled === true;
     const failed = Boolean(handshake?.error) || (!cancelled && Boolean(state.error));
@@ -141,10 +142,24 @@ export function DoneView({ controller }: DoneViewProps) {
                         <div>
                             <h2>Next steps</h2>
                             <p className="muted">
-                                In each consuming application repository, point <code>alm-config.psd1</code> at this shared
-                                repository and ref, then run setup and apply. Repositories that follow a floating branch run{" "}
-                                <code>APPLY-CONFIG</code> after later shared updates. Repositories pinned to a fixed version run
-                                setup, move the ref forwards, and apply.
+                                {creatingSharedRepository ? (
+                                    <>
+                                        In each consuming application repository, run setup and choose{" "}
+                                        <strong>Configure an existing repository</strong> (or{" "}
+                                        <strong>Set up a new application repository</strong> for a new one). When setup
+                                        asks for the shared workflow repository, select this shared repository and the
+                                        branch or version to follow, then preview and apply. Setup saves the choice in{" "}
+                                        <code>alm-config.psd1</code> and regenerates the workflow and pipeline files.
+                                    </>
+                                ) : (
+                                    <>
+                                        In each consuming application repository, run setup and apply the changes to use
+                                        the updated shared repository. Repositories that follow a floating branch run{" "}
+                                        <code>APPLY-CONFIG</code>, or setup and apply, when the template version changes.
+                                        Repositories pinned to a fixed version ref run setup, move the ref forwards, and
+                                        apply.
+                                    </>
+                                )}
                             </p>
                         </div>
                     </div>

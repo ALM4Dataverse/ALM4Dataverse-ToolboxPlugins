@@ -54,11 +54,14 @@ that holds the reusable workflows, actions and pipelines:
   applies the selected update strategy after Preview and Apply.
 
 Neither mode opens or changes an application repository or regenerates its workflow and pipeline
-files. No local checkout is needed. After either mode finishes, point each consuming application
-repository's `alm-config.psd1` at the shared repository and ref, then run setup and apply. Later
-shared updates still need `APPLY-CONFIG` or a setup run and apply in repositories that follow a
-floating branch. Repositories pinned to a fixed version ref must run setup, move the ref forwards
-to the new version, and apply.
+files. No local checkout is needed. After either mode finishes, open setup in each consuming
+application repository and choose **Configure an existing repository** (or **Set up a new
+application repository** for a new one). Select the shared repository and the branch or version to
+follow when setup asks for the shared workflow repository, then preview and apply. Setup saves the
+choice in `alm-config.psd1` and regenerates the workflow and pipeline files. Repositories that
+follow a floating branch use `APPLY-CONFIG`, or setup and apply, after later shared updates.
+Repositories pinned to a fixed version ref must run setup, move the ref forwards to the new version,
+and apply.
 
 ## Confirm and apply
 
