@@ -44,11 +44,25 @@ Choose a target:
   workspace managed by the tool.
 - **New repository**: starts setup in a temporary workspace managed by the tool and lets the wizard
   create the destination repository. This requires permission to create repositories.
+- **Create shared repository**: starts the shared-repository workflow without an application
+  repository. The wizard creates and seeds a shared ALM4Dataverse repository copy from upstream.
+- **Update shared repository**: starts the shared-repository workflow for an existing shared
+  repository copy without opening an application repository.
 
 Setup runs the ALM4Dataverse wizard for the release matched to this tool version. Saved targets
 keep their provider and target details for reuse.
 
+Shared repository only modes do not open or change an application repository or regenerate its
+workflow and pipeline files. After they finish, each consuming application repository must point
+`alm-config.psd1` at the shared repository and ref and run setup and apply. Repositories following
+a floating branch use `APPLY-CONFIG` after later shared updates; repositories pinned to a fixed
+version ref must run setup, move the ref forwards to the new version, and apply.
+
 ![A saved setup with actions to start setup or open its dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)
+
+![Creating a shared repository without an application repository](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-create-shared-repository.png)
+
+![Updating a shared repository without an application repository](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-update-shared-repository.png)
 
 ## What this tool changes
 

@@ -422,6 +422,11 @@ choice and the repository picker, while setup still asks for the provider-specif
 details needed to create the repository. When the flag is omitted, standalone setup retains its
 interactive choice.
 
+For shared-repository-only targets, the launcher passes `-CreateSharedRepositoryOnly` or
+`-SharedRepositoryOnly` without an application repository target or shared repository
+preselection. These flags skip the new/existing choice and open the shared repository workflow
+directly. The worker request fields are `createSharedRepositoryOnly` and `sharedRepositoryOnly`.
+
 ## Acceptance criteria
 
 1. `setup-github.ps1 -NoBrowser -Port 17887` writes a valid

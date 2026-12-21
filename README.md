@@ -42,6 +42,24 @@ registration, happen earlier after their own confirmation; those completed actio
 in the results. You must review Preview before applying deferred changes, and the review is cleared
 if the target or setup scope changes.
 
+## Shared repository only
+
+You do not need an application repository to create or update the shared ALM4Dataverse repository
+that holds the reusable workflows, actions and pipelines:
+
+- **Create shared repository**: creates a GitHub fork or private repository, or an Azure Repos
+  repository, seeds it from upstream and configures the GitHub Actions access policy. Preview shows
+  the planned creation; Apply creates and seeds the repository.
+- **Update shared repository**: checks an existing shared repository copy against upstream and
+  applies the selected update strategy after Preview and Apply.
+
+Neither mode opens or changes an application repository or regenerates its workflow and pipeline
+files. No local checkout is needed. After either mode finishes, point each consuming application
+repository's `alm-config.psd1` at the shared repository and ref, then run setup and apply. Later
+shared updates still need `APPLY-CONFIG` or a setup run and apply in repositories that follow a
+floating branch. Repositories pinned to a fixed version ref must run setup, move the ref forwards
+to the new version, and apply.
+
 ## Confirm and apply
 
 The confirmation repeats the repository or project, tenant, affected Dataverse environments and
@@ -64,6 +82,10 @@ restore from backups or your provider if needed before retrying.
 ![Permission notice shown before setup starts](./docs/images/worker-permission.png)
 
 ![ALM4Dataverse Setup and Dashboard main page](./docs/images/setup-launcher.png)
+
+![Creating a shared repository without an application repository](./docs/images/setup-create-shared-repository.png)
+
+![Updating a shared repository without an application repository](./docs/images/setup-update-shared-repository.png)
 
 ![The setup wizard embedded in Power Platform ToolBox](./docs/images/setup-wizard-in-ppbt.png)
 

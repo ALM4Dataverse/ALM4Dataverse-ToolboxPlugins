@@ -36,7 +36,10 @@ namespace Alm4Dataverse.Toolbox
 
             var provider = ToolboxValidation.NormalizeProvider(draft.Provider);
             var targetKind = NormalizeTargetKind(draft.TargetKind);
-            if (action == LaunchAction.Dashboard && targetKind == TargetKinds.NewRepository)
+            if (action == LaunchAction.Dashboard &&
+                (targetKind == TargetKinds.NewRepository ||
+                 targetKind == TargetKinds.CreateSharedRepository ||
+                 targetKind == TargetKinds.UpdateSharedRepository))
             {
                 throw new SetupWorkerException("Choose an existing folder or repository to open the dashboard.");
             }
@@ -59,6 +62,14 @@ namespace Alm4Dataverse.Toolbox
             if (targetKind == TargetKinds.NewRepository && action == LaunchAction.Setup)
             {
                 request = request with { NewRepository = true };
+            }
+            if (targetKind == TargetKinds.CreateSharedRepository && action == LaunchAction.Setup)
+            {
+                request = request with { CreateSharedRepositoryOnly = true };
+            }
+            if (targetKind == TargetKinds.UpdateSharedRepository && action == LaunchAction.Setup)
+            {
+                request = request with { SharedRepositoryOnly = true };
             }
             if (action == LaunchAction.Dashboard)
             {
@@ -128,7 +139,15 @@ namespace Alm4Dataverse.Toolbox
             {
                 return TargetKinds.NewRepository;
             }
-            throw new SetupWorkerException("The setup target kind must be folder, repository or newRepository.");
+            if (string.Equals(trimmed, TargetKinds.CreateSharedRepository, StringComparison.OrdinalIgnoreCase))
+            {
+                return TargetKinds.CreateSharedRepository;
+            }
+            if (string.Equals(trimmed, TargetKinds.UpdateSharedRepository, StringComparison.OrdinalIgnoreCase))
+            {
+                return TargetKinds.UpdateSharedRepository;
+            }
+            throw new SetupWorkerException("The setup target kind must be folder, repository, newRepository, createSharedRepository or updateSharedRepository.");
         }
     }
 }

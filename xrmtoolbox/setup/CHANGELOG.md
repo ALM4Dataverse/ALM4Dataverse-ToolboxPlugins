@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Add **Create shared repository** and **Update shared repository** targets for managing a shared
+  ALM4Dataverse repository copy without an application repository.
+
 ## 1.49.2
 
 - Run the pinned ALM4Dataverse 1.49.2 setup script and shared workflow.

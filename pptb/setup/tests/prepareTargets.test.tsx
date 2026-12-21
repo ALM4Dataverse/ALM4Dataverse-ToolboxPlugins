@@ -199,6 +199,21 @@ describe("PrepareView saved targets", () => {
         expect(screen.getByRole("button", { name: "Start setup" })).toBeEnabled();
     });
 
+    it.each([
+        ["createSharedRepository", /Create shared repository/, /creates and seeds a shared ALM4Dataverse repository copy/],
+        ["updateSharedRepository", /Update shared repository/, /updates an existing shared ALM4Dataverse repository copy/],
+    ] as const)("offers %s without requiring an application repository", (targetKind, tabName, guidance) => {
+        const controller = createController();
+        controller.state.targetKind = targetKind;
+        render(<PrepareView controller={controller} />);
+
+        expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByText(guidance)).toBeInTheDocument();
+        expect(screen.getByText(/Setup will open the shared repository workflow/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Start setup" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Open dashboard" })).toBeDisabled();
+    });
+
     it("labels the selected folder as the project folder", () => {
         const controller = createController();
         controller.state.targetKind = "folder";

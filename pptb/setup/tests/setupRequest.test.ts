@@ -146,4 +146,40 @@ describe("buildSetupRequest", () => {
             ),
         ).toThrow("Choose an existing folder or repository to open the dashboard");
     });
+
+    it.each([
+        ["createSharedRepository", "createSharedRepositoryOnly"],
+        ["updateSharedRepository", "sharedRepositoryOnly"],
+    ] as const)("starts %s without an application repository", (targetKind, flag) => {
+        const request = buildSetupRequest({
+            provider: "azdo",
+            targetKind,
+            workingDirectory: "",
+            repository: null,
+            tenantId: "",
+            port: null,
+        });
+
+        expect(request[flag]).toBe(true);
+        expect(request.newRepository).toBeUndefined();
+        expect(request.repositoryFullName).toBeUndefined();
+        expect(request.organization).toBeUndefined();
+        expect(request.workingDirectory).toBe("");
+    });
+
+    it.each(["createSharedRepository", "updateSharedRepository"] as const)("rejects opening the dashboard from %s", (targetKind) => {
+        expect(() =>
+            buildSetupRequest(
+                {
+                    provider: "github",
+                    targetKind,
+                    workingDirectory: "",
+                    repository: null,
+                    tenantId: "",
+                    port: null,
+                },
+                "dashboard",
+            ),
+        ).toThrow("Choose an existing folder or repository to open the dashboard");
+    });
 });

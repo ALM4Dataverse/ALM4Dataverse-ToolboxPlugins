@@ -663,6 +663,32 @@ describe("useSetupController targets", () => {
         expect(settings.get("savedTargets")).toEqual(hook.result.current.state.savedTargets);
     });
 
+    it.each([
+        ["createSharedRepository", "createSharedRepositoryOnly"],
+        ["updateSharedRepository", "sharedRepositoryOnly"],
+    ] as const)("starts %s without an application repository target", async (targetKind, flag) => {
+        const { host, startRequests } = createFakeHost();
+        const hook = renderHook(() => useSetupController(host));
+
+        act(() => {
+            hook.result.current.setProvider("github");
+            hook.result.current.setTargetKind(targetKind);
+        });
+        await act(async () => {
+            await hook.result.current.start();
+        });
+
+        expect(hook.result.current.state.phase).toBe("setup");
+        expect(startRequests[0]?.[flag]).toBe(true);
+        expect(startRequests[0]?.newRepository).toBeUndefined();
+        expect(startRequests[0]?.repositoryFullName).toBeUndefined();
+        expect(startRequests[0]?.workingDirectory).toBe("");
+        expect(hook.result.current.state.savedTargets).toHaveLength(0);
+        await act(async () => {
+            await hook.result.current.stop();
+        });
+    });
+
     it("persists the repository identity reported through the embedded wizard bridge", async () => {
         const { host, settings } = createFakeHost();
         let controller: SetupController | null = null;

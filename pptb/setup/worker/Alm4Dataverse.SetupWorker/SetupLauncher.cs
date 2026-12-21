@@ -139,6 +139,14 @@ public sealed partial class SetupLauncher : IDisposable
             {
                 shell.AddParameter("NewRepository", new SwitchParameter(true));
             }
+            if (request.CreateSharedRepositoryOnly)
+            {
+                shell.AddParameter("CreateSharedRepositoryOnly", new SwitchParameter(true));
+            }
+            if (request.SharedRepositoryOnly)
+            {
+                shell.AddParameter("SharedRepositoryOnly", new SwitchParameter(true));
+            }
             if (request.Dashboard)
             {
                 shell.AddParameter("Dashboard", new SwitchParameter(true));
@@ -164,7 +172,10 @@ public sealed partial class SetupLauncher : IDisposable
                 // The packaged worker always runs its embedded release. Preselect the matching
                 // shared workflow ref for full setup; launcher operations reject these parameters.
                 shell.AddParameter("ALM4DataverseRef", release.Tag);
-                if (!request.Dashboard && string.Equals(launcherMode, "Full", StringComparison.Ordinal))
+                if (!request.Dashboard &&
+                    !request.CreateSharedRepositoryOnly &&
+                    !request.SharedRepositoryOnly &&
+                    string.Equals(launcherMode, "Full", StringComparison.Ordinal))
                 {
                     shell.AddParameter("SharedRepository", ReleaseResolver.SharedRepositoryFor(provider));
                     shell.AddParameter("SharedRepositoryRef", ReleaseResolver.SharedRefFor(provider));
