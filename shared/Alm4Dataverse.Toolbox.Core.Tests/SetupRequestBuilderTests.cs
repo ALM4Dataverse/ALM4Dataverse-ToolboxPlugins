@@ -79,6 +79,50 @@ public sealed class SetupRequestBuilderTests
     }
 
     [Fact]
+    public void Create_shared_repository_sets_create_shared_repository_flag()
+    {
+        var request = SetupRequestBuilder.Build(new SetupDraft
+        {
+            Provider = Providers.GitHub,
+            TargetKind = TargetKinds.CreateSharedRepository,
+        });
+
+        Assert.True(request.CreateSharedRepositoryOnly);
+        Assert.False(request.SharedRepositoryOnly);
+        Assert.False(request.NewRepository);
+        Assert.Equal(string.Empty, request.WorkingDirectory);
+        Assert.Null(request.RepositoryFullName);
+    }
+
+    [Fact]
+    public void Update_shared_repository_sets_update_shared_repository_flag()
+    {
+        var request = SetupRequestBuilder.Build(new SetupDraft
+        {
+            Provider = Providers.AzureDevOps,
+            TargetKind = TargetKinds.UpdateSharedRepository,
+        });
+
+        Assert.True(request.SharedRepositoryOnly);
+        Assert.False(request.CreateSharedRepositoryOnly);
+        Assert.False(request.NewRepository);
+        Assert.Equal(string.Empty, request.WorkingDirectory);
+        Assert.Null(request.RepositoryFullName);
+    }
+
+    [Theory]
+    [InlineData(TargetKinds.CreateSharedRepository)]
+    [InlineData(TargetKinds.UpdateSharedRepository)]
+    public void Shared_repository_modes_reject_dashboard(string targetKind)
+    {
+        Assert.Throws<SetupWorkerException>(() => SetupRequestBuilder.Build(new SetupDraft
+        {
+            Provider = Providers.GitHub,
+            TargetKind = targetKind,
+        }, LaunchAction.Dashboard));
+    }
+
+    [Fact]
     public void Dashboard_rejects_new_repository()
     {
         Assert.Throws<SetupWorkerException>(() => SetupRequestBuilder.Build(new SetupDraft

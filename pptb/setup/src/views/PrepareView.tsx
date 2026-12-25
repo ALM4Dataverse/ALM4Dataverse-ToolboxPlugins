@@ -35,6 +35,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
     const macOs = isMacOs();
 
     const isRepositoryTarget = state.targetKind === "repository";
+    const isSharedRepositoryOnly = state.targetKind === "createSharedRepository" || state.targetKind === "updateSharedRepository";
     const repositories = state.repositoryList?.repositories ?? [];
     const filteredRepositories = repositories.filter((repository) => {
         const query = repositorySearch.trim().toLowerCase();
@@ -56,8 +57,8 @@ export function PrepareView({ controller }: PrepareViewProps) {
         !state.isStarting &&
         (state.targetKind === "folder"
             ? Boolean(state.workingDirectory)
-            : state.targetKind === "newRepository" || Boolean(selectedRepository));
-    const canOpenDashboard = canStart && state.targetKind !== "newRepository";
+            : state.targetKind === "newRepository" || isSharedRepositoryOnly || Boolean(selectedRepository));
+    const canOpenDashboard = canStart && state.targetKind !== "newRepository" && !isSharedRepositoryOnly;
     const unmetPrerequisites =
         state.prerequisiteCheck?.prerequisites.filter((item) => !item.present && !item.setupWillInstall) ?? [];
 
@@ -222,7 +223,7 @@ export function PrepareView({ controller }: PrepareViewProps) {
                 <div className="section-heading">
                     <div>
                         <h2 id="new-setup-title">Start a new setup</h2>
-                        <p className="muted">Choose an existing project or repository, or create a new repository with setup.</p>
+                        <p className="muted">Choose an existing application repository, create a new one, or create or update a shared ALM4Dataverse repository.</p>
                     </div>
                 </div>
 
@@ -237,6 +238,8 @@ export function PrepareView({ controller }: PrepareViewProps) {
                         {targetKindButton("repository", "Existing repository", "Choose a repository that already exists.", GlobeIcon)}
                         {targetKindButton("newRepository", "New repository", "Create a new GitHub or Azure DevOps repository.", GlobeIcon)}
                         {targetKindButton("folder", "Existing folder", "Use an existing project folder or clone.", FolderIcon)}
+                        {targetKindButton("createSharedRepository", "Create shared repository", "Create a shared ALM4Dataverse repository copy without an application repository.", GlobeIcon)}
+                        {targetKindButton("updateSharedRepository", "Update shared repository", "Update an existing shared ALM4Dataverse repository copy on its own.", RefreshIcon)}
                     </div>
 
                     {state.targetKind === "folder" ? (
@@ -422,6 +425,23 @@ export function PrepareView({ controller }: PrepareViewProps) {
                                 {manualError ? <p className="field-error">{manualError}</p> : null}
                             </details>
                         </div>
+                    ) : state.targetKind === "createSharedRepository" ? (
+                        <div className="target-panel new-repository-panel">
+                            <p>
+                                Setup creates and seeds a shared ALM4Dataverse repository copy from upstream. No application
+                                repository or local checkout is needed. After it finishes, run setup in each application
+                                repository, select the new shared repository and the branch or version to follow, then
+                                preview and apply.
+                            </p>
+                        </div>
+                    ) : state.targetKind === "updateSharedRepository" ? (
+                        <div className="target-panel new-repository-panel">
+                            <p>
+                                Setup updates an existing shared ALM4Dataverse repository copy from upstream without opening an
+                                application repository. After it finishes, each application repository still applies the shared
+                                update as needed.
+                            </p>
+                        </div>
                     ) : (
                         <div className="target-panel new-repository-panel">
                             <p>
@@ -498,6 +518,10 @@ export function PrepareView({ controller }: PrepareViewProps) {
                         ) : state.targetKind === "newRepository" ? (
                             <span className="muted">
                                 <ShieldIcon size={14} /> Setup will guide you through creating a new repository. The dashboard requires an existing folder or repository.
+                            </span>
+                        ) : isSharedRepositoryOnly ? (
+                            <span className="muted">
+                                <ShieldIcon size={14} /> Setup will open the shared repository workflow without an application repository. The dashboard requires an existing folder or repository.
                             </span>
                         ) : !isRepositoryTarget && !state.workingDirectory ? (
                             <span className="muted">Choose a working folder to continue.</span>

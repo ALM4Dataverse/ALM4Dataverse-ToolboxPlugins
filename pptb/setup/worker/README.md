@@ -54,7 +54,7 @@ Framed JSON-RPC over stdin/stdout (`Content-Length` headers, UTF-8). Methods:
 | `platform/initialize` | Handshake required by Power Platform ToolBox |
 | `repositories/list` | Run setup's headless `ListRepositories` launcher operation and return the result |
 | `setup/check-prerequisites` | Run the pinned release's `CheckPrerequisites` operation and return its structured requirements |
-| `setup/start` | Download, verify, and start the pinned setup script; returns the wizard URL. Supports full setup, sign-in-only mode and remote repository targets. Development-only `setupScriptPath` skips the download. |
+| `setup/start` | Download, verify, and start the pinned setup script; returns the wizard URL. Supports full setup, sign-in-only mode, remote repository targets, new repository creation and shared-repository-only create or update modes. Development-only `setupScriptPath` skips the download. |
 | `setup/status` | Report hosted setup state, URL, log errors, launcher result and the handshake |
 | `setup/stop` | Stop setup and its hosted runspace |
 

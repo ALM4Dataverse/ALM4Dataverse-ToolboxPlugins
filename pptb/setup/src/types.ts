@@ -4,7 +4,7 @@ export type LaunchAction = "setup" | "dashboard";
 
 export type Phase = "prepare" | "starting" | "setup" | "done" | "error";
 
-export type TargetKind = "folder" | "repository" | "newRepository";
+export type TargetKind = "folder" | "repository" | "newRepository" | "createSharedRepository" | "updateSharedRepository";
 
 export type SavedTargetKind = "folder" | "repository";
 
@@ -92,6 +92,10 @@ export interface SetupStartRequest {
     project?: string;
     repositoryName?: string;
     dashboard?: boolean;
+    /** Create and seed a shared repository copy without an application repository. */
+    createSharedRepositoryOnly?: boolean;
+    /** Update an existing shared repository copy without an application repository. */
+    sharedRepositoryOnly?: boolean;
 }
 
 export interface SetupStartResult {

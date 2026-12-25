@@ -44,11 +44,28 @@ Choose a target:
   workspace managed by the tool.
 - **New repository**: starts setup in a temporary workspace managed by the tool and lets the wizard
   create the destination repository. This requires permission to create repositories.
+- **Create shared repository**: starts the shared-repository workflow without an application
+  repository. The wizard creates and seeds a shared ALM4Dataverse repository copy from upstream.
+- **Update shared repository**: starts the shared-repository workflow for an existing shared
+  repository copy without opening an application repository.
 
 Setup runs the ALM4Dataverse wizard for the release matched to this tool version. Saved targets
 keep their provider and target details for reuse.
 
+Shared repository only modes do not open or change an application repository or regenerate its
+workflow and pipeline files. After they finish, open setup in each consuming application repository
+and choose **Configure an existing repository** (or **Set up a new application repository** for a
+new one). Select the shared repository and the branch or version to follow when setup asks for the
+shared workflow repository, then preview and apply. Setup saves the choice in `alm-config.psd1` and
+regenerates the workflow and pipeline files. Repositories following a floating branch use
+`APPLY-CONFIG`, or setup and apply, after later shared updates; repositories pinned to a fixed
+version ref must run setup, move the ref forwards to the new version, and apply.
+
 ![A saved setup with actions to start setup or open its dashboard](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/saved-target-actions.png)
+
+![Creating a shared repository without an application repository](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-create-shared-repository.png)
+
+![Updating a shared repository without an application repository](https://raw.githubusercontent.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/main/docs/images/setup-update-shared-repository.png)
 
 ## What this tool changes
 

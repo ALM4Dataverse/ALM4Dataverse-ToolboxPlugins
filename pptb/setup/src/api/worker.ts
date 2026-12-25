@@ -67,6 +67,9 @@ export function describeWorkerError(error: unknown): string {
     if (message.includes("launchermode") || message.includes("launcherresultpath")) {
         return "This ALM4Dataverse setup release does not support repository browsing. Use a newer setup release, or enter the repository manually.";
     }
+    if (message.includes("createsharedrepositoryonly") || message.includes("sharedrepositoryonly")) {
+        return "This ALM4Dataverse setup release does not support creating or updating a shared repository on its own. Update the tool to a release with shared repository setup support.";
+    }
     return raw || "The ALM4Dataverse setup worker failed to start.";
 }
 

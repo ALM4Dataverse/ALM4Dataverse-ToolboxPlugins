@@ -21,6 +21,8 @@ namespace Alm4Dataverse.Toolbox
         public const string Folder = "folder";
         public const string Repository = "repository";
         public const string NewRepository = "newRepository";
+        public const string CreateSharedRepository = "createSharedRepository";
+        public const string UpdateSharedRepository = "updateSharedRepository";
     }
 
     public static class SavedTargetKinds
@@ -64,7 +66,9 @@ namespace Alm4Dataverse.Toolbox
         [property: JsonProperty("repositoryName")] string? RepositoryName = null,
         [property: JsonProperty("newRepository")] bool NewRepository = false,
         [property: JsonProperty("launcherResultPath")] string? LauncherResultPath = null,
-        [property: JsonProperty("dashboard")] bool Dashboard = false);
+        [property: JsonProperty("dashboard")] bool Dashboard = false,
+        [property: JsonProperty("createSharedRepositoryOnly")] bool CreateSharedRepositoryOnly = false,
+        [property: JsonProperty("sharedRepositoryOnly")] bool SharedRepositoryOnly = false);
 
     public sealed record SetupStartResponse(
         [property: JsonProperty("pid")] int Pid,

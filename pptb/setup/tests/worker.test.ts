@@ -8,6 +8,15 @@ describe("describeWorkerError", () => {
             "does not support prerequisite reporting",
         );
     });
+
+    it("explains when a setup release does not support shared repository modes", () => {
+        expect(describeWorkerError(new Error("A parameter cannot be found that matches parameter name 'CreateSharedRepositoryOnly'."))).toContain(
+            "does not support creating or updating a shared repository",
+        );
+        expect(describeWorkerError(new Error("A parameter cannot be found that matches parameter name 'SharedRepositoryOnly'."))).toContain(
+            "does not support creating or updating a shared repository",
+        );
+    });
 });
 
 describe("createSetupWorker", () => {

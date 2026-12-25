@@ -3,6 +3,13 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.57.2
+
+- Add **Create shared repository** and **Update shared repository** setup targets for the shared
+  ALM4Dataverse repository workflow without an application repository.
+- Keep the setup target icons full size when all five targets share a row.
+- Continue to use the ALM4Dataverse 1.57.1 setup script and shared workflow.
+
 ## 1.57.1
 
 - Pin the setup script and shared workflow to the ALM4Dataverse 1.57.1 release, with both provider

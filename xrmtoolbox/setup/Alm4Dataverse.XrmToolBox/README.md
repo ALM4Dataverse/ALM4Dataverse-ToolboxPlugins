@@ -26,6 +26,8 @@ this plugin version.
 
 - Runs the real ALM4Dataverse setup wizard inside XrmToolBox, using the ALM4Dataverse release that
   matches this plugin version.
+- Lets you create or update the shared ALM4Dataverse repository copy on its own, without an
+  application repository.
 - Lets you review planned changes before applying them.
 - Opens the project dashboard for a selected repository.
 - Opens a saved target or dashboard in one click.
@@ -80,6 +82,17 @@ A target is either:
 
 For a new repository, the target is saved as soon as setup reports its identity, so it remains
 available for reuse even if later setup steps fail.
+
+You can also choose **Create shared repository** or **Update shared repository** for a one-off
+shared repository run without an application repository. Neither mode is saved as a target. They
+do not change an application repository or regenerate its workflow and pipeline files. After the
+run, open setup in each consuming application repository and choose **Configure an existing
+repository** (or **Set up a new application repository** for a new one). Select the shared
+repository and the branch or version to follow when setup asks for the shared workflow repository,
+then preview and apply. Setup saves the choice in `alm-config.psd1` and regenerates the workflow and
+pipeline files. Repositories following a floating branch use `APPLY-CONFIG`, or setup and apply,
+after later shared updates; repositories pinned to a fixed version ref must run setup, move the ref
+forwards to the new version, and apply.
 
 ## Dashboard preview
 

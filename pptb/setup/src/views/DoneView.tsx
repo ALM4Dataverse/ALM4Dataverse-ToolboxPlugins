@@ -32,6 +32,10 @@ export function DoneView({ controller }: DoneViewProps) {
     const { state } = controller;
     const handshake = state.handshake;
     const dashboard = state.operation === "dashboard";
+    const sharedRepositoryOnly =
+        state.operation === "setup" &&
+        (state.targetKind === "createSharedRepository" || state.targetKind === "updateSharedRepository");
+    const creatingSharedRepository = state.targetKind === "createSharedRepository";
     const result = state.result ?? handshake?.result ?? null;
     const cancelled = handshake?.cancelled === true;
     const failed = Boolean(handshake?.error) || (!cancelled && Boolean(state.error));
@@ -53,7 +57,9 @@ export function DoneView({ controller }: DoneViewProps) {
               ? "Setup finished"
               : result?.applied === false
                 ? "Setup finished without applying changes"
-                : "Setup is ready for the first export";
+                : sharedRepositoryOnly
+                  ? "Shared repository setup complete"
+                  : "Setup is ready for the first export";
 
     const description = dashboard
         ? failed
@@ -65,7 +71,9 @@ export function DoneView({ controller }: DoneViewProps) {
             ? handshake?.error ?? state.error ?? "The setup process ended unexpectedly. Review the setup window for details."
             : unverified
               ? "The setup window closed cleanly. This setup version did not report a result; review the repository and use the checklist below."
-              : "The wizard has closed. Use the checklist below to move from setup to the first export, build and test deployment.";
+              : sharedRepositoryOnly
+                ? "The shared repository run finished. No application repository was changed; each consuming application repository still needs to use the shared repository and apply its generated files."
+                : "The wizard has closed. Use the checklist below to move from setup to the first export, build and test deployment.";
 
     return (
         <section className="view done-view" aria-labelledby="done-title">
@@ -128,7 +136,35 @@ export function DoneView({ controller }: DoneViewProps) {
                 </div>
             ) : null}
 
-            {!dashboard && !cancelled && !failed ? (
+            {!dashboard && !cancelled && !failed && sharedRepositoryOnly ? (
+                <div className="card checklist-card">
+                    <div className="section-heading">
+                        <div>
+                            <h2>Next steps</h2>
+                            <p className="muted">
+                                {creatingSharedRepository ? (
+                                    <>
+                                        In each consuming application repository, run setup and choose{" "}
+                                        <strong>Configure an existing repository</strong> (or{" "}
+                                        <strong>Set up a new application repository</strong> for a new one). When setup
+                                        asks for the shared workflow repository, select this shared repository and the
+                                        branch or version to follow, then preview and apply. Setup saves the choice in{" "}
+                                        <code>alm-config.psd1</code> and regenerates the workflow and pipeline files.
+                                    </>
+                                ) : (
+                                    <>
+                                        In each consuming application repository, run setup and apply the changes to use
+                                        the updated shared repository. Repositories that follow a floating branch run{" "}
+                                        <code>APPLY-CONFIG</code>, or setup and apply, when the template version changes.
+                                        Repositories pinned to a fixed version ref run setup, move the ref forwards, and
+                                        apply.
+                                    </>
+                                )}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            ) : !dashboard && !cancelled && !failed ? (
                 <div className="card checklist-card">
                     <div className="section-heading">
                         <div>

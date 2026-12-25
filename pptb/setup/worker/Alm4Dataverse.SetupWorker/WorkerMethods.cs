@@ -47,6 +47,8 @@ public sealed class WorkerMethods : IDisposable
         string? repositoryName = null,
         bool newRepository = false,
         bool dashboard = false,
+        bool createSharedRepositoryOnly = false,
+        bool sharedRepositoryOnly = false,
         CancellationToken cancellationToken = default)
     {
         var normalizedProvider = NormalizeProvider(provider);
@@ -65,7 +67,9 @@ public sealed class WorkerMethods : IDisposable
             project,
             repositoryName,
             newRepository,
-            Dashboard: dashboard);
+            Dashboard: dashboard,
+            CreateSharedRepositoryOnly: createSharedRepositoryOnly,
+            SharedRepositoryOnly: sharedRepositoryOnly);
         var normalizedWorkingDirectory = ResolveWorkingDirectory(request);
 
         var (release, scriptPath) = await ResolveScriptAsync(
@@ -258,6 +262,27 @@ public sealed class WorkerMethods : IDisposable
 
     private static string ResolveWorkingDirectory(SetupStartRequest request)
     {
+        var sharedRepositoryModeCount =
+            (request.CreateSharedRepositoryOnly ? 1 : 0) +
+            (request.SharedRepositoryOnly ? 1 : 0);
+        if (request.CreateSharedRepositoryOnly && request.SharedRepositoryOnly)
+        {
+            throw new SetupWorkerException("Create shared repository and update shared repository modes cannot be combined.");
+        }
+        if (sharedRepositoryModeCount > 0 && (request.NewRepository || request.Dashboard))
+        {
+            throw new SetupWorkerException("A shared repository action cannot include a new application repository or dashboard target.");
+        }
+        if (request.CreateSharedRepositoryOnly || request.SharedRepositoryOnly)
+        {
+            if (!string.IsNullOrWhiteSpace(request.WorkingDirectory) || HasRepositoryTarget(request))
+            {
+                throw new SetupWorkerException("A shared repository action cannot include an existing folder or repository.");
+            }
+            return GetSharedRepositoryWorkspace(
+                request.Provider,
+                request.CreateSharedRepositoryOnly ? "create" : "update");
+        }
         if (request.NewRepository)
         {
             if (!string.IsNullOrWhiteSpace(request.WorkingDirectory) || HasRepositoryTarget(request))
@@ -289,6 +314,24 @@ public sealed class WorkerMethods : IDisposable
         }
 
         throw new SetupWorkerException("Select the working folder where setup should run.");
+    }
+
+    private static string GetSharedRepositoryWorkspace(string provider, string action)
+    {
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            root = Path.GetTempPath();
+        }
+        var path = Path.Combine(
+            root,
+            "ALM4Dataverse",
+            "Toolbox",
+            provider,
+            $"shared-repository-{action}",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        return path;
     }
 
     private static string GetNewRepositoryWorkspace(string provider)

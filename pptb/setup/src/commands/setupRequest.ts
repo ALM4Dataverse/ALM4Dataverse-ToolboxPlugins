@@ -13,7 +13,10 @@ export interface SetupDraft {
 
 export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "setup"): SetupStartRequest {
     const targetKind = draft.targetKind;
-    if (action === "dashboard" && targetKind === "newRepository") {
+    if (
+        action === "dashboard" &&
+        (targetKind === "newRepository" || targetKind === "createSharedRepository" || targetKind === "updateSharedRepository")
+    ) {
         throw new Error("Choose an existing folder or repository to open the dashboard.");
     }
 
@@ -34,6 +37,12 @@ export function buildSetupRequest(draft: SetupDraft, action: LaunchAction = "set
     };
     if (targetKind === "newRepository" && action === "setup") {
         request.newRepository = true;
+    }
+    if (targetKind === "createSharedRepository" && action === "setup") {
+        request.createSharedRepositoryOnly = true;
+    }
+    if (targetKind === "updateSharedRepository" && action === "setup") {
+        request.sharedRepositoryOnly = true;
     }
     if (action === "dashboard") {
         request.dashboard = true;
