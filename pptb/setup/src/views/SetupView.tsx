@@ -1,3 +1,4 @@
+import { DASHBOARD_GUIDE_URL, SETUP_GUIDE_URL } from "../api/pinnedRelease";
 import { useEffect, useRef, useState } from "react";
 import type { WizardState } from "../api/wizardBridge";
 import { createWizardBridge } from "../api/wizardBridge";
@@ -6,7 +7,6 @@ import { AlertIcon, AzureDevOpsIcon, GitHubIcon, InfoIcon, RefreshIcon } from ".
 import { ProductBrand } from "../components/ProductBrand";
 import type { SetupController } from "../state/useSetupController";
 
-const SETUP_DOCS = "https://github.com/ALM4Dataverse/ALM4Dataverse/blob/main/docs/setup/automated-setup.md";
 export interface SetupViewProps {
     controller: SetupController;
 }
@@ -114,7 +114,7 @@ export function SetupView({ controller }: SetupViewProps) {
                         <button type="button" className="icon-button" onClick={reload} disabled={completed} title={completed ? "Setup is complete" : `Reload the ${dashboard ? "dashboard" : "wizard"}`} aria-label={`Reload the ${dashboard ? "dashboard" : "wizard"}`}>
                             <RefreshIcon />
                         </button>
-                        <button type="button" className="icon-button" onClick={() => void controller.openExternal(dashboard ? `${SETUP_DOCS}#project-dashboard-preview` : SETUP_DOCS)} title={dashboard ? "Open the dashboard guide" : "Open the setup guide"} aria-label={dashboard ? "Open the dashboard guide" : "Open the setup guide"}>
+                        <button type="button" className="icon-button" onClick={() => void controller.openExternal(dashboard ? DASHBOARD_GUIDE_URL : SETUP_GUIDE_URL)} title={dashboard ? "Open the dashboard guide" : "Open the setup guide"} aria-label={dashboard ? "Open the dashboard guide" : "Open the setup guide"}>
                             <InfoIcon />
                         </button>
                         {completed ? (
