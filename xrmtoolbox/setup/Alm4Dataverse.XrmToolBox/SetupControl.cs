@@ -254,7 +254,7 @@ namespace Alm4Dataverse.XrmToolBox
                        "</style></head><body><h1>ALM4Dataverse could not start</h1><p>" +
                        System.Net.WebUtility.HtmlEncode(message) +
                        "</p><p>Check that the Microsoft Edge WebView2 Runtime and the .NET 10 runtime are installed.</p>" +
-                       "<p>See the <a href=\"https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/xrmtoolbox/setup/README.md\">tool documentation</a>.</p>" +
+                       "<p>See the <a href=\"https://alm4dataverse.github.io/alm4dataverse-toolbox/stable/\">tool documentation</a>.</p>" +
                        "</body></html>";
 
             try

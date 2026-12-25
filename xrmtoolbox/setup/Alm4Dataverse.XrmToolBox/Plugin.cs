@@ -29,6 +29,6 @@ namespace Alm4Dataverse.XrmToolBox
         public string UserName => "ALM4Dataverse";
 
         public string HelpUrl =>
-            "https://github.com/ALM4Dataverse/ALM4Dataverse-ToolboxPlugins/blob/main/xrmtoolbox/setup/README.md";
+            "https://alm4dataverse.github.io/alm4dataverse-toolbox/stable/";
     }
 }

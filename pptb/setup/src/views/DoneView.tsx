@@ -1,8 +1,8 @@
+import { DASHBOARD_GUIDE_URL, SETUP_GUIDE_URL } from "../api/pinnedRelease";
 import { Checklist } from "../components/Checklist";
 import { AlertIcon, CheckIcon, ExternalIcon, RefreshIcon } from "../components/Icons";
 import type { SetupController } from "../state/useSetupController";
 
-const SETUP_DOCS = "https://github.com/ALM4Dataverse/ALM4Dataverse/blob/main/docs/setup/automated-setup.md";
 
 export interface DoneViewProps {
     controller: SetupController;
@@ -180,7 +180,7 @@ export function DoneView({ controller }: DoneViewProps) {
                 <button type="button" className="button primary" onClick={() => void controller.reset()}>
                     {dashboard ? "Open dashboard again" : "Start another setup"}
                 </button>
-                <button type="button" className="button subtle" onClick={() => void controller.openExternal(dashboard ? `${SETUP_DOCS}#project-dashboard-preview` : SETUP_DOCS)}>
+                <button type="button" className="button subtle" onClick={() => void controller.openExternal(dashboard ? DASHBOARD_GUIDE_URL : SETUP_GUIDE_URL)}>
                     <ExternalIcon size={14} /> {dashboard ? "Dashboard guide" : "Setup guide"}
                 </button>
             </div>

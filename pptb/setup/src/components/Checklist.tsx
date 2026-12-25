@@ -1,3 +1,4 @@
+import { documentationUrl } from "../api/pinnedRelease";
 import type { Provider } from "../types";
 import { ExternalIcon } from "./Icons";
 
@@ -14,53 +15,66 @@ interface ChecklistItem {
     action: string;
 }
 
-const DOCS = "https://github.com/ALM4Dataverse/ALM4Dataverse/blob/main/docs";
-
 function itemsFor(provider: Provider, repositoryUrl: string | null): ChecklistItem[] {
     const variables: ChecklistItem =
         provider === "github"
             ? {
                   title: "Add GitHub variables and secrets",
-                  description: "Fill the environment checklist for each target. Secrets stay in GitHub, never in alm-config.psd1.",
-                  url: `${DOCS}/setup/github-variables.md`,
+                  description: "Check that each environment has its connection IDs, values and secrets. Secrets stay in GitHub, never in alm-config.psd1.",
+                  url: documentationUrl("setup/github-variables/"),
                   action: "Open checklist",
               }
             : {
                   title: "Fill the Azure DevOps variable groups",
-                  description: "Supply connection values and secrets for each environment in its variable group.",
-                  url: `${DOCS}/config/azdo-environment-variable-group.md`,
+                  description: "Check that each environment's variable group has its connection IDs, values and secrets.",
+                  url: documentationUrl("config/azdo-environment-variable-group/"),
                   action: "Open guide",
               };
 
-    const deployment: ChecklistItem = {
-        title: "Add deployment approvers",
-        description: "Require a reviewer for every production deployment. Setup adds only you initially.",
-        url: `${DOCS}/usage/deploying.md`,
+    const connections: ChecklistItem = {
+        title: "Get connections ready in each environment",
+        description:
+            "Share each connection with that environment's app registration, so DEPLOY can turn your flows on. Skip this if your app has no connections.",
+        url: documentationUrl("concepts/settings-and-connections/#prepare-the-target-connection"),
         action: "Open guide",
     };
 
     const exportItem: ChecklistItem = {
         title: "Run EXPORT",
-        description: "Capture the unmanaged solutions from development as the source of truth.",
-        url: `${DOCS}/usage/exporting-changes.md`,
+        description: "Publish your changes in development first. EXPORT then saves your solutions in Git.",
+        url: documentationUrl("usage/exporting-changes/"),
         action: "Open guide",
     };
 
     const buildItem: ChecklistItem = {
         title: "Check the first BUILD",
-        description: "BUILD packages the exported commit and publishes a numbered prerelease.",
-        url: `${DOCS}/usage/building-releases.md`,
+        description: "BUILD starts after EXPORT and makes the numbered package that you deploy.",
+        url: documentationUrl("usage/building-releases/"),
         action: "Open guide",
     };
 
     const deployItem: ChecklistItem = {
-        title: "Deploy to TEST",
-        description: "Promote the build to your first non-production environment and smoke-test the app.",
-        url: `${DOCS}/usage/deploying.md`,
+        title: "Deploy to test",
+        description: "Deploy that build, then sign in to test as an ordinary user and complete one real task.",
+        url: documentationUrl("usage/deploying/"),
         action: "Open guide",
     };
 
-    const items = [variables, deployment, exportItem, buildItem, deployItem];
+    const approvals: ChecklistItem = {
+        title: "Add approvers for production",
+        description: "Choose who must approve each production deployment. Do this before your first one.",
+        url: documentationUrl("concepts/approvals-and-releases/"),
+        action: "Open guide",
+    };
+
+    const team: ChecklistItem = {
+        title: "Agree how your team will work",
+        description: "Decide who exports, reviews and approves before you use this for production.",
+        url: documentationUrl("concepts/how-your-team-works/"),
+        action: "Open guide",
+    };
+
+    const items = [variables, connections, exportItem, buildItem, deployItem, approvals, team];
     if (repositoryUrl) {
         items.unshift({
             title: "Open the application repository",

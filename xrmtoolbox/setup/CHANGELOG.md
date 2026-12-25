@@ -8,6 +8,22 @@ All notable public changes are recorded here. The project follows
 - Add **Create shared repository** and **Update shared repository** targets for managing a shared
   ALM4Dataverse repository copy without an application repository.
 
+## 1.57.1
+
+- Run the pinned ALM4Dataverse 1.57.1 setup script and shared workflow.
+
+## 1.57.0
+
+- Run the pinned ALM4Dataverse 1.57.0 setup script and shared workflow.
+
+## 1.53.1
+
+- Run the pinned ALM4Dataverse 1.53.1 setup script and shared workflow.
+
+## 1.53.0
+
+- Run the pinned ALM4Dataverse 1.53.0 setup script and shared workflow.
+
 ## 1.49.2
 
 - Run the pinned ALM4Dataverse 1.49.2 setup script and shared workflow.

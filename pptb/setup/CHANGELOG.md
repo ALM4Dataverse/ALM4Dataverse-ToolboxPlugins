@@ -8,6 +8,26 @@ All notable public changes are recorded here. The project follows
 - Add **Create shared repository** and **Update shared repository** setup targets for the shared
   ALM4Dataverse repository workflow without an application repository.
 
+## 1.57.1
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.57.1 release, with both provider
+  SHA-256 values embedded in the worker.
+
+## 1.57.0
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.57.0 release, with both provider
+  SHA-256 values embedded in the worker.
+
+## 1.53.1
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.53.1 release, with both provider
+  SHA-256 values embedded in the worker.
+
+## 1.53.0
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.53.0 release, with both provider
+  SHA-256 values embedded in the worker.
+
 ## 1.49.2
 
 - Pin the setup script and shared workflow to the ALM4Dataverse 1.49.2 release, with both provider

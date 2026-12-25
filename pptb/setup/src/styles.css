@@ -1563,6 +1563,11 @@ button:disabled {
     text-align: left;
 }
 
+.target-tab > svg,
+.muted > svg {
+    flex-shrink: 0;
+}
+
 .target-tab:hover:not(.selected) {
     background: var(--surface);
     border-color: var(--border-strong);
