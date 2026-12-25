@@ -65,7 +65,7 @@ restore from backups or your provider if needed before retrying.
 
 ![ALM4Dataverse Setup and Dashboard main page](./docs/images/setup-launcher.png)
 
-![The setup wizard embedded in Power Platform ToolBox](./docs/images/setup-wizard-in-ppbt.png)
+![The setup map in the guided setup wizard](./docs/images/setup-wizard-in-ppbt.png)
 
 ![GitHub setup preview showing the reviewed changes](./docs/images/setup-preview-github.png)
 

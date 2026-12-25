@@ -28,3 +28,11 @@ export function pinnedReleaseFor(provider: Provider): ReleaseInfo {
         publishedAt: null,
     };
 }
+
+/** Links to the documentation for the pinned release, so it matches the setup that runs. */
+export function documentationUrl(page: string): string {
+    return `https://alm4dataverse.github.io/${PINNED_RELEASE.tag}/${page}`;
+}
+
+export const SETUP_GUIDE_URL = documentationUrl("setup/automated-setup/");
+export const DASHBOARD_GUIDE_URL = documentationUrl("setup/project-dashboard/");
