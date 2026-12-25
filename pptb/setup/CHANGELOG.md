@@ -3,6 +3,11 @@
 All notable public changes are recorded here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 1.57.0
+
+- Pin the setup script and shared workflow to the ALM4Dataverse 1.57.0 release, with both provider
+  SHA-256 values embedded in the worker.
+
 ## 1.53.1
 
 - Pin the setup script and shared workflow to the ALM4Dataverse 1.53.1 release, with both provider
