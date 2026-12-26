@@ -131,7 +131,7 @@ function createFakeHost(options: {
     const workerConnections: number[] = [];
     const themeCallbacks: Array<(theme: "light" | "dark") => void> = [];
     let pendingRepositoryListReject: ((reason: Error) => void) | null = null;
-    let pendingRepositoryListTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingRepositoryListResolve: (() => void) | null = null;
     if (options.workerConsentVersion !== undefined) {
         settings.set("workerConsentAcknowledgedVersion", options.workerConsentVersion);
     }
@@ -142,10 +142,7 @@ function createFakeHost(options: {
         }
         const reject = pendingRepositoryListReject;
         pendingRepositoryListReject = null;
-        if (pendingRepositoryListTimer !== null) {
-            clearTimeout(pendingRepositoryListTimer);
-            pendingRepositoryListTimer = null;
-        }
+        pendingRepositoryListResolve = null;
         repositoryListCancellations.count += 1;
         reject(new Error("Repository listing canceled."));
     };
@@ -162,11 +159,11 @@ function createFakeHost(options: {
                     if (options.blockRepositoryList) {
                         return new Promise<T>((resolve, reject) => {
                             pendingRepositoryListReject = reject;
-                            pendingRepositoryListTimer = setTimeout(() => {
+                            pendingRepositoryListResolve = () => {
                                 pendingRepositoryListReject = null;
-                                pendingRepositoryListTimer = null;
+                                pendingRepositoryListResolve = null;
                                 resolve(repositoryResult(provider) as T);
-                            }, 100);
+                            };
                         });
                     }
                     return {
@@ -313,6 +310,13 @@ function createFakeHost(options: {
         startRequests,
         settings,
         workerConnections,
+        // A blocked listing stays pending until the test releases it or the controller cancels it.
+        releaseRepositoryList() {
+            if (!pendingRepositoryListResolve) {
+                throw new Error("No repository listing is pending.");
+            }
+            pendingRepositoryListResolve();
+        },
         emitTheme(theme: "light" | "dark") {
             for (const callback of themeCallbacks) {
                 callback(theme);
@@ -348,15 +352,17 @@ describe("useSetupController targets", () => {
     });
 
     it("keeps the initial startup screen active until the first worker checks finish", async () => {
-        const { host, repositoryProviders, prerequisiteRequests } = createFakeHost({
+        const { host, repositoryProviders, prerequisiteRequests, releaseRepositoryList } = createFakeHost({
             workerConsentVersion: packageJson.version,
             blockRepositoryList: true,
         });
         const { result } = renderHook(() => useSetupController(host));
 
         await waitFor(() => expect(result.current.state.repositoryListLoading).toBe(true));
+        await waitFor(() => expect(repositoryProviders).toEqual(["github"]));
         expect(result.current.startupComplete).toBe(false);
 
+        act(() => releaseRepositoryList());
         await waitFor(() => expect(result.current.startupComplete).toBe(true));
         expect(repositoryProviders).toEqual(["github"]);
         expect(prerequisiteRequests).toHaveLength(1);
@@ -711,6 +717,8 @@ describe("useSetupController targets", () => {
             },
         });
 
+        // The iframe is in the page before the effect that listens for its messages has run.
+        await act(async () => {});
         await act(async () => {
             window.dispatchEvent(event);
         });
@@ -756,7 +764,7 @@ describe("useSetupController targets", () => {
 
     it("uses the selected Azure account while repository listing is still pending", async () => {
         const selectedAccount = "selected-azdo-user";
-        const { host, repositoryRequests, startRequests } = createFakeHost({
+        const { host, repositoryRequests, startRequests, releaseRepositoryList } = createFakeHost({
             workerConsentVersion: packageJson.version,
             blockRepositoryList: true,
             signInResultAccount: selectedAccount,
@@ -766,6 +774,8 @@ describe("useSetupController targets", () => {
         await act(async () => {
             await hook.result.current.authorizeWorker();
         });
+        await waitFor(() => expect(repositoryRequests).toHaveLength(1));
+        act(() => releaseRepositoryList());
         await waitFor(() => expect(hook.result.current.startupComplete).toBe(true));
         repositoryRequests.length = 0;
         act(() => {
